@@ -26,9 +26,14 @@ defmodule Tore.Pi do
 
   @monthly_limit_usd 20.0
 
-  @doc "What one household may spend on pi in a calendar month, in USD."
+  @doc "What one household may spend on pi in a calendar month, in USD, before any top-up."
   @spec monthly_limit_usd() :: float()
   def monthly_limit_usd, do: @monthly_limit_usd
+
+  @doc "What the household may spend this month: the monthly limit and the sponsor's top-up."
+  @spec limit_this_month(Scope.t()) :: float()
+  def limit_this_month(%Scope{} = scope),
+    do: @monthly_limit_usd + Household.ai_extra_this_month(scope)
 
   @spec configured?() :: boolean()
   def configured?, do: config()[:command] not in [nil, []]
@@ -43,7 +48,7 @@ defmodule Tore.Pi do
       Household.ai_sponsor(scope) == nil ->
         {:error, :ai_unavailable}
 
-      Costs.llm_spend_this_month(scope) >= @monthly_limit_usd ->
+      Costs.llm_spend_this_month(scope) >= limit_this_month(scope) ->
         {:error, :budget_exceeded}
 
       true ->
@@ -61,7 +66,10 @@ defmodule Tore.Pi do
   def refusal_text(:ai_unavailable), do: gettext("AI is off for this household.")
 
   def refusal_text(:budget_exceeded),
-    do: gettext("This household has used its AI budget for this month.")
+    do:
+      gettext(
+        "This household has used its AI budget for this month. Whoever pays for AI can add more in Settings."
+      )
 
   def refusal_text(_reason), do: nil
 

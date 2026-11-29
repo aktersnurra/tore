@@ -91,4 +91,36 @@ defmodule Tore.HouseholdTest do
       assert guidance =~ "Allergies/hard avoids: nuts"
     end
   end
+
+  describe "this month's AI top-up" do
+    test "the sponsor sets it; it counts this month only" do
+      sponsor = Household.ai_sponsor(home_scope())
+      scope = %{home_scope() | user_id: sponsor.id}
+
+      assert Household.ai_extra_this_month(scope) == 0.0
+      assert {:ok, _} = Household.set_ai_extra(scope, 10.0)
+      assert Household.ai_extra_this_month(scope) == 10.0
+
+      last_month = Tore.Clock.today() |> Date.beginning_of_month() |> Date.add(-1)
+
+      Tore.Repo.update_all(Tore.Household.HouseholdSchema,
+        set: [ai_extra_month: Date.beginning_of_month(last_month)]
+      )
+
+      assert Household.ai_extra_this_month(scope) == 0.0
+    end
+
+    test "nobody but the sponsor can set it, and it can't go below nothing" do
+      someone = user_fixture()
+      sponsor = Household.ai_sponsor(home_scope())
+
+      assert {:error, :not_allowed} = Household.set_ai_extra(scope_fixture(someone), 10.0)
+      assert {:error, :not_allowed} = Household.set_ai_extra(home_scope(), 10.0)
+
+      assert {:error, :not_allowed} =
+               Household.set_ai_extra(%{home_scope() | user_id: sponsor.id}, -10.0)
+
+      assert Household.ai_extra_this_month(home_scope()) == 0.0
+    end
+  end
 end

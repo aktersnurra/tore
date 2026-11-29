@@ -24,6 +24,7 @@ defmodule ToreWeb.SettingsLive do
      socket
      |> assign_members()
      |> assign_ai_sponsor()
+     |> assign_ai_limit()
      |> assign(
        member_username: "",
        member_form_generation: 0,
@@ -136,6 +137,13 @@ defmodule ToreWeb.SettingsLive do
     {:noreply, assign_ai_sponsor(socket)}
   end
 
+  # $10 at a time, for this month only; taking back undoes one tap.
+  def handle_event("add_ai_extra", _params, socket),
+    do: set_ai_extra(socket, socket.assigns.ai_extra + 10.0)
+
+  def handle_event("take_back_ai_extra", _params, socket),
+    do: set_ai_extra(socket, max(socket.assigns.ai_extra - 10.0, 0.0))
+
   # Typing again lets the next save flash anew.
   def handle_event("edit_name", _params, socket),
     do: {:noreply, assign(socket, name_saved?: false)}
@@ -169,6 +177,20 @@ defmodule ToreWeb.SettingsLive do
       ai_sponsor: sponsor,
       sponsoring: sponsor != nil and sponsor.id == socket.assigns.current_user.id
     )
+  end
+
+  defp assign_ai_limit(socket) do
+    scope = socket.assigns.current_scope
+
+    assign(socket,
+      ai_limit: Tore.Pi.limit_this_month(scope),
+      ai_extra: Household.ai_extra_this_month(scope)
+    )
+  end
+
+  defp set_ai_extra(socket, usd) do
+    _ = Household.set_ai_extra(socket.assigns.current_scope, usd)
+    {:noreply, assign_ai_limit(socket)}
   end
 
   defp member_error(:username_missing), do: gettext("Enter their Pocket ID username.")
@@ -594,6 +616,14 @@ defmodule ToreWeb.SettingsLive do
               </div>
               <div class="flex justify-between">
                 <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
+                  {gettext("Limit this month")}
+                </span>
+                <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
+                  {format_usd(@ai_limit)}
+                </span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
                   {gettext("Last 30 days")}
                 </span>
                 <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
@@ -608,6 +638,14 @@ defmodule ToreWeb.SettingsLive do
                   {format_usd(@ai.total)}
                 </span>
               </div>
+            </div>
+            <div :if={@sponsoring} class="mt-3 flex items-center gap-2">
+              <.button variant={:secondary} phx-click="add_ai_extra">
+                {gettext("Add $10 this month")}
+              </.button>
+              <.button :if={@ai_extra > 0} variant={:ghost} phx-click="take_back_ai_extra">
+                {gettext("Take back $10")}
+              </.button>
             </div>
             <div
               :if={@ai.by_feature != []}

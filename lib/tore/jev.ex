@@ -23,7 +23,7 @@ defmodule Tore.Jev do
       Tore.Household.ai_sponsor(scope) == nil ->
         {:error, :ai_unavailable}
 
-      Tore.Costs.llm_spend_this_month(scope) >= Tore.Pi.monthly_limit_usd() ->
+      Tore.Costs.llm_spend_this_month(scope) >= Tore.Pi.limit_this_month(scope) ->
         {:error, :budget_exceeded}
 
       true ->

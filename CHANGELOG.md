@@ -7,6 +7,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### A top-up for this month's AI budget (2026-11-29)
+
+- The sponsor can add $10 at a time to this month's AI limit in Settings → AI ("Add $10 this month"), and take the last $10 back. The extra counts only in the month it was added (`households.ai_extra_usd`, `ai_extra_month`), so a busy month, like one spent redrawing pictures, never becomes the new normal. pi and Jev both check `Tore.Pi.limit_this_month/1`. Settings → AI shows the limit this month to everyone, and a refusal says who can add more.
+
 ### PDF receipts, and a scanner that stays lit (2026-11-24)
 
 - A receipt can be a PDF, in the chat and from Shop's "Scan receipt". pi takes pictures, so the first five pages are made into JPEGs by poppler's `pdftoppm` (`Tore.Pdf`; `pkg install poppler-utils`). Without it, or with a PDF that won't open, Tore says so and suggests a photo. Chat uploads may be 10 MB, as Shop's.

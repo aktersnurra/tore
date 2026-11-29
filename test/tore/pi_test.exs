@@ -172,6 +172,20 @@ defmodule Tore.PiTest do
     assert [{"pi_plan_week", 1, 0.01}] = Costs.llm_calls_this_month_by_feature(home_scope())
   end
 
+  test "this month's top-up lets the household use pi again" do
+    {:ok, _} =
+      Costs.log_llm_usage(home_scope(), %{feature: "seed", cost_usd: Pi.monthly_limit_usd()})
+
+    assert {:error, :budget_exceeded} = Pi.check(home_scope())
+
+    sponsor = Tore.Household.ai_sponsor(home_scope())
+    {:ok, _} = Tore.Household.set_ai_extra(%{home_scope() | user_id: sponsor.id}, 10.0)
+
+    assert Pi.limit_this_month(home_scope()) == Pi.monthly_limit_usd() + 10.0
+    assert :ok = Pi.check(home_scope())
+    assert :ok = Tore.Jev.check(home_scope())
+  end
+
   test "the chat's history shows when the household is over its budget" do
     {:ok, _} =
       Costs.log_llm_usage(home_scope(), %{feature: "seed", cost_usd: Pi.monthly_limit_usd()})

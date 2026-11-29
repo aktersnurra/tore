@@ -6,6 +6,8 @@ defmodule Tore.Household.HouseholdSchema do
     field :name, :string
     field :locale, :string
     field :ai_sponsor_id, :integer
+    field :ai_extra_usd, :float, default: 0.0
+    field :ai_extra_month, :date
     has_many :memberships, Tore.Accounts.Membership, foreign_key: :household_id
     has_one :preferences, Tore.Household.Preferences, foreign_key: :household_id
     timestamps()

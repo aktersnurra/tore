@@ -76,6 +76,38 @@ defmodule Tore.Household do
   def set_ai_sponsor(%Scope{}, %User{}, _on), do: {:error, :not_allowed}
 
   @doc """
+  What the household may spend on AI this month on top of its monthly limit: what the sponsor
+  added, for this month only, so a busy month never becomes the new normal.
+  """
+  @spec ai_extra_this_month(Scope.t()) :: float()
+  def ai_extra_this_month(%Scope{} = scope) do
+    household = get!(scope)
+    if household.ai_extra_month == this_month(), do: household.ai_extra_usd, else: 0.0
+  end
+
+  @doc "Sets this month's extra, in USD. Only the sponsor, who pays for it, can."
+  @spec set_ai_extra(Scope.t(), float()) :: {:ok, HouseholdSchema.t()} | {:error, :not_allowed}
+  def set_ai_extra(%Scope{user_id: user_id} = scope, usd)
+      when is_integer(user_id) and is_number(usd) and usd >= 0 do
+    case ai_sponsor(scope) do
+      %User{id: ^user_id} ->
+        {:ok,
+         scope
+         |> get!()
+         |> Ecto.Changeset.change(ai_extra_usd: usd / 1, ai_extra_month: this_month())
+         |> Repo.update!()}
+
+      _other ->
+        {:error, :not_allowed}
+    end
+  end
+
+  def set_ai_extra(%Scope{}, _usd), do: {:error, :not_allowed}
+
+  # The month the AI limit counts, as `Tore.Costs` counts spend: in local time.
+  defp this_month, do: Date.beginning_of_month(Tore.Clock.today())
+
+  @doc """
   Sets the household's language, and its members' with it, since each starts in the household's
   language. Only once: a household that has one keeps it, even when two members pick at the same moment.
   """
