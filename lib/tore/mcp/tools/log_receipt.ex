@@ -22,7 +22,10 @@ defmodule Tore.Mcp.Tools.LogReceipt do
     do: """
     Logs a grocery receipt you read: the store, the purchase date, the total in kronor, and its \
     lines as printed. Give each line the shop section it belongs to; the budget page groups by it. \
-    Receipts record spending only; they don't change the pantry or the list. \
+    A receipt records spending only. Then tick what it bought off this week's list in \
+    `get_context`: `check_off` each list item a line is, or stands in for, by the list's name \
+    (a line of satsumas buys the clementines, any milk the mjölk). Leave an item when no line \
+    is it. \
     A total someone tells you with no receipt ("we spent 1 900 this week") is logged too: store \
     is the shop they name, or what they called it, in the household's language; date is the \
     last day of that week not after today; `week` is that week's Monday; no lines.\

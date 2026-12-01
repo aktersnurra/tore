@@ -208,6 +208,15 @@ defmodule Tore.Mcp.WriteToolsTest do
     refute Enum.any?(list(scope), &match?({"Smör", _}, &1))
   end
 
+  test "check_off by a name on the list ticks that item, though another name holds it", %{
+    scope: scope
+  } do
+    ok(scope, "add_to_list", %{"items" => [%{"name" => "kokosmjölk"}, %{"name" => "mjölk"}]})
+
+    by_mcp!(scope, ok(scope, "check_off", %{"name" => "Mjölk"}))
+    assert list(scope) == [{"kokosmjölk", false}, {"mjölk", true}]
+  end
+
   test "make_list builds the week's list from the plan", %{scope: scope} do
     pasta = recipe("Pasta")
     {:ok, _} = Planning.assign_recipe(scope, plan(scope), "mon_dinner", pasta.id, 4)

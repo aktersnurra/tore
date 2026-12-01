@@ -111,6 +111,8 @@ defmodule ToreWeb.ShopSpendingTest do
       end)
 
       prompt = Enum.find(pi_records(log), &(&1["type"] == "prompt"))
+      # pi ticks what it bought off the list, judging what counts as the same thing.
+      assert prompt["message"] =~ "check_off"
 
       assert [%{"type" => "image", "mimeType" => "image/jpeg", "data" => data}] =
                prompt["images"]

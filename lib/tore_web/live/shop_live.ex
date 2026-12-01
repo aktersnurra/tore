@@ -66,7 +66,8 @@ defmodule ToreWeb.ShopLive do
         socket =
           ToreWeb.PiReply.ask(
             socket,
-            "From the Shop screen: a receipt, as a photo or the pages of a PDF. Log it.",
+            "From the Shop screen: a receipt, as a photo or the pages of a PDF. Log it, then " <>
+              "check_off what it bought from this week's list.",
             gettext("Reading the receipt…"),
             images: images
           )
@@ -124,6 +125,21 @@ defmodule ToreWeb.ShopLive do
     end
 
     {:noreply, assign(socket, item_sheet: nil)}
+  end
+
+  # − and + in an item's sheet: a step at a time, never below one step. No amount counts as one.
+  def handle_event("step_amount", %{"by" => by}, %{assigns: %{item_sheet: item}} = socket)
+      when item != nil do
+    %{current_scope: scope, list_id: list_id, user_id: user_id} = socket.assigns
+    step = amount_step(item)
+
+    quantity =
+      (item.quantity || Decimal.new(1))
+      |> Decimal.add(Decimal.mult(step, String.to_integer(by)))
+      |> Decimal.max(step)
+
+    {:ok, _} = Shop.set_quantity(scope, list_id, item.id, quantity, item.unit, user_id)
+    {:noreply, assign(socket, item_sheet: %{item | quantity: quantity})}
   end
 
   # Kept though its offer is gone: the list stops asking.
@@ -525,15 +541,33 @@ defmodule ToreWeb.ShopLive do
 
       <%!-- Grocery item object sheet (long-press) --%>
       <.bottom_sheet :if={@item_sheet} id="item-sheet" on_close="close_item_sheet">
-        <div class="flex items-baseline gap-2 px-5 pb-1">
-          <span class="t-head">{@item_sheet.name}</span>
-          <span :if={qty_label(@item_sheet) != ""} class="num text-[15px] text-[color:var(--muted)]">
-            {qty_label(@item_sheet)}
-          </span>
+        <div class="flex items-center gap-2 px-5 pb-1">
+          <span class="t-head min-w-0 flex-1 truncate">{@item_sheet.name}</span>
+          <button
+            type="button"
+            phx-click="remove_item"
+            phx-value-item_id={@item_sheet.id}
+            data-role="sheet-remove"
+            class="press -mr-3 h-11 shrink-0 rounded-[var(--r-pill)] px-3 font-semibold text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
+          >
+            {gettext("Remove")}
+          </button>
         </div>
 
+        <%!-- − and + by a step, or type an amount and save it: the thumb can do either. --%>
         <div class="px-5 pt-3">
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              phx-click="step_amount"
+              phx-value-by="-1"
+              data-role="less"
+              aria-label={gettext("One less")}
+              disabled={!can_step_down?(@item_sheet)}
+              class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)] disabled:opacity-40"
+            >
+              <.icon name="ph-minus" class="size-5" />
+            </button>
             <form
               id="item-amount"
               phx-submit="set_amount"
@@ -548,17 +582,19 @@ defmodule ToreWeb.ShopLive do
                 aria-label={gettext("How much?")}
                 autocomplete="off"
                 enterkeyhint="done"
+                send={gettext("Save")}
                 class="num"
               />
             </form>
             <button
               type="button"
-              phx-click="remove_item"
-              phx-value-item_id={@item_sheet.id}
-              data-role="sheet-remove"
-              class="press h-11 shrink-0 rounded-[var(--r-pill)] px-4 font-semibold text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
+              phx-click="step_amount"
+              phx-value-by="1"
+              data-role="more"
+              aria-label={gettext("One more")}
+              class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)]"
             >
-              {gettext("Remove")}
+              <.icon name="ph-plus" class="size-5" />
             </button>
           </div>
           <form phx-submit="item_command" class="mt-3">
@@ -765,7 +801,7 @@ defmodule ToreWeb.ShopLive do
         data-long-press-event="open_item_sheet"
         data-item-id={@item.id}
         data-item-name={@item.name}
-        class="relative flex min-h-[44px] flex-wrap items-center gap-x-3 bg-[var(--bg)] py-1.5"
+        class="relative flex min-h-[56px] flex-wrap items-center gap-x-3 bg-[var(--bg)] py-1.5 sm:min-h-[44px]"
       >
         <button
           type="button"
@@ -786,7 +822,7 @@ defmodule ToreWeb.ShopLive do
           data-tick={@item.id}
           class="press press-soft min-w-0 flex-1 text-left"
         >
-          <span class="tick-name block truncate text-[var(--text)]" style="font-size: 15.5px;">
+          <span class="tick-name block truncate text-[17px] text-[var(--text)] sm:text-[15.5px]">
             <span :if={Map.get(@item, :pantry_belief)} class="mr-1 text-[color:var(--muted)]">?</span>{@item.name}
           </span>
           <span
@@ -813,18 +849,23 @@ defmodule ToreWeb.ShopLive do
             {gettext("Basic")}
           </span>
         </button>
-        <%!-- The amount opens the item's sheet, to change it or take the item off --%>
+        <%!-- The amount opens the item's sheet, to change it or take the item off; an item with
+             none shows … there, so every row has one. On a phone it's a pill the thumb can find. --%>
         <button
-          :if={qty_label(@item) != ""}
           type="button"
           phx-click="open_item_sheet"
           phx-value-item_id={@item.id}
           data-role="amount"
           aria-label={gettext("Change %{name}", name: @item.name)}
-          class="press -mr-2 h-11 shrink-0 rounded-[var(--r-md)] px-2 text-[color:var(--muted)] tabular-nums hover:text-[color:var(--text)]"
-          style="font-size: var(--t-meta);"
+          class="press group -mr-1 flex h-11 shrink-0 items-center text-[color:var(--muted)] tabular-nums hover:text-[color:var(--text)]"
         >
-          {qty_label(@item)}
+          <span class="flex h-9 min-w-11 items-center justify-center rounded-[var(--r-pill)] bg-[var(--sunken)] px-3 text-[15px] sm:bg-transparent sm:px-2 sm:text-[length:var(--t-meta)] sm:group-hover:bg-[var(--sunken)]">
+            <%= if qty_label(@item) != "" do %>
+              {qty_label(@item)}
+            <% else %>
+              <.icon name="ph-dots-three" class="size-5" />
+            <% end %>
+          </span>
         </button>
         <div
           :if={@offer_gone}
@@ -912,6 +953,15 @@ defmodule ToreWeb.ShopLive do
          )}
     end
   end
+
+  # Grams and millilitres go by a hundred; everything else by one.
+  defp amount_step(%{unit: unit}) when unit in ~w(g ml), do: Decimal.new(100)
+  defp amount_step(_item), do: Decimal.new(1)
+
+  defp can_step_down?(%{quantity: nil}), do: false
+
+  defp can_step_down?(%{quantity: quantity} = item),
+    do: Decimal.gt?(quantity, amount_step(item))
 
   defp qty_label(%{quantity: nil, unit: nil}), do: ""
   defp qty_label(%{quantity: nil, unit: unit}), do: unit

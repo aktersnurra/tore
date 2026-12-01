@@ -7,6 +7,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### A receipt ticks off the list, and the list on a phone (2026-12-01)
+
+- A logged receipt ticks off what it bought: pi `check_off`s each item on this week's list that a line is or stands in for (satsumas for klementiner, any milk for mjölk), and a ticked item goes into the pantry as a tick on Shop does. A line pi can't place ticks nothing. Told in `log_receipt`'s description, `harness/AGENTS.md` and Shop's "Scan receipt" request (SPEC §5).
+- `check_off` by a name on the list ticks that item though another name holds it ("mjölk" with kokosmjölk on the list was ambiguous).
+- On a phone the list's rows are taller, with bigger names and tick boxes. Every row has an amount pill (… when it has none) that opens its sheet, where − and + change the amount a step (100 for g and ml, else 1) and a Save button sits in the field. A long-press no longer gives up when the finger wobbles a few pixels.
+
 ### A top-up for this month's AI budget (2026-11-29)
 
 - The sponsor can add $10 at a time to this month's AI limit in Settings → AI ("Add $10 this month"), and take the last $10 back. The extra counts only in the month it was added (`households.ai_extra_usd`, `ai_extra_month`), so a busy month, like one spent redrawing pictures, never becomes the new normal. pi and Jev both check `Tore.Pi.limit_this_month/1`. Settings → AI shows the limit this month to everyone, and a refusal says who can add more.

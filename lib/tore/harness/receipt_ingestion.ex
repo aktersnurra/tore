@@ -4,8 +4,8 @@ defmodule Tore.Harness.ReceiptIngestion do
 
   `Tore.Harness.Kinds.Receipt` drives the run; this module logs the `CostEntry` pi read on
   commit (a database write).
-  Receipts only record cost. They never touch the pantry or the shopping list:
-  a misread line would drop an item off the list.
+  A receipt only records cost. pi ticks what it bought off the list afterwards with `check_off`
+  (SPEC §5), so a line it can't place on the list leaves the list alone.
   """
 
   alias Tore.Costs

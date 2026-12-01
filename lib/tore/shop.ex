@@ -405,7 +405,8 @@ defmodule Tore.Shop do
 
   @doc """
   Resolve a free-text item name to a single uncheckéd item on `list_id`
-  by case-insensitive bidirectional substring match.
+  by case-insensitive bidirectional substring match. An item named exactly so is the one meant,
+  so "mjölk" ticks mjölk though kokosmjölk is on the list too.
   """
   @spec find_item_fuzzy(Scope.t(), String.t(), String.t()) ::
           {:ok, {String.t(), map()}}
@@ -424,10 +425,13 @@ defmodule Tore.Shop do
             String.contains?(name, needle) or String.contains?(needle, name)
           end)
 
-        case matches do
-          [] -> {:error, :not_found}
-          [one] -> {:ok, one}
-          many -> {:ambiguous, many}
+        exact = Enum.filter(matches, fn {_id, it} -> String.downcase(it.name) == needle end)
+
+        case {exact, matches} do
+          {[one], _} -> {:ok, one}
+          {_, []} -> {:error, :not_found}
+          {_, [one]} -> {:ok, one}
+          {_, many} -> {:ambiguous, many}
         end
 
       _ ->

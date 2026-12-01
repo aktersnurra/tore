@@ -36,6 +36,7 @@
 - **2026-11-20:** A person has several chats (`Tore.Chats`, the `chats` table: a card of title, summary and tags, and when it was last used; pi keeps what was said). Each is a pi session `chat-<user_id>-<chat_id>`; the screens ask in a session of their own, none of the chats (`Tore.Pi.screen_session/1`). pi writes a chat's card after its first answer and when the talk moves on (`describe_chat`; its title only while the chat has none) and ends each answer with `suggest_replies`, shown as buttons and not saved. A pi session token now says which session it is (`Tore.Scope.pi_session`, the session's own name), so a tool can tell a chat from a background job. The tray opens on today's chat (`Tore.Chats.today/1`) and starts a new one from a new day (2026-11-23). Finding a chat again searches the cards (`Tore.Chats.search/3`, words scored in title, tags and summary): in the tray's list, and when someone asks pi in a new chat for an earlier one, pi uses `find_chats` and `open_chat`, which switches the tray there and drops the lookup chat if it has no card.
 - **2026-11-20:** Offers are fetched every morning (`Tore.Deals.scrape_all/0` at 07:00), not only Friday to Sunday; `Tore.WeekAhead` only plans. An ICA store's own page is accepted as its offers link.
 - **2026-11-21:** Jev sorts things into kinds wherever that fits; pi keeps what needs reading, writing or searching. A new name is learned by Jev, no longer by a `learn` job: its section, how long it keeps (in buckets) and, from a shortlist of the household's names one inside the other, whether it's one of them, merged only when Jev is ≥ 0.65 sure (it was 0.68 sure that lättmjölk is mjölk) (`Tore.Pantry.Learn`, cost `learn`). The `learn` job matches products only. Every Jev call goes through `Tore.Jev.check/1` (sponsor and monthly limit) and is told the language the names are in.
+- **2026-12-01:** A receipt ticks off what it bought (§5). pi logs it, then `check_off`s each list item a line is or stands in for, which reverses 2026-11-06's receipts-never-touch-the-list: pi matches against the list, so a misread line ticks nothing. `check_off` by a name on the list ticks that item though another name holds it (mjölk, with kokosmjölk on the list).
 
 ---
 
@@ -719,9 +720,10 @@ pantry-management screen is a regression of this requirement.
 **Status: built.**
 
 A receipt becomes a `:receipt_ingestion_run` when pi logs it with `log_receipt`: from a photo in the chat, or from
-"Scan receipt" under the shopping list, which sends the photo to the person's chat. Receipts record what was
-spent and nothing else. They never touch the pantry or the shopping list, because a misread line would drop an item
-off the list.
+"Scan receipt" under the shopping list, which sends the photo to the person's chat. The receipt records what was
+spent. pi then ticks what it bought off the week's list with `check_off`, judging which list item a line is or stands
+in for (satsumas for the clementines, any milk for mjölk); a ticked item goes into the pantry as a tick on Shop does.
+A line pi can't place on the list ticks nothing, so a misread line leaves the list alone (2026-12-01).
 
 - **Tools:** `log_receipt`, `list_receipts`, `delete_receipt` (pi).
 - **Artifact:** `CostEntry` (store, date, total, line items). The photo isn't kept.

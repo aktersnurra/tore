@@ -404,6 +404,11 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 .tick-box:hover { border-color: var(--done); }
+/* On a phone the box is a size bigger, as the row is. */
+@media (max-width: 639px) {
+  .tick-box { width: 24px; height: 24px; border-radius: 5px; }
+  .tick-box svg { width: 17px; height: 17px; }
+}
 .tick-box svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6;
   stroke-linecap: round; stroke-linejoin: round; }
 .tick-box path { stroke-dasharray: 22; stroke-dashoffset: 22;

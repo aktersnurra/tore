@@ -278,6 +278,42 @@ defmodule ToreWeb.ShopLiveTest do
       refute has_element?(view, "#item-sheet")
     end
 
+    test "an item with no amount opens its sheet from its row too, and gets one there", %{
+      conn: conn
+    } do
+      {:ok, view, _} = live(conn, ~p"/shop")
+      add(view, "gurka")
+
+      view |> element(row("gurka") <> ~s( [data-role="amount"])) |> render_click()
+      assert has_element?(view, ~s(#item-amount [data-role="send"]))
+      assert has_element?(view, ~s(#item-sheet [data-role="less"][disabled]))
+
+      view |> element(~s(#item-sheet [data-role="more"])) |> render_click()
+      assert view |> element(row("gurka")) |> render() =~ "2"
+      assert has_element?(view, "#item-sheet")
+    end
+
+    test "− and + in its sheet change the amount a step at a time, never below one step", %{
+      conn: conn
+    } do
+      {:ok, view, _} = live(conn, ~p"/shop")
+      add(view, "2 st gurka")
+      add(view, "500 g färs")
+
+      view |> element(row("gurka") <> ~s( [data-role="amount"])) |> render_click()
+      view |> element(~s(#item-sheet [data-role="more"])) |> render_click()
+      assert view |> element(row("gurka")) |> render() =~ "3 st"
+      view |> element(~s(#item-sheet [data-role="less"])) |> render_click()
+      view |> element(~s(#item-sheet [data-role="less"])) |> render_click()
+      assert view |> element(row("gurka")) |> render() =~ "1 st"
+      assert has_element?(view, ~s(#item-sheet [data-role="less"][disabled]))
+
+      render_click(view, "close_item_sheet", %{})
+      view |> element(row("färs") <> ~s( [data-role="amount"])) |> render_click()
+      view |> element(~s(#item-sheet [data-role="more"])) |> render_click()
+      assert view |> element(row("färs")) |> render() =~ "600 g"
+    end
+
     test "a tick puts it away at home, and Ångra takes it back off the pantry", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/shop")
       add(view, "2 st gurka")
