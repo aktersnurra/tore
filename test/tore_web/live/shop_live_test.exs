@@ -249,6 +249,59 @@ defmodule ToreWeb.ShopLiveTest do
     end
   end
 
+  describe "the offers" do
+    alias Tore.Deals
+
+    defp ica_offer(name) do
+      store = Tore.Repo.insert!(%Deals.Store{name: "ICA Maxi", url: "https://example.test/ica"})
+
+      Tore.Repo.insert!(%Deals.HouseholdStore{
+        household_id: home_scope().household_id,
+        store_id: store.id
+      })
+
+      {:ok, _} =
+        Deals.upsert_deals([
+          %{
+            chain: "ica",
+            store: "ICA Maxi",
+            product_name: name,
+            price: Decimal.new("15"),
+            regular_price: Decimal.new("19"),
+            valid_until: Date.add(Tore.Clock.today(), 2)
+          }
+        ])
+    end
+
+    test "are a tap away, saying how many usually bought aren't on the list", %{conn: conn} do
+      ica_offer("MELLANMJÖLK")
+      :ok = Tore.Basics.ask(home_scope(), [%{name: "Mjölk"}])
+
+      mjolk =
+        Tore.Repo.get_by!(
+          Tore.Recipes.Ingredient,
+          [name: "Mjölk"],
+          Tore.Scope.repo_opts(home_scope())
+        )
+
+      :ok = Tore.Prices.Products.put(home_scope(), "MELLANMJÖLK", mjolk.id)
+
+      {:ok, view, _} = live(conn, ~p"/shop")
+      link = view |> element(~s(a[data-role="to-deals"][href="/deals"])) |> render()
+      assert link =~ "Erbjudanden"
+      assert link =~ "1 inte på listan"
+
+      view |> form("#add-item", %{name: "Mjölk"}) |> render_submit()
+      {:ok, view, _} = live(conn, ~p"/shop")
+      refute view |> element(~s(a[data-role="to-deals"])) |> render() =~ "inte på listan"
+    end
+
+    test "are linked from an empty list too", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/shop")
+      assert has_element?(view, ~s(a[data-role="to-deals"][href="/deals"]))
+    end
+  end
+
   describe "changing and removing an item" do
     defp add(view, line), do: view |> form("#add-item", %{name: line}) |> render_submit()
     defp row(name), do: ~s(li[data-swipe-event="remove_item"][data-name="#{name}"])

@@ -27,6 +27,7 @@ defmodule ToreWeb.ShopLive do
        list_id: list_id,
        grocery_state: grocery_state,
        offers_gone: offers_gone(scope, grocery_state),
+       offers_to_add: offers_to_add(scope, week_start),
        user_id: user_id,
        export_text: nil,
        item_sheet: nil,
@@ -365,6 +366,17 @@ defmodule ToreWeb.ShopLive do
         do: id
   end
 
+  # Things on offer that the week's meals call for or the household usually buys, not on the
+  # list yet: one per name, though two stores have it.
+  defp offers_to_add(scope, week_start) do
+    page = Tore.Deals.page(scope, week_start, Tore.Clock.today())
+
+    (page.meals ++ page.usual)
+    |> Enum.reject(& &1.on_list?)
+    |> Enum.uniq_by(& &1.name)
+    |> length()
+  end
+
   defp reload_spending(socket),
     do: assign(socket, spending: ToreWeb.Spending.load(socket.assigns.current_scope))
 
@@ -405,9 +417,30 @@ defmodule ToreWeb.ShopLive do
         <header class="pt-1">
           <.page_icon icon="ph-shopping-cart-duotone" tint="green" />
           <h1 class="t-display mt-3">{gettext("Shop")}</h1>
-          <p class="num mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
-            {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
-          </p>
+          <%!-- The offers sit a tap from the list, saying when something they buy is on offer and
+               not on it yet. --%>
+          <div class="mt-1 flex items-center justify-between gap-3">
+            <p class="num whitespace-nowrap text-[color:var(--muted)]" style="font-size: 15px;">
+              {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
+            </p>
+            <%!-- A phone has room for the number only; the label says what it counts. --%>
+            <.link
+              navigate={~p"/deals"}
+              data-role="to-deals"
+              aria-label={
+                @offers_to_add > 0 &&
+                  gettext("Offers, %{count} not on the list", count: @offers_to_add)
+              }
+              class="pill press shrink-0"
+            >
+              <span class="ph-tag-duotone text-[color:var(--tag-red-ink)]"></span>
+              {gettext("Offers")}
+              <span :if={@offers_to_add > 0} class="num font-normal text-[color:var(--muted)]">
+                ·
+                <span class="sm:hidden">{@offers_to_add}</span><span class="hidden sm:inline">{gettext("%{count} not on the list", count: @offers_to_add)}</span>
+              </span>
+            </.link>
+          </div>
         </header>
 
         <%!-- On a laptop the list is one column and what was spent the other. --%>

@@ -175,7 +175,7 @@ Without AI, a fixed rule picks the screen and the swaps, and nothing else change
 /settings/:section → One setting's page (name, members, food, memory, ai, households)
 /budget        → Veckobudget, from the menu and Plan's budget line (§6.9)
 /budget/receipts/:id → A receipt, over Veckobudget
-/deals         → Erbjudanden, with the stores at its foot, from the menu (§6.10)
+/deals         → Erbjudanden, with the stores at its foot, from the menu and Shop (§6.10)
 /prep          → Prep guide, via Plan's ⋯ "Prep this week"
 /recipes?type= → Recipes on one collection, from the menu
 /recipes/:id/cook → Cook mode, no tab bar
@@ -1437,6 +1437,9 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   read the store now (it tries again every morning).
 - Without stores: "Erbjudanden från butikerna ni handlar i" and where to add one. With stores but
   nothing in yet: that Tore reads them every morning.
+- Shop links here from the right of its "kvar · vecka" line (2026-12-01): a pill, "Erbjudanden",
+  with how many offers on what the meals call for or is usually bought aren't on the list yet
+  ("· 3 inte på listan"; on a phone the number only).
 
 # 7. Agentic interaction patterns
 

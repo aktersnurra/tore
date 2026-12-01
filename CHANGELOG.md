@@ -9,6 +9,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### A receipt ticks off the list, and the list on a phone (2026-12-01)
 
+- Erbjudanden is a tap from Shop: a pill to the right of "kvar · vecka", with how many offers on what the meals call for or the household usually buys aren't on the list yet.
 - A logged receipt ticks off what it bought: pi `check_off`s each item on this week's list that a line is or stands in for (satsumas for klementiner, any milk for mjölk), and a ticked item goes into the pantry as a tick on Shop does. A line pi can't place ticks nothing. Told in `log_receipt`'s description, `harness/AGENTS.md` and Shop's "Scan receipt" request (SPEC §5).
 - `check_off` by a name on the list ticks that item though another name holds it ("mjölk" with kokosmjölk on the list was ambiguous).
 - On a phone the list's rows are taller, with bigger names and tick boxes. Every row has an amount pill (… when it has none) that opens its sheet, where − and + change the amount a step (100 for g and ml, else 1) and a Save button sits in the field. A long-press no longer gives up when the finger wobbles a few pixels.
