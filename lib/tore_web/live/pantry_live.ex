@@ -62,12 +62,19 @@ defmodule ToreWeb.PantryLive do
     {:noreply, load(socket)}
   end
 
-  # − and +: one pack, or one of what's counted, less or more; none left is gone.
+  # − and +: one pack, or a step of its unit, less or more; none left is gone.
   def handle_event("step", %{"id" => id, "by" => by}, socket) do
     item = find_item(socket, String.to_integer(id))
     step = item |> step() |> Decimal.mult(String.to_integer(by))
-    left = item.quantity |> Decimal.add(step) |> Decimal.max(0)
+    left = (item.quantity || Decimal.new(0)) |> Decimal.add(step) |> Decimal.max(0)
     {:ok, _item} = Pantry.set_left(socket.assigns.current_scope, item.id, left, item.unit)
+    {:noreply, load(socket)}
+  end
+
+  # Moved to the freezer, the fridge and so on: the row goes there, and the sheet stays open.
+  def handle_event("move", %{"id" => id, "place" => place}, socket)
+      when place in ["fridge", "produce", "freezer", "cupboard"] do
+    {:ok, _item} = Pantry.move(socket.assigns.current_scope, String.to_integer(id), place)
     {:noreply, load(socket)}
   end
 
@@ -132,10 +139,9 @@ defmodule ToreWeb.PantryLive do
   defp undoable(socket, item, text),
     do: assign(socket, undo: %{item: item, text: text}, sheet: nil, asking: nil)
 
-  # What − and + move by: a pack when the row knows one, one of what's counted, else nothing.
+  # What − and + move by: a pack when the row knows one, else a step of its unit.
   defp step(%PantryItem{pack_size: %Decimal{} = size}), do: size
-  defp step(%PantryItem{unit: unit}) when unit in ~w(st förp paket pkt burk), do: Decimal.new(1)
-  defp step(_item), do: nil
+  defp step(%PantryItem{unit: unit}), do: Tore.Shop.amount_step(unit)
 
   # One row: where it belongs, its picture (Jev's pick, otherwise its category's), a line under
   # the name, and what to say about it.
@@ -145,7 +151,7 @@ defmodule ToreWeb.PantryLive do
 
     %{
       item: item,
-      group: if(belief == :missing, do: :gone, else: group(category)),
+      group: if(belief == :missing, do: :gone, else: group(item)),
       icon: Icons.shown(item.ingredient && item.ingredient.icon, category),
       status: status(item, belief, today)
     }
@@ -167,10 +173,8 @@ defmodule ToreWeb.PantryLive do
   defp status(_item, :uncertain, _today), do: :unsure
   defp status(_item, _belief, _today), do: nil
 
-  defp group(category) when category in ~w(dairy meat fish deli), do: :fridge
-  defp group("produce"), do: :produce
-  defp group("frozen"), do: :freezer
-  defp group(_category), do: :cupboard
+  # Where it's kept: where it was moved, else where its section puts it.
+  defp group(item), do: item |> PantryItem.kept_in() |> String.to_existing_atom()
 
   defp group_label(:fridge), do: gettext("Fridge")
   defp group_label(:produce), do: gettext("Produce")
@@ -394,23 +398,23 @@ defmodule ToreWeb.PantryLive do
 
   # A row opened: what's left (− and + by a pack), its best-before, and Slut or Ta bort.
   defp item_sheet(assigns) do
-    assigns = assign(assigns, step: step(assigns.item))
-
     ~H"""
     <.bottom_sheet id="pantry-item" on_close="close_item">
       <div class="px-5 pt-1">
         <p class="t-head">{@item.name}</p>
 
+        <%!-- − and + by a pack or a step of its unit, or type what's left and save it. A text
+             keyboard, not the number pad: a phone's has no return key and no letters for "g". --%>
         <div class="mt-4 flex items-center gap-2">
           <button
-            :if={@step}
             type="button"
             phx-click="step"
             phx-value-id={@item.id}
             phx-value-by="-1"
             data-role="less"
             aria-label={gettext("One less")}
-            class="press grid size-11 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)]"
+            disabled={is_nil(@item.quantity)}
+            class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)] disabled:opacity-40"
           >
             <.icon name="ph-minus" class="size-5" />
           </button>
@@ -423,19 +427,18 @@ defmodule ToreWeb.PantryLive do
               aria-label={gettext("How much is left?")}
               autocomplete="off"
               enterkeyhint="done"
-              inputmode="decimal"
+              send={gettext("Save")}
               class="num"
             />
           </form>
           <button
-            :if={@step}
             type="button"
             phx-click="step"
             phx-value-id={@item.id}
             phx-value-by="1"
             data-role="more"
             aria-label={gettext("One more")}
-            class="press grid size-11 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)]"
+            class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)]"
           >
             <.icon name="ph-plus" class="size-5" />
           </button>
@@ -446,6 +449,28 @@ defmodule ToreWeb.PantryLive do
         >
           {in_packs(@item)}
         </p>
+
+        <%!-- Where it's kept: a tap moves it, and the one it's in is lit. --%>
+        <div role="group" aria-label={gettext("Kept in")} class="mt-4 flex flex-wrap gap-1.5">
+          <button
+            :for={place <- PantryItem.places()}
+            type="button"
+            phx-click="move"
+            phx-value-id={@item.id}
+            phx-value-place={place}
+            data-place={place}
+            aria-pressed={to_string(place == PantryItem.kept_in(@item))}
+            class={[
+              "press h-11 rounded-[var(--r-md)] px-3 text-[14px] font-semibold whitespace-nowrap",
+              if(place == PantryItem.kept_in(@item),
+                do: "bg-[var(--text)] text-[color:var(--bg)]",
+                else: "bg-[var(--sunken)] text-[color:var(--text)]"
+              )
+            ]}
+          >
+            {group_label(String.to_existing_atom(place))}
+          </button>
+        </div>
 
         <form id="item-expiry" phx-change="set_expiry" phx-value-id={@item.id} class="mt-4">
           <label class="flex min-h-11 items-center justify-between gap-3">

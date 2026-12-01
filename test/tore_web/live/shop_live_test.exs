@@ -296,9 +296,10 @@ defmodule ToreWeb.ShopLiveTest do
       refute view |> element(~s(a[data-role="to-deals"])) |> render() =~ "inte på listan"
     end
 
-    test "are linked from an empty list too", %{conn: conn} do
+    test "are linked from an empty list too, beside what's at home", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/shop")
       assert has_element?(view, ~s(a[data-role="to-deals"][href="/deals"]))
+      assert has_element?(view, ~s(a[data-role="to-pantry"][href="/pantry"]))
     end
   end
 

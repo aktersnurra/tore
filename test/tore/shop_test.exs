@@ -239,6 +239,16 @@ defmodule Tore.ShopTest do
     assert Shop.parse_amount("2 l mjölk") == :error
   end
 
+  test "amount_step/1 is what − and + move an amount by, in its unit" do
+    assert Shop.amount_step("g") == Decimal.new(100)
+    assert Shop.amount_step("ml") == Decimal.new(100)
+    assert Shop.amount_step("cl") == Decimal.new(10)
+    assert Shop.amount_step("kg") == Decimal.new("0.5")
+    assert Shop.amount_step("l") == Decimal.new("0.5")
+    assert Shop.amount_step("st") == Decimal.new(1)
+    assert Shop.amount_step(nil) == Decimal.new(1)
+  end
+
   describe "parse_line/1" do
     test "reads an amount, a unit and the name, as people type them" do
       assert Shop.parse_line("2 l mjölk") == {"mjölk", Decimal.new("2"), "l"}

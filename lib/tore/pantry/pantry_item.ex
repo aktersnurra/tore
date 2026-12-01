@@ -7,6 +7,7 @@ defmodule Tore.Pantry.PantryItem do
   @provenances ~w[manual receipt vision belief grocery_checkoff barcode]
   @beliefs ~w[confirmed probable uncertain missing]
   @expires_sources ~w[label estimate manual]
+  @places ~w[fridge produce freezer cupboard]
 
   schema "pantry_items" do
     field :name, :string
@@ -15,6 +16,8 @@ defmodule Tore.Pantry.PantryItem do
     # How much one pack holds, in `unit`, so 1640 g shows as two packs of 820 g.
     field :pack_size, :decimal
     field :category, :string
+    # Where it's kept, when the household moved it from where its section puts it (`kept_in/1`).
+    field :place, :string
     field :added_at, :date
     field :expires_at, :date
     field :expires_source, :string
@@ -35,6 +38,30 @@ defmodule Tore.Pantry.PantryItem do
   def category_values, do: Ingredient.sections()
 
   def beliefs, do: @beliefs
+
+  @doc "Where things are kept: the fridge, the fruit and veg, the freezer and the cupboard."
+  def places, do: @places
+
+  @doc """
+  Where it's kept: where the household moved it, else where its section puts it (the
+  ingredient's, when loaded, over the row's own).
+  """
+  @spec kept_in(%__MODULE__{}) :: String.t()
+  def kept_in(%__MODULE__{place: place}) when is_binary(place), do: place
+
+  def kept_in(%__MODULE__{} = item) do
+    case section(item) do
+      section when section in ~w(dairy meat fish deli) -> "fridge"
+      "produce" -> "produce"
+      "frozen" -> "freezer"
+      _ -> "cupboard"
+    end
+  end
+
+  defp section(%__MODULE__{ingredient: %Ingredient{category: category}}) when category != nil,
+    do: category
+
+  defp section(%__MODULE__{category: category}), do: category
 
   @doc """
   Maps a provenance value to the belief we'd assign by default. Receipt and
@@ -97,6 +124,7 @@ defmodule Tore.Pantry.PantryItem do
       :unit,
       :pack_size,
       :category,
+      :place,
       :ingredient_id,
       :added_at,
       :expires_at,
@@ -112,6 +140,7 @@ defmodule Tore.Pantry.PantryItem do
     |> validate_inclusion(:provenance, @provenances)
     |> validate_inclusion(:belief, @beliefs)
     |> validate_inclusion(:expires_source, @expires_sources)
+    |> validate_inclusion(:place, @places)
   end
 
   defp normalize_name(name), do: name |> String.trim() |> String.downcase()

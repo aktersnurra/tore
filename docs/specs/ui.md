@@ -1331,7 +1331,8 @@ page asks to be done.
 - Title Hemma, with "8 saker · 3 går ut snart".
 - One line to put something away, as on Shop: "1 l mjölk". It's sure from then on.
 - Groups, each a tag that folds like Shop's sections: Kyl (dairy, meat, fish, deli), Frukt
-  & grönt, Frys, Skafferi (the rest), and Slut folded shut at the bottom.
+  & grönt, Frys, Skafferi (the rest), and Slut folded shut at the bottom. A row sits where its
+  section puts it until the household moves it (2026-12-01).
 - A row: its picture, the name, the amount or when it was bought, and at most one thing said
   about it at the end. The picture is one of Iconito's Food icons (MIT, warm flat
   illustrations; served from `/images/food`, so every device shows the same one), 32 px, with
@@ -1350,6 +1351,16 @@ page asks to be done.
 - **Finns kvar?** (grey): Tore isn't sure any more. Tapping asks.
 - Asking puts **Finns** and **Slut** where the tag was. Finns makes it sure (and drops a
   date it outlived); Slut moves it to Slut. Under Slut, **Finns** brings it back.
+
+### A row's sheet (2026-12-01)
+
+- What's left: − and + by a pack, or a step of its unit (100 g or ml, 10 cl, ½ kg or l, else
+  one), and a field with a Save button. The field takes a text keyboard: a phone's number pad
+  has no return key and no letters for "g".
+- Kept in: Kyl, Frukt & grönt, Frys, Skafferi; the one it's in is lit, and a tap moves it
+  (`pantry_items.place`). Into Frys it keeps three months; out of Frys, thawed, two days at
+  most; both are guesses. Used up and bought again, it goes where its section puts it.
+- Best before, Slut and Ta bort.
 
 ## 6.9 Veckobudget (2026-11-19)
 
@@ -1437,9 +1448,9 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   read the store now (it tries again every morning).
 - Without stores: "Erbjudanden från butikerna ni handlar i" and where to add one. With stores but
   nothing in yet: that Tore reads them every morning.
-- Shop links here from the right of its "kvar · vecka" line (2026-12-01): a pill, "Erbjudanden",
-  with how many offers on what the meals call for or is usually bought aren't on the list yet
-  ("· 3 inte på listan"; on a phone the number only).
+- Shop links here from a row of pills under its "kvar · vecka" line, beside Hemma (2026-12-01):
+  "Erbjudanden", with how many offers on what the meals call for or is usually bought aren't on
+  the list yet ("· 3 inte på listan"; on a phone the number only).
 
 # 7. Agentic interaction patterns
 

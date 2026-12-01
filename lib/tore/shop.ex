@@ -51,6 +51,16 @@ defmodule Tore.Shop do
   defp decimal(amount), do: amount |> String.replace(",", ".") |> Decimal.new()
 
   @doc """
+  What − and + move an amount in `unit` by: a hundred grams or millilitres, ten centilitres,
+  half a kilo or litre, else one.
+  """
+  @spec amount_step(String.t() | nil) :: Decimal.t()
+  def amount_step(unit) when unit in ~w(g ml), do: Decimal.new(100)
+  def amount_step("cl"), do: Decimal.new(10)
+  def amount_step(unit) when unit in ~w(kg l), do: Decimal.new("0.5")
+  def amount_step(_unit), do: Decimal.new(1)
+
+  @doc """
   For each ingredient key (`Ingredient.to_key/1`), the first meal on the week's plan from `today`
   on that needs it, a lunch before that day's dinner: `%{date:, title:}`. Derived from the plan,
   so a list made by hand gets the same line as one built from it.

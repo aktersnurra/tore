@@ -19,6 +19,17 @@ defmodule ToreWeb.PantryLiveTest do
     item
   end
 
+  defp kept_or_updated(name, category) do
+    {:ok, item, _change, _before} =
+      Pantry.upsert_belief(home_scope(), %{
+        catalogue_name: name,
+        category: category,
+        provenance: "manual"
+      })
+
+    item
+  end
+
   test "an amount of whole packs reads as packs, and an opened one as packs and the rest", %{
     conn: conn
   } do
@@ -137,6 +148,64 @@ defmodule ToreWeb.PantryLiveTest do
       view |> element(~s(#pantry-item [data-role="less"])) |> render_click()
       view |> element(~s(#pantry-item [data-role="less"])) |> render_click()
       assert Decimal.equal?(quantity_of(chicken), 820)
+    end
+
+    test "a weighed amount steps by a hundred, and a typed one saves with its button", %{
+      conn: conn
+    } do
+      mince = kept("färs", "meat", %{quantity: Decimal.new(500), unit: "g"})
+
+      {:ok, view, _html} = live(conn, ~p"/pantry")
+      open_sheet(view, mince)
+
+      view |> element(~s(#pantry-item [data-role="more"])) |> render_click()
+      assert Decimal.equal?(quantity_of(mince), 600)
+      view |> element(~s(#pantry-item [data-role="less"])) |> render_click()
+      view |> element(~s(#pantry-item [data-role="less"])) |> render_click()
+      assert Decimal.equal?(quantity_of(mince), 400)
+
+      # A phone's number pad has no return key and no letters, so "300 g" needs a keyboard and a
+      # button to save it with.
+      assert has_element?(view, ~s(#item-left [data-role="send"]))
+      refute has_element?(view, ~s(#item-left input[inputmode="decimal"]))
+    end
+
+    test "it's moved to the freezer there, which keeps it months; out again it keeps days", %{
+      conn: conn
+    } do
+      today = Tore.Clock.today()
+      chicken = kept("kycklingfilé", "meat")
+      {:ok, _} = Pantry.set_expiry(home_scope(), chicken.id, Date.add(today, 1))
+      row = ~s([data-item="#{chicken.id}"])
+
+      {:ok, view, _html} = live(conn, ~p"/pantry")
+      open_sheet(view, chicken)
+      assert has_element?(view, ~s(#pantry-item [data-place="fridge"][aria-pressed="true"]))
+
+      view |> element(~s(#pantry-item [data-place="freezer"])) |> render_click()
+      assert has_element?(view, ~s([data-group="freezer"] ) <> row)
+      refute view |> element(row) |> render() =~ "Går ut"
+      [item] = Pantry.list_inventory(home_scope())
+      assert {item.expires_at, item.expires_source} == {Date.add(today, 90), "estimate"}
+
+      view |> element(~s(#pantry-item [data-place="fridge"])) |> render_click()
+      assert has_element?(view, ~s([data-group="fridge"] ) <> row)
+      [item] = Pantry.list_inventory(home_scope())
+      assert {item.expires_at, item.expires_source} == {Date.add(today, 2), "estimate"}
+    end
+
+    test "where it's kept stays while it's at home; used up and bought again, it's new", %{
+      conn: conn
+    } do
+      peas = kept("ärtor", "produce")
+      {:ok, _} = Pantry.move(home_scope(), peas.id, "freezer")
+      assert kept_or_updated("ärtor", "produce").place == "freezer"
+
+      {:ok, view, _html} = live(conn, ~p"/pantry")
+      assert has_element?(view, ~s([data-group="freezer"] [data-item="#{peas.id}"]))
+
+      {:ok, _} = Pantry.mark_gone(home_scope(), peas.id)
+      assert kept_or_updated("ärtor", "produce").place == nil
     end
 
     test "the best-before date is set there, as the household's", %{conn: conn} do

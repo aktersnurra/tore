@@ -7,6 +7,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Hemma on a phone, and things moved to the freezer (2026-12-01)
+
+- Hemma's sheet changes any amount: − and + step by a pack, or 100 g or ml, 10 cl, ½ kg or l, else one (`Tore.Shop.amount_step/1`, Shop's sheet uses it too), and the field has a Save button on a text keyboard. It used the number pad, which on an iPhone has no return key and no letters, so a typed amount could never be saved.
+- A row is moved between Kyl, Frukt & grönt, Frys and Skafferi from its sheet (`Tore.Pantry.move/3`, new column `pantry_items.place`). Into Frys it keeps three months, out of it two days, both guesses. Used up and bought again, it goes where its section puts it. Ångra keeps where it was.
+- Shop has Hemma beside Erbjudanden, in a row of pills under "kvar · vecka".
+
 ### A receipt ticks off the list, and the list on a phone (2026-12-01)
 
 - Erbjudanden is a tap from Shop: a pill to the right of "kvar · vecka", with how many offers on what the meals call for or the household usually buys aren't on the list yet.

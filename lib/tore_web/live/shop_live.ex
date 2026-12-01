@@ -417,13 +417,17 @@ defmodule ToreWeb.ShopLive do
         <header class="pt-1">
           <.page_icon icon="ph-shopping-cart-duotone" tint="green" />
           <h1 class="t-display mt-3">{gettext("Shop")}</h1>
-          <%!-- The offers sit a tap from the list, saying when something they buy is on offer and
-               not on it yet. --%>
-          <div class="mt-1 flex items-center justify-between gap-3">
-            <p class="num whitespace-nowrap text-[color:var(--muted)]" style="font-size: 15px;">
-              {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
-            </p>
-            <%!-- A phone has room for the number only; the label says what it counts. --%>
+          <p class="num mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
+            {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
+          </p>
+          <%!-- What's at home and what's on offer, a tap from the list. Offers say when something
+               they buy is on offer and not on the list yet; a phone has room for the number only,
+               and the label says what it counts. --%>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <.link navigate={~p"/pantry"} data-role="to-pantry" class="pill press">
+              <span class="ph-house-simple-duotone text-[color:var(--tag-orange-ink)]"></span>
+              {gettext("At home")}
+            </.link>
             <.link
               navigate={~p"/deals"}
               data-role="to-deals"
@@ -431,7 +435,7 @@ defmodule ToreWeb.ShopLive do
                 @offers_to_add > 0 &&
                   gettext("Offers, %{count} not on the list", count: @offers_to_add)
               }
-              class="pill press shrink-0"
+              class="pill press"
             >
               <span class="ph-tag-duotone text-[color:var(--tag-red-ink)]"></span>
               {gettext("Offers")}
@@ -987,9 +991,7 @@ defmodule ToreWeb.ShopLive do
     end
   end
 
-  # Grams and millilitres go by a hundred; everything else by one.
-  defp amount_step(%{unit: unit}) when unit in ~w(g ml), do: Decimal.new(100)
-  defp amount_step(_item), do: Decimal.new(1)
+  defp amount_step(%{unit: unit}), do: Shop.amount_step(unit)
 
   defp can_step_down?(%{quantity: nil}), do: false
 

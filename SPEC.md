@@ -704,8 +704,10 @@ Hemma also has whatever is kept without a section learned (`Tore.Pantry.without_
 kind (`Tore.Prices.Units`: weights, volumes, counts), the recipe's is taken off and what runs out is
 `missing`; otherwise the old rule holds (gone, except dry goods, spices and condiments). Done in cook
 mode does this with Undo, and so does `mark_cooked` from the chat. Used without cooking through Tore:
-on Hemma a tap on the amount says what's left (`Tore.Pantry.set_left/4`; nothing left is gone), and
-in the chat pi calls `add_to_pantry` with `seen` and what's left.
+on Hemma a row's sheet says what's left (`Tore.Pantry.set_left/4`; nothing left is gone), and
+in the chat pi calls `add_to_pantry` with `seen` and what's left. The sheet also moves a row to the
+fridge, fruit and veg, freezer or cupboard (`Tore.Pantry.move/3`, `pantry_items.place`); frozen it
+keeps three months, thawed two days (2026-12-01).
 
 **Demotion:**
 

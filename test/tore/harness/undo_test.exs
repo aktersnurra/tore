@@ -29,6 +29,7 @@ defmodule Tore.Harness.UndoTest do
     unit: "l",
     pack_size: Decimal.new("1.5"),
     category: "dairy",
+    place: "freezer",
     added_at: ~D[2026-11-01],
     expires_at: ~D[2026-11-08],
     expires_source: "estimated",
@@ -81,6 +82,15 @@ defmodule Tore.Harness.UndoTest do
     old = update_in(step, ["restore_pantry_item", "before"], &Map.delete(&1, "pack_size"))
 
     assert {:steps, [{:restore_pantry_item, 4, %{pack_size: nil}}]} =
+             Undo.decode(%{"steps" => [old]})
+  end
+
+  # Stored before pantry rows knew where they're kept (2026-12-01): it comes back with none.
+  test "a pantry before-image stored without a place decodes, with none" do
+    %{"steps" => [step]} = Undo.encode({:steps, [{:restore_pantry_item, 4, @pantry}]})
+    old = update_in(step, ["restore_pantry_item", "before"], &Map.delete(&1, "place"))
+
+    assert {:steps, [{:restore_pantry_item, 4, %{place: nil}}]} =
              Undo.decode(%{"steps" => [old]})
   end
 

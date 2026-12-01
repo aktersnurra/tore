@@ -126,7 +126,9 @@ defmodule Tore.Pantry do
         added_at: if(Expiry.bought?(attrs), do: Tore.Clock.today(), else: item.added_at),
         last_seen_at: attrs[:last_seen_at] || now(),
         provenance: next_provenance,
-        belief: stronger_belief(item.belief, PantryItem.derive_belief(next_provenance))
+        belief: stronger_belief(item.belief, PantryItem.derive_belief(next_provenance)),
+        # Used up and bought again, it's a new pack: it goes where its section puts it.
+        place: if(item.belief == "missing", do: nil, else: item.place)
       }
       |> Map.merge(expiry_attrs(item, attrs, ingredient))
     )
@@ -238,7 +240,7 @@ defmodule Tore.Pantry do
   end
 
   @spec remove_item(Scope.t(), integer()) :: :ok | {:error, :not_found}
-  @before_fields ~w(name ingredient_id quantity unit pack_size category added_at expires_at expires_source provenance belief last_seen_at)a
+  @before_fields ~w(name ingredient_id quantity unit pack_size category place added_at expires_at expires_source provenance belief last_seen_at)a
 
   @doc "An item as `Tore.Harness.Undo` stores it, so a run can put it back."
   @spec before_image(PantryItem.t()) :: Tore.Harness.Undo.pantry_before()
@@ -577,6 +579,48 @@ defmodule Tore.Pantry do
       mark_gone(scope, item_id)
     end
   end
+
+  @frozen_keeps_days 90
+  @thawed_keeps_days 2
+
+  @doc """
+  Moved by the household to where it's kept (`PantryItem.places/0`), over where its section puts
+  it. Into the freezer it keeps three months; out of it, thawed, two days at most. Both dates are
+  guesses, and teach no shelf life.
+  """
+  @spec move(Scope.t(), integer(), String.t()) :: {:ok, PantryItem.t()} | {:error, term()}
+  def move(%Scope{} = scope, item_id, place) do
+    with {:ok, item} <- fetch_item(scope, item_id) do
+      item = Repo.preload(item, :ingredient)
+      today = Tore.Clock.today()
+
+      item
+      |> PantryItem.changeset(
+        Map.merge(%{place: place}, moved_expiry(item, PantryItem.kept_in(item), place, today))
+      )
+      |> Repo.update()
+    end
+  end
+
+  defp moved_expiry(_item, same, same, _today), do: %{}
+
+  defp moved_expiry(item, _from, "freezer", today) do
+    frozen = Date.add(today, @frozen_keeps_days)
+
+    if item.expires_at && Date.after?(item.expires_at, frozen),
+      do: %{},
+      else: %{expires_at: frozen, expires_source: "estimate"}
+  end
+
+  defp moved_expiry(item, "freezer", _to, today) do
+    thawed = Date.add(today, @thawed_keeps_days)
+
+    if item.expires_at && Date.after?(item.expires_at, thawed),
+      do: %{expires_at: thawed, expires_source: "estimate"},
+      else: %{}
+  end
+
+  defp moved_expiry(_item, _from, _to, _today), do: %{}
 
   defp fetch_item(scope, item_id) do
     case Repo.get(PantryItem, item_id, Scope.repo_opts(scope)) do
