@@ -108,7 +108,7 @@ defmodule Tore.Agent do
 
     result =
       try do
-        Pi.run(scope, "#{job.task}-#{job.id}", prompt, timeout: @timeout)
+        Pi.run(scope, session(job), prompt, timeout: @timeout)
       rescue
         error -> {:error, Exception.message(error)}
       catch
@@ -116,6 +116,21 @@ defmodule Tore.Agent do
       end
 
     finish(job, result)
+  end
+
+  @doc "The pi session a job runs in, which its runs carry (`KitchenRun.session`)."
+  @spec session(Job.t()) :: String.t()
+  def session(%Job{task: task, id: id}), do: "#{task}-#{id}"
+
+  @doc "The latest job of `task` for `week` that didn't fail, or nil."
+  @spec last(Scope.t(), String.t(), Date.t()) :: Job.t() | nil
+  def last(%Scope{} = scope, task, %Date{} = week) do
+    from(j in Job,
+      where: j.task == ^task and j.week == ^week and j.status != :failed,
+      order_by: [desc: j.id],
+      limit: 1
+    )
+    |> Repo.one(Scope.repo_opts(scope))
   end
 
   @doc """

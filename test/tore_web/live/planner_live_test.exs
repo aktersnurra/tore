@@ -32,6 +32,47 @@ defmodule ToreWeb.PlannerLiveTest do
     Tore.Streams.plan(home_scope(), week_start)
   end
 
+  describe "a week Tore planned itself" do
+    test "says so, and Ångra takes its dinners back off", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      week = Tore.Clock.today() |> Tore.Streams.monday() |> Date.add(7)
+
+      job =
+        Tore.Repo.insert!(%Tore.Agent.Job{
+          household_id: home_scope().household_id,
+          task: "plan_week",
+          week: week,
+          status: :succeeded
+        })
+
+      {:reply, %{"result" => %{"isError" => false}}} =
+        Tore.Mcp.handle(%{home_scope() | pi_session: "plan_week-#{job.id}"}, %{
+          "jsonrpc" => "2.0",
+          "id" => 1,
+          "method" => "tools/call",
+          "params" => %{
+            "name" => "set_dinner",
+            "arguments" => %{"date" => Date.to_iso8601(week), "recipe_id" => recipe.id}
+          }
+        })
+
+      {:ok, lv, _html} = live(authed(conn, user), ~p"/plan")
+      refute has_element?(lv, ~s([data-role="auto-planned"]))
+
+      render_click(lv, "next_week", %{})
+      assert lv |> element(~s([data-role="auto-planned"])) |> render() =~ "Tore planerade veckan"
+
+      lv |> element(~s([data-role="auto-planned"] button), "Ångra") |> render_click()
+
+      refute has_element?(lv, ~s([data-role="auto-planned"]))
+      {:ok, plan} = Planning.load_plan(home_scope(), Tore.Streams.plan(home_scope(), week))
+      assert plan.slots["mon_dinner"][:recipe_id] == nil
+    end
+  end
+
   describe "the week's list" do
     test "tonight's dish is tagged, and the open days ahead are New dinner rows", %{
       conn: conn,

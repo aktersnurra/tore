@@ -37,6 +37,7 @@
 - **2026-11-20:** Offers are fetched every morning (`Tore.Deals.scrape_all/0` at 07:00), not only Friday to Sunday; `Tore.WeekAhead` only plans. An ICA store's own page is accepted as its offers link.
 - **2026-11-21:** Jev sorts things into kinds wherever that fits; pi keeps what needs reading, writing or searching. A new name is learned by Jev, no longer by a `learn` job: its section, how long it keeps (in buckets) and, from a shortlist of the household's names one inside the other, whether it's one of them, merged only when Jev is ≥ 0.65 sure (it was 0.68 sure that lättmjölk is mjölk) (`Tore.Pantry.Learn`, cost `learn`). The `learn` job matches products only. Every Jev call goes through `Tore.Jev.check/1` (sponsor and monthly limit) and is told the language the names are in.
 - **2026-12-01:** A receipt ticks off what it bought (§5). pi logs it, then `check_off`s each list item a line is or stands in for, which reverses 2026-11-06's receipts-never-touch-the-list: pi matches against the list, so a misread line ticks nothing. `check_off` by a name on the list ticks that item though another name holds it (mjölk, with kokosmjölk on the list).
+- **2026-12-08:** A week planned by the `plan_week` job says so on Plan, with Ångra. Runs keep the pi session that made them (`runs.session`); `Tore.WeekAhead.planned/3` finds the job's dinners that still stand from today on, and Ångra reverts those runs. A day changed since stays, and so does the list the job made.
 
 ---
 
@@ -456,7 +457,7 @@ with its own description of the dish. There are two ways in, both an agent sessi
 |---|---|---|
 | **The chat** | What the person types, and the screens that ask it: a day's sheet and "Plan the open days" on Plan, Today, Shop's sheets and its receipt photo, a link on Recipes (`ToreWeb.PiReply`), and Check in the sheet before cooking (`ToreWeb.BeforeCooking`). A screen's request starts "From the … screen" and says what was asked. | `chat-<user_id>-<chat_id>` |
 | **A recipe's chat** | Ask Tore on a recipe page: the person's conversation about that recipe, which opening Ask Tore on it again goes back to. Its first message says which recipe; the quick swaps stay in the main chat. Its cost counts as the chat's. | `chat-<user_id>-recipe-<id>` |
-| **Background jobs** | `harness/tasks/*.md`, run by `Tore.Agent`: `plan_week`, `weekly_reflection` and `find_recipes` on a schedule; `finish_recipe`, `prep_guide`, `learn` and `home_pick` when something needs them. | `<task>-<job id>` |
+| **Background jobs** | `harness/tasks/*.md`, run by `Tore.Agent`: `plan_week`, `weekly_reflection` and `find_recipes` on a schedule; `finish_recipe`, `prep_guide`, `learn` and `home_pick` when something needs them. A run made in a session keeps its name (`runs.session`), so a job's runs can be found: Plan says when `plan_week` planned the week, with Ångra (2026-12-08). | `<task>-<job id>` |
 
 The model is `TORE_PI_MODEL` (default `anthropic/claude-sonnet-5-5`), except for the small, frequent
 jobs, `home_pick` and `learn`, which run on `TORE_PI_LIGHT_MODEL` (default

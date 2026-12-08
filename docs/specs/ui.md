@@ -838,6 +838,7 @@ Plan is the week as a list, or the month as a calendar (2026-11-19):
 Icon + "Week 47"           ‹ ›
 16–22 november · about 575 of 900 kr      ← one line: the dates and the money
 [Week] [Month]                [Plan 4 days]  ← views, filled when open; planning what's open
+Tore planerade veckan själv den 5 december.  Ångra   ← a week Tore planned itself
 Run receipt, when there is one
 mån 16  [photo] Oxfilé med potatisgratäng  [Cooked]
 ons 18  [photo] Kycklinggryta  [Tonight]
@@ -847,6 +848,11 @@ lör 21  [photo] Pannkakor
         Lunch  Ärtsoppa                     ← a planned lunch, one quiet line
 ⋯       Prep this week
 ```
+
+A week Tore planned on its own (the `plan_week` job, `Tore.WeekAhead`) says so in one quiet line under the
+views (2026-12-08), with Ångra. Ångra takes back the dinners Tore put there that still stand
+from today on; a day changed since, by a tap or in the chat, stays. The shopping list it made
+stays too. The line goes once nothing of Tore's is left (`Tore.WeekAhead.planned/3`).
 
 Lunch (2026-11-20) is optional and never the default: nothing plans one unasked. Weekends,
 Swedish public holidays and days the household is off offer it with a faint "+ Lunch" above the

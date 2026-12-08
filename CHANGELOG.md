@@ -7,6 +7,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Plan says when Tore planned the week itself (2026-12-08)
+
+- A week the Saturday `plan_week` job planned shows "Tore planerade veckan själv den 5 december." under Plan's views, with Ångra. Ångra takes back the dinners Tore put there that still stand from today on; a day changed since, by a tap or in the chat, stays, and so does the shopping list the job made.
+- Runs keep the pi session that made them (`runs.session`, new column), so a job's runs can be found (`Tore.Harness.Runs.applied_in_session/3`, `Tore.Agent.session/1`).
+
 ### Hemma on a phone, and things moved to the freezer (2026-12-01)
 
 - Hemma's sheet changes any amount: − and + step by a pack, or 100 g or ml, 10 cl, ½ kg or l, else one (`Tore.Shop.amount_step/1`, Shop's sheet uses it too), and the field has a Save button on a text keyboard. It used the number pad, which on an iPhone has no return key and no letters, so a typed amount could never be saved.

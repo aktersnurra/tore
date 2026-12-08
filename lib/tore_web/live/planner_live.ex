@@ -59,7 +59,8 @@ defmodule ToreWeb.PlannerLive do
     assign(socket,
       plan_state: plan_state,
       budget: Tore.Budget.status(scope, plan_state, week_start),
-      verdict: Tore.Budget.verdict(scope, week_start, socket.assigns.today)
+      verdict: Tore.Budget.verdict(scope, week_start, socket.assigns.today),
+      auto_planned: Tore.WeekAhead.planned(scope, week_start, socket.assigns.today)
     )
   end
 
@@ -306,6 +307,15 @@ defmodule ToreWeb.PlannerLive do
 
   def handle_event("dismiss_pi_reply", _params, socket), do: {:noreply, PiReply.dismiss(socket)}
 
+  # The dinners Tore planned by itself that nobody has changed come off again; the plan's events
+  # redraw the week and drop the line.
+  def handle_event("undo_auto_plan", _params, socket) do
+    %{current_scope: scope, week_start: week_start, today: today} = socket.assigns
+    :ok = Tore.WeekAhead.undo(scope, week_start, today)
+    {:ok, plan_state} = Planning.load_plan(scope, socket.assigns.plan_id)
+    {:noreply, socket |> with_plan(plan_state) |> put_flash(:info, gettext("Undone."))}
+  end
+
   defp maybe_toast_reverted(socket, %KitchenRun{status: :reverted, surface: :plan}),
     do: put_flash(socket, :info, gettext("Undone."))
 
@@ -539,6 +549,28 @@ defmodule ToreWeb.PlannerLive do
               "Plan %{count} days",
               open_days(@plan_state, @week_start, @today)
             )}
+          </button>
+        </div>
+
+        <%!-- Tore planned this week on its own: said once, quietly, with Ångra for what it put
+             there that still stands. --%>
+        <div
+          :if={@view == :week and @auto_planned}
+          data-role="auto-planned"
+          class="settle mt-4 flex items-center gap-3 rounded-2xl bg-[var(--sunken)] py-2 pr-2 pl-4"
+        >
+          <.icon name="ph-calendar-blank" class="size-4 shrink-0 text-[color:var(--muted)]" />
+          <p class="min-w-0 flex-1 text-[15px] leading-snug">
+            {gettext("Tore planned the week by itself on %{day}.",
+              day: ToreWeb.Dates.day(@auto_planned.on)
+            )}
+          </p>
+          <button
+            type="button"
+            phx-click="undo_auto_plan"
+            class="press h-11 shrink-0 rounded-[var(--r-pill)] px-3 font-semibold text-[color:var(--accent-ink)] phx-click-loading:opacity-60"
+          >
+            {gettext("Undo")}
           </button>
         </div>
 

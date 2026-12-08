@@ -168,6 +168,16 @@ defmodule Tore.Harness.Runs do
     |> Repo.all(Scope.repo_opts(scope))
   end
 
+  @doc "The applied runs of `kind` a pi session made, newest first."
+  @spec applied_in_session(Scope.t(), String.t(), String.t()) :: [KitchenRun.t()]
+  def applied_in_session(%Scope{} = scope, session, kind) do
+    from(r in KitchenRun,
+      where: r.session == ^session and r.kind == ^kind and r.status == :applied,
+      order_by: [desc: r.applied_at]
+    )
+    |> Repo.all(Scope.repo_opts(scope))
+  end
+
   @spec latest_on_surface(Scope.t(), atom()) :: KitchenRun.t() | nil
   def latest_on_surface(%Scope{} = scope, surface) do
     from(r in KitchenRun, where: r.surface == ^surface, order_by: [desc: r.opened_at], limit: 1)

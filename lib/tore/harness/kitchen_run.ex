@@ -31,6 +31,8 @@ defmodule Tore.Harness.KitchenRun do
     field :kind, :string
     field :actor, Ecto.Enum, values: [:user, :system, :mcp]
     field :surface, Ecto.Enum, values: [:today, :plan, :shop]
+    # The pi session that made it, when pi did (`Tore.Scope.pi_session`).
+    field :session, :string
 
     field :status, Ecto.Enum,
       values: [:running, :needs_user, :applied, :failed, :reverted, :discarded]
@@ -60,6 +62,7 @@ defmodule Tore.Harness.KitchenRun do
       id: Map.get(attrs, :id) || new_id(),
       household_id: scope.household_id,
       user_id: scope.user_id,
+      session: scope.pi_session,
       status: :running
     }
     |> cast(Map.put(attrs, :opened_at, now), [

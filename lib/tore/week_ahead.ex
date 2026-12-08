@@ -7,7 +7,10 @@ defmodule Tore.WeekAhead do
   the estimate and the alternatives, never the plan.
   """
 
-  alias Tore.{Agent, Deals, Household, Pi, Streams}
+  alias Tore.{Agent, Deals, Household, Pi, Planning, Scope, Streams}
+  alias Tore.Harness.Artifact.PlanDiff
+  alias Tore.Harness.Runs
+  alias Tore.Planning.Events.RecipeAssigned
 
   @from_weekday 5
   @deadline ~T[18:00:00]
@@ -32,4 +35,56 @@ defmodule Tore.WeekAhead do
 
     :ok
   end
+
+  @doc """
+  What the `plan_week` job planned for `week_start` that still stands: the days from `today` on
+  whose dinner is still the one it put there, and the day it planned them. A day changed since,
+  by a tap or in the chat, isn't its any more; nil when no day is.
+  """
+  @spec planned(Scope.t(), Date.t(), Date.t()) ::
+          %{on: Date.t(), days: [Date.t()], runs: [Tore.Harness.KitchenRun.t()]} | nil
+  def planned(%Scope{} = scope, %Date{} = week_start, %Date{} = today) do
+    with %Agent.Job{} = job <- Agent.last(scope, "plan_week", week_start),
+         [_ | _] = runs <- Runs.applied_in_session(scope, Agent.session(job), "set_plan_slot_run") do
+      {:ok, plan} = Planning.load_plan(scope, Streams.plan(scope, week_start))
+
+      # Newest first, so a day the job set twice is judged by what it left there.
+      standing =
+        runs
+        |> Enum.group_by(&slot(&1).slot_key)
+        |> Enum.filter(fn {key, [last | _]} ->
+          not Date.before?(date(week_start, key), today) and
+            plan.slots[key][:recipe_id] == slot(last).recipe_id
+        end)
+
+      case standing do
+        [] ->
+          nil
+
+        _ ->
+          %{
+            on: Tore.Clock.local(job.inserted_at) |> NaiveDateTime.to_date(),
+            days:
+              standing |> Enum.map(fn {key, _} -> date(week_start, key) end) |> Enum.sort(Date),
+            runs: standing |> Enum.flat_map(fn {_key, runs} -> runs end)
+          }
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  @doc "Takes back what `planned/3` says still stands: those days are as before the job."
+  @spec undo(Scope.t(), Date.t(), Date.t()) :: :ok
+  def undo(%Scope{} = scope, %Date{} = week_start, %Date{} = today) do
+    case planned(scope, week_start, today) do
+      nil -> :ok
+      %{runs: runs} -> Enum.each(runs, &({:ok, _} = Runs.revert(scope, &1.id)))
+    end
+  end
+
+  defp slot(%{artifacts: [%PlanDiff{plan_events: [%RecipeAssigned{} = assigned]}]}), do: assigned
+
+  defp date(week_start, slot_key),
+    do: Date.add(week_start, slot_key |> Streams.slot_order() |> elem(0))
 end
