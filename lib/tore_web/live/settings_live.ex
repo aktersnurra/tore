@@ -131,6 +131,12 @@ defmodule ToreWeb.SettingsLive do
     end
   end
 
+  def handle_event("toggle_plans_week", _params, socket) do
+    %{current_scope: scope, household: household} = socket.assigns
+    {:ok, household} = Household.set_plans_week(scope, !household.plans_week)
+    {:noreply, assign(socket, household: household)}
+  end
+
   def handle_event("toggle_ai_sponsor", _params, socket) do
     %{current_scope: scope, current_user: user, sponsoring: sponsoring} = socket.assigns
     _ = Household.set_ai_sponsor(scope, user, !sponsoring)
@@ -354,6 +360,29 @@ defmodule ToreWeb.SettingsLive do
               label={gettext("AI usage")}
               value={gettext("%{amount} this month", amount: format_usd(@ai.this_month))}
             />
+            <%!-- A switch on the list, as the look is: nothing more to set. --%>
+            <div class="flex min-h-12 items-center gap-3 py-2">
+              <.page_icon
+                icon="ph-calendar-blank-duotone"
+                tint="blue"
+                class="size-7 shrink-0 rounded-[var(--r-sm)]"
+              />
+              <span class="flex-1">{gettext("Plan the coming week")}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={to_string(@household.plans_week)}
+                aria-label={gettext("Plan the coming week")}
+                phx-click="toggle_plans_week"
+                class="switch shrink-0"
+              >
+              </button>
+            </div>
+            <:footer>
+              {gettext(
+                "Tore plans the open days of next week between Friday and Sunday, once the offers are in. Plan says when it has, with Undo."
+              )}
+            </:footer>
           </.group>
 
           <.group label={gettext("This device")}>

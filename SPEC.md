@@ -38,6 +38,7 @@
 - **2026-11-21:** Jev sorts things into kinds wherever that fits; pi keeps what needs reading, writing or searching. A new name is learned by Jev, no longer by a `learn` job: its section, how long it keeps (in buckets) and, from a shortlist of the household's names one inside the other, whether it's one of them, merged only when Jev is ≥ 0.65 sure (it was 0.68 sure that lättmjölk is mjölk) (`Tore.Pantry.Learn`, cost `learn`). The `learn` job matches products only. Every Jev call goes through `Tore.Jev.check/1` (sponsor and monthly limit) and is told the language the names are in.
 - **2026-12-01:** A receipt ticks off what it bought (§5). pi logs it, then `check_off`s each list item a line is or stands in for, which reverses 2026-11-06's receipts-never-touch-the-list: pi matches against the list, so a misread line ticks nothing. `check_off` by a name on the list ticks that item though another name holds it (mjölk, with kokosmjölk on the list).
 - **2026-12-08:** A week planned by the `plan_week` job says so on Plan, with Ångra. Runs keep the pi session that made them (`runs.session`); `Tore.WeekAhead.planned/3` finds the job's dinners that still stand from today on, and Ångra reverts those runs. A day changed since stays, and so does the list the job made.
+- **2026-12-11:** Tore planning the coming week is a household setting, on by default (`households.plans_week`, a switch in Settings' Tore group). Off, `Tore.WeekAhead` skips the household; Plan's button and the chat still plan when asked.
 
 ---
 

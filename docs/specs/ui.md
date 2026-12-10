@@ -1190,12 +1190,17 @@ Språk translate, Utseende half circle, Logga ut sign-out (red).
 ```md
 Household     Name › · Members › · Language (shown, chosen once)
 Food          Diet and allergies ›
-Tore          Things Tore has learned › · AI usage ›
+Tore          Things Tore has learned › · AI usage › · Plan the coming week  [switch]
 This device   Look  [System | Light | Dark]
 Account       Your households › (two or more) · Sign out
 ```
 
 The look is the device's, kept in the browser, so it's chosen on the list itself.
+
+Plan the coming week (2026-12-11, calendar, blue) is a switch on the list, on by default: whether
+Tore plans next week's open days between Friday and Sunday once the offers are in
+(`households.plans_week`, `Tore.WeekAhead`). Anyone in the household may turn it off; "Plan the
+open days" on Plan and the chat still plan when asked.
 
 Diet and allergies are two rows of chips, "We eat" and "Never include". Every plan is
 checked against them. A chosen chip is filled in the text colour, not saffron.

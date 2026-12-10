@@ -82,6 +82,14 @@ defmodule Tore.WeekAheadTest do
     assert jobs() == []
   end
 
+  test "a household that said Tore shouldn't plan its week isn't planned" do
+    {:ok, _} = Tore.Household.set_plans_week(home_scope(), false)
+    fetched(day(7))
+
+    assert :ok = WeekAhead.run(at(7, ~T[18:00:00]))
+    assert jobs() == []
+  end
+
   test "with no new offers by Sunday evening, it plans with what there is" do
     fetched(day(7))
 

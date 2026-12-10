@@ -7,6 +7,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### A setting for Tore planning the week (2026-12-11)
+
+- Settings → Tore has "Plan the coming week", a switch on the list, on by default (`households.plans_week`, new column). Off, the Friday-to-Sunday `plan_week` job skips the household; Plan's "Plan the open days" and the chat still plan when asked.
+
 ### Plan says when Tore planned the week itself (2026-12-08)
 
 - A week the Saturday `plan_week` job planned shows "Tore planerade veckan själv den 5 december." under Plan's views, with Ångra. Ångra takes back the dinners Tore put there that still stand from today on; a day changed since, by a tap or in the chat, stays, and so does the shopping list the job made.

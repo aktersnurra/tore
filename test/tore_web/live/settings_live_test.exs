@@ -17,6 +17,21 @@ defmodule ToreWeb.SettingsLiveTest do
     refute has_element?(view, ~s(form[phx-submit="add_user"]))
   end
 
+  test "Tore plans the coming week until someone turns it off on the list", %{conn: conn} do
+    assert Tore.Household.get!(home_scope()).plans_week
+
+    {:ok, view, _html} = live(conn, ~p"/settings")
+    switch = ~s(button[role="switch"][phx-click="toggle_plans_week"])
+    assert view |> element(switch) |> render() =~ ~s(aria-checked="true")
+
+    view |> element(switch) |> render_click()
+    assert view |> element(switch) |> render() =~ ~s(aria-checked="false")
+    refute Tore.Household.get!(home_scope()).plans_week
+
+    view |> element(switch) |> render_click()
+    assert Tore.Household.get!(home_scope()).plans_week
+  end
+
   describe "members" do
     defp add_member(view, username) do
       view |> form(~s(form[phx-submit="add_member"]), %{username: username}) |> render_submit()

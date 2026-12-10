@@ -2,7 +2,7 @@ defmodule Tore.WeekAhead do
   @moduledoc """
   Plans the coming week once its offers are in. Runs on Friday, Saturday and Sunday mornings,
   after that morning's fetch of every store (`Tore.Deals.scrape_all/0`, daily), and at the Sunday
-  deadline. A household that can use pi gets its coming week planned once, by the `plan_week` job (`Tore.Agent`): as soon as all its stores' new offers are
+  deadline. A household that lets Tore plan its week (Settings, `plans_week`) and can use pi gets its coming week planned once, by the `plan_week` job (`Tore.Agent`): as soon as all its stores' new offers are
   in, or at the Sunday deadline with whatever prices there are. Offers arriving after that change
   the estimate and the alternatives, never the plan.
   """
@@ -27,7 +27,8 @@ defmodule Tore.WeekAhead do
       week = today |> Streams.monday() |> Date.add(7)
 
       Household.each_scope(fn scope ->
-        if Pi.check(scope) == :ok and not Agent.ran?(scope, "plan_week", week) and
+        if Household.get!(scope).plans_week and Pi.check(scope) == :ok and
+             not Agent.ran?(scope, "plan_week", week) and
              (deadline? or Deals.coming_week_in?(scope, today)),
            do: Agent.run(scope, "plan_week", week)
       end)

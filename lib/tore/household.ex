@@ -18,6 +18,11 @@ defmodule Tore.Household do
   @spec locale(Scope.t()) :: String.t() | nil
   def locale(%Scope{} = scope), do: get!(scope).locale
 
+  @doc "Whether Tore plans the coming week by itself (`Tore.WeekAhead`). Anyone in it may say."
+  @spec set_plans_week(Scope.t(), boolean()) :: {:ok, HouseholdSchema.t()}
+  def set_plans_week(%Scope{} = scope, on?) when is_boolean(on?),
+    do: {:ok, scope |> get!() |> Ecto.Changeset.change(plans_week: on?) |> Repo.update!()}
+
   @spec rename(Scope.t(), String.t()) :: {:ok, HouseholdSchema.t()} | {:error, Ecto.Changeset.t()}
   def rename(%Scope{household_id: id} = scope, name) do
     with {:ok, household} <-
