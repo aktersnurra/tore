@@ -1,0 +1,22 @@
+/* Claude's own colours and font, from the host's variables; the fallbacks are its published ones. */
+:root{color-scheme:light dark;--f-bg:#fff;--f-text:#141413;--f-muted:#73726c;--f-fill:#f5f4ed;--f-line:rgba(31,30,29,.15);--f-inv:#141413;--f-invt:#fff;--f-bad:#7f2c28;--f-good:#437426}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;--f-bg:#30302e;--f-text:#faf9f5;--f-muted:#9c9a92;--f-fill:#262624;--f-line:rgba(222,220,209,.15);--f-inv:#faf9f5;--f-invt:#141413;--f-bad:#ee8884;--f-good:#7ab948}
+:root{--bg:var(--color-background-primary,var(--f-bg));--text:var(--color-text-primary,var(--f-text));--muted:var(--color-text-tertiary,var(--f-muted));--fill:var(--color-background-secondary,var(--f-fill));--line:var(--color-border-tertiary,var(--f-line));--inv:var(--color-background-inverse,var(--f-inv));--invt:var(--color-text-inverse,var(--f-invt));--bad:var(--color-text-danger,var(--f-bad));--good:var(--color-border-success,var(--f-good));--spring:cubic-bezier(.34,1.56,.64,1);--out:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent}
+body{color:var(--text);font-family:var(--font-sans,system-ui,sans-serif);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%;padding:var(--safe-top,0) var(--safe-right,0) var(--safe-bottom,0) var(--safe-left,0)}
+p,h2,h3,ul{margin:0;padding:0;font-size:inherit;font-weight:inherit;list-style:none}
+button{font:inherit;color:inherit;background:transparent;border:0;padding:0;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:10px}
+.card{max-width:560px;padding:4px 8px 8px}
+.muted{color:var(--muted)}
+.bar{display:flex;gap:4px;margin:8px -8px 0}
+.action{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;font-weight:500;transition:background-color .15s,transform .2s var(--out)}
+.action:active{transform:scale(.97)}
+.problem{color:var(--bad);padding:8px 0}
+.bone{height:14px;border-radius:7px;background:var(--fill);animation:breathe 1.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+[hidden]{display:none!important}
+@media (hover:hover){.action:hover{background:var(--fill)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

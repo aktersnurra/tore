@@ -61,3 +61,6 @@ ChatGPT isn't tried yet.
    that metadata.
 3. In Claude, ask what's for dinner this week: it matches Plan.
 4. Ask Claude to add milk to the list: it shows on Shop at once, and "undo" takes it off.
+5. Ask Claude to show the shopping list: a card appears, and a tick on it is gone from Shop. Try it on the phone too,
+   and see whether Claude asks for approval on each tick; "Always allow" on `tick_item` and `untick_item` should
+   settle it.

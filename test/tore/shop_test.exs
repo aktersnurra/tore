@@ -317,4 +317,15 @@ defmodule Tore.ShopTest do
       assert for_item[key.("mjölk")].title == "Pannkakor"
     end
   end
+
+  test "an amount reads as written: no exponent, no trailing zeros, no unit when there's none" do
+    label = &Shop.amount_label(%{quantity: &1, unit: &2})
+
+    assert label.(Decimal.new(100), "g") == "100 g"
+    assert label.(Decimal.new("1.50"), "l") == "1.5 l"
+    assert label.("2.0", "l") == "2 l"
+    assert label.(3, nil) == "3"
+    assert label.(nil, "st") == "st"
+    assert label.(nil, nil) == nil
+  end
 end

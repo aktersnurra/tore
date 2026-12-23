@@ -6,7 +6,7 @@ defmodule Tore.Mcp do
   undo as the app's, and no tool calls the server's model. See `.docs/specs/mcp.md`.
   """
 
-  alias Tore.Mcp.{PlanWeek, Tools}
+  alias Tore.Mcp.{Cards, PlanWeek, Tools}
   alias Tore.Scope
 
   @protocol_versions ~w[2025-06-18 2025-03-26 2024-11-05]
@@ -25,6 +25,9 @@ defmodule Tore.Mcp do
     Tools.CheckOff,
     Tools.RemoveFromList,
     Tools.MakeList,
+    Tools.ShowList,
+    Tools.TickItem,
+    Tools.UntickItem,
     Tools.AddToPantry,
     Tools.RemoveFromPantry,
     Tools.UpdateMemory,
@@ -71,7 +74,7 @@ defmodule Tore.Mcp do
         tools
       )
       when is_binary(method) do
-    case dispatch(scope, method, Map.get(request, "params") || %{}, tools) do
+    case dispatch(scope, method, Map.get(request, "params") || %{}, offered(scope, tools)) do
       {:ok, result} -> {:reply, %{"jsonrpc" => "2.0", "id" => id, "result" => result}}
       {:error, code, message} -> error(id, code, message)
     end
@@ -79,6 +82,12 @@ defmodule Tore.Mcp do
 
   def handle(_scope, request, _tools),
     do: error(if(is_map(request), do: Map.get(request, "id")), -32600, "Invalid Request")
+
+  # A card needs a screen to be drawn on, and a pi session has none.
+  defp offered(%Scope{pi_session: nil}, tools), do: tools
+  defp offered(_scope, tools), do: Enum.reject(tools, &card?/1)
+
+  defp card?(module), do: Code.ensure_loaded?(module) and function_exported?(module, :card, 0)
 
   defp dispatch(_scope, "initialize", params, _tools) do
     requested = params["protocolVersion"]
@@ -89,7 +98,8 @@ defmodule Tore.Mcp do
          if(requested in @protocol_versions, do: requested, else: latest_protocol_version()),
        "capabilities" => %{
          "tools" => %{"listChanged" => false},
-         "prompts" => %{"listChanged" => false}
+         "prompts" => %{"listChanged" => false},
+         "resources" => %{"listChanged" => false}
        },
        "serverInfo" => %{"name" => "tore", "version" => version()}
      }}
@@ -102,11 +112,13 @@ defmodule Tore.Mcp do
      %{
        "tools" =>
          Enum.map(tools, fn module ->
-           %{
+           listing = %{
              "name" => module.name(),
              "description" => module.description(),
              "inputSchema" => module.schema()
            }
+
+           if card?(module), do: Map.merge(listing, module.card()), else: listing
          end)
      }}
   end
@@ -137,6 +149,19 @@ defmodule Tore.Mcp do
        }}
 
   defp dispatch(_scope, "prompts/get", _params, _tools), do: {:error, -32602, "Unknown prompt"}
+
+  defp dispatch(_scope, "resources/list", _params, _tools),
+    do: {:ok, %{"resources" => Cards.list()}}
+
+  defp dispatch(_scope, "resources/read", %{"uri" => uri}, _tools) when is_binary(uri) do
+    case Cards.read(uri) do
+      {:ok, page} -> {:ok, %{"contents" => [page]}}
+      :error -> {:error, -32602, "Unknown resource: #{uri}"}
+    end
+  end
+
+  defp dispatch(_scope, "resources/read", _params, _tools),
+    do: {:error, -32602, "resources/read needs a uri"}
 
   defp dispatch(_scope, method, _params, _tools),
     do: {:error, -32601, "Method not found: #{method}"}

@@ -1187,6 +1187,9 @@ and paid by their plan; no MCP tool calls a model, so a household nobody sponsor
   `log_receipt`
   submit Claude's reading as the run's proposal, so the same verifiers decide. Each write answers with
   its run id, and `undo` reverts any run. A bad argument or a refusal is a tool error Claude can read.
+- **Cards.** `show_list` draws the week's shopping list in Claude (MCP Apps): `Tore.Mcp.Cards` serves the page over
+  `resources/*`, and a tap calls `tick_item` or `untick_item`, which only a card may call. A tick is Shop's tick; its
+  undo travels signed with the card. pi's sessions are not given the card tools. Not yet seen in Claude itself.
 - **One prompt**, `plan_week`: the same instructions the `plan_week` job gives pi
   (`harness/tasks/plan_week.md`), and the household's week mode.
 
@@ -1196,6 +1199,7 @@ lib/tore/mcp/token.ex              # verifies the Pocket ID token
 lib/tore/mcp/tool.ex               # the tool behaviour; ctx, reply, date
 lib/tore/mcp/tools/*.ex            # one module per tool
 lib/tore/mcp/plan_week.ex          # the plan_week prompt
+lib/tore/mcp/cards.ex              # the cards' pages, from priv/mcp/
 lib/tore_web/mcp_auth.ex           # bearer token → scope
 lib/tore_web/controllers/mcp_controller.ex, mcp_metadata_controller.ex
 ```

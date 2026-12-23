@@ -12,6 +12,17 @@ defmodule Tore.Mcp.Tool do
   @callback schema() :: map()
   @callback call(Scope.t(), map()) :: {:ok, map()} | {:error, String.t()}
 
+  @doc """
+  For a tool of the cards (`Tore.Mcp.Cards`): what `tools/list` says of it besides its name,
+  description and schema, such as the page it is shown as. pi's sessions aren't given these tools.
+  """
+  @callback card() :: map()
+  @optional_callbacks card: 0
+
+  @doc "The `card/0` of a tool only a card calls: the model isn't offered it."
+  @spec card_only() :: map()
+  def card_only, do: %{"_meta" => %{"ui" => %{"visibility" => ["app"]}}}
+
   @doc "What `Tore.Capture.Dispatch` needs to act for MCP: the household, and who asked."
   @spec ctx(Scope.t()) :: Tore.Capture.Dispatch.ctx()
   def ctx(%Scope{} = scope), do: %{scope: scope, actor: :mcp}

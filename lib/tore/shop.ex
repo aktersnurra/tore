@@ -257,6 +257,34 @@ defmodule Tore.Shop do
 
   defp tokens_overlap?(a, b), do: not MapSet.disjoint?(a, b)
 
+  @doc """
+  `items` by section, in `order` (`Tore.Shop.Walk.order/1`), each section's by name. Sections with
+  nothing in them are left out.
+  """
+  @spec by_section([map()], [atom()]) :: [{atom(), [map()]}]
+  def by_section(items, order) do
+    grouped = Enum.group_by(items, &(Map.get(&1, :section) || :other))
+
+    for section <- order, items = grouped[section] do
+      {section, Enum.sort_by(items, &String.downcase(&1.name))}
+    end
+  end
+
+  @doc "An item's amount as it's read: \"2 l\", \"500 g\", \"3\"; nil when it has none."
+  @spec amount_label(map()) :: String.t() | nil
+  def amount_label(%{quantity: nil, unit: unit}), do: unit
+
+  def amount_label(%{quantity: quantity, unit: unit}),
+    do: Enum.join([quantity_text(quantity) | List.wrap(unit)], " ")
+
+  # Stored events hold it as text, a list just built as a number.
+  defp quantity_text(quantity) do
+    case Decimal.cast(quantity) do
+      {:ok, decimal} -> decimal |> Decimal.normalize() |> Decimal.to_string(:normal)
+      :error -> to_string(quantity)
+    end
+  end
+
   @doc "Removes an item. A basic taken off the list is wanted less often (`Tore.Basics.removed/2`)."
   def remove_item(%Scope{} = scope, list_id, item_id, user_id) do
     {:ok, state} = load_list(scope, list_id)

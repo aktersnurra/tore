@@ -388,7 +388,7 @@ defmodule ToreWeb.ShopLive do
 
     # Ticked items are bought and put away: only what's left is shown.
     {unchecked, _ticked} = Enum.split_with(items, &(!&1.checked))
-    groups = group_by_section(unchecked, assigns.section_order)
+    groups = Shop.by_section(unchecked, assigns.section_order)
 
     assigns =
       assign(assigns,
@@ -614,7 +614,7 @@ defmodule ToreWeb.ShopLive do
               <.field
                 id="item-amount-field"
                 name="amount"
-                value={qty_label(@item_sheet)}
+                value={Shop.amount_label(@item_sheet)}
                 placeholder={gettext("How much?")}
                 aria-label={gettext("How much?")}
                 autocomplete="off"
@@ -897,8 +897,8 @@ defmodule ToreWeb.ShopLive do
           class="press group -mr-1 flex h-11 shrink-0 items-center text-[color:var(--muted)] tabular-nums hover:text-[color:var(--text)]"
         >
           <span class="flex h-9 min-w-11 items-center justify-center rounded-[var(--r-pill)] bg-[var(--sunken)] px-3 text-[15px] sm:bg-transparent sm:px-2 sm:text-[length:var(--t-meta)] sm:group-hover:bg-[var(--sunken)]">
-            <%= if qty_label(@item) != "" do %>
-              {qty_label(@item)}
+            <%= if Shop.amount_label(@item) do %>
+              {Shop.amount_label(@item)}
             <% else %>
               <.icon name="ph-dots-three" class="size-5" />
             <% end %>
@@ -962,17 +962,6 @@ defmodule ToreWeb.ShopLive do
     |> Enum.sort_by(fn i -> {i.checked, String.downcase(i.name || "")} end)
   end
 
-  # Sections in the order the household walks its store (`Tore.Shop.Walk`).
-  defp group_by_section(items, order) do
-    grouped = Enum.group_by(items, &(Map.get(&1, :section) || :other))
-
-    order
-    |> Enum.filter(&Map.has_key?(grouped, &1))
-    |> Enum.map(fn section ->
-      {section, Enum.sort_by(grouped[section], &String.downcase(&1.name))}
-    end)
-  end
-
   defp remove(socket, id) do
     %{current_scope: scope, list_id: list_id, user_id: user_id} = socket.assigns
 
@@ -997,19 +986,6 @@ defmodule ToreWeb.ShopLive do
 
   defp can_step_down?(%{quantity: quantity} = item),
     do: Decimal.gt?(quantity, amount_step(item))
-
-  defp qty_label(%{quantity: nil, unit: nil}), do: ""
-  defp qty_label(%{quantity: nil, unit: unit}), do: unit
-  defp qty_label(%{quantity: qty, unit: nil}), do: format_decimal(qty)
-  defp qty_label(%{quantity: qty, unit: unit}), do: "#{format_decimal(qty)} #{unit}"
-
-  defp format_decimal(%Decimal{} = d) do
-    if Decimal.integer?(d),
-      do: Decimal.to_string(Decimal.normalize(d)),
-      else: Decimal.to_string(d)
-  end
-
-  defp format_decimal(other), do: to_string(other)
 
   defp pantry_belief_hint(:confirmed, last_seen),
     do: gettext("confirmed at home%{when}", when: last_seen_suffix(last_seen))

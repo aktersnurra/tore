@@ -983,17 +983,17 @@ msgstr "Inköp"
 msgid "%{n} photos"
 msgstr "%{n} foton"
 
-#: lib/tore_web/live/shop_live.ex:1033
+#: lib/tore_web/live/shop_live.ex:1009
 #, elixir-autogen, elixir-format
 msgid ", last confirmed %{n} days ago"
 msgstr ", senast bekräftad för %{n} dagar sedan"
 
-#: lib/tore_web/live/shop_live.ex:1031
+#: lib/tore_web/live/shop_live.ex:1007
 #, elixir-autogen, elixir-format
 msgid ", last confirmed today"
 msgstr ", senast bekräftad idag"
 
-#: lib/tore_web/live/shop_live.ex:1032
+#: lib/tore_web/live/shop_live.ex:1008
 #, elixir-autogen, elixir-format
 msgid ", last confirmed yesterday"
 msgstr ", senast bekräftad igår"
@@ -1040,17 +1040,17 @@ msgstr "Ångra"
 msgid "Undone."
 msgstr "Ångrat."
 
-#: lib/tore_web/live/shop_live.ex:1015
+#: lib/tore_web/live/shop_live.ex:991
 #, elixir-autogen, elixir-format
 msgid "confirmed at home%{when}"
 msgstr "finns hemma%{when}"
 
-#: lib/tore_web/live/shop_live.ex:1018
+#: lib/tore_web/live/shop_live.ex:994
 #, elixir-autogen, elixir-format
 msgid "probably at home%{when}"
 msgstr "finns nog hemma%{when}"
 
-#: lib/tore_web/live/shop_live.ex:1021
+#: lib/tore_web/live/shop_live.ex:997
 #, elixir-autogen, elixir-format
 msgid "unknown%{when}"
 msgstr "okänt%{when}"
@@ -1536,6 +1536,8 @@ msgid "Plan next week"
 msgstr "Planera nästa vecka"
 
 #: lib/tore/home.ex:396
+#: lib/tore/mcp/tools/show_list.ex:32
+#: lib/tore/mcp/tools/show_list.ex:66
 #, elixir-autogen, elixir-format
 msgid "Shopping list"
 msgstr "Inköpslistan"
@@ -3481,7 +3483,7 @@ msgid "%{name} is used up"
 msgstr "%{name} är slut"
 
 #: lib/tore_web/live/pantry_live.ex:106
-#: lib/tore_web/live/shop_live.ex:989
+#: lib/tore_web/live/shop_live.ex:978
 #, elixir-autogen, elixir-format
 msgid "%{name} removed"
 msgstr "%{name} togs bort"
@@ -3569,3 +3571,28 @@ msgstr "Planera nästa vecka"
 #, elixir-autogen, elixir-format
 msgid "Tore plans the open days of next week between Friday and Sunday, once the offers are in. Plan says when it has, with Undo."
 msgstr "Tore planerar nästa veckas lediga dagar mellan fredag och söndag, när erbjudandena har kommit. Plan säger när den har gjort det, med Ångra."
+
+#: lib/tore/mcp/tools/show_list.ex:69
+#, elixir-autogen, elixir-format
+msgid "Full screen"
+msgstr "Helskärm"
+
+#: lib/tore/mcp/tools/show_list.ex:68
+#, elixir-autogen, elixir-format
+msgid "Nothing left to buy"
+msgstr "Allt är köpt"
+
+#: lib/tore/mcp/tools/show_list.ex:70
+#, elixir-autogen, elixir-format
+msgid "Open in Tore"
+msgstr "Öppna i Tore"
+
+#: lib/tore/mcp/tools/show_list.ex:71
+#, elixir-autogen, elixir-format
+msgid "Tore didn't get that. Try again."
+msgstr "Det nådde inte Tore. Försök igen."
+
+#: lib/tore/mcp/tools/show_list.ex:67
+#, elixir-autogen, elixir-format
+msgid "left to buy"
+msgstr "kvar att köpa"

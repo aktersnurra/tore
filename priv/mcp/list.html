@@ -1,0 +1,180 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tore</title>
+<style>
+{{card.css}}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0 8px}
+.top h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.count{display:inline-block;font-variant-numeric:tabular-nums}
+.count.bump{animation:bump .32s var(--spring)}
+@keyframes bump{from{transform:translateY(-6px);opacity:0}}
+h3{padding:14px 0 2px;color:var(--muted);font-size:13px;font-weight:500}
+.row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:12px;width:calc(100% + 16px);min-height:48px;margin:0 -8px;padding:8px;border-radius:10px;transition:background-color .15s,transform .2s var(--out)}
+.row:active{transform:scale(.985);background:var(--fill)}
+.ring{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted);transition:box-shadow .22s var(--out),transform .3s var(--spring)}
+.ring path{stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .12s ease-in}
+.name{overflow-wrap:anywhere}
+.name span{background:linear-gradient(currentColor,currentColor) 0 55%/0 1.5px no-repeat;transition:background-size .28s var(--out)}
+.name,.amount{transition:color .2s}
+.amount{color:var(--muted);font-variant-numeric:tabular-nums}
+.row[aria-pressed="true"] .ring{box-shadow:inset 0 0 0 12px var(--good);animation:pop .34s var(--spring)}
+.row[aria-pressed="true"] .ring path{stroke-dashoffset:0;transition:stroke-dashoffset .22s .08s ease-out}
+.row[aria-pressed="true"] .name{color:var(--muted)}
+.row[aria-pressed="true"] .name span{background-size:100% 1.5px}
+@keyframes pop{0%{transform:scale(.7)}}
+@media (hover:hover){.row:hover{background:var(--fill)}}
+.wait{display:grid;gap:22px;padding:12px 0}
+</style>
+</head>
+<body>
+<main id="card" class="card"><div class="wait" aria-hidden="true"><div class="bone" style="width:45%"></div><div class="bone" style="width:80%"></div><div class="bone" style="width:65%"></div><div class="bone" style="width:72%"></div></div></main>
+<script>
+{{card.js}}
+</script>
+<script>
+(function () {
+  "use strict";
+  var h = Card.h, root = document.getElementById("card");
+  // Each row: what Tore has (ticked, and the undo it gave) and what the person wants (want).
+  var sections = [], words = null, url = null, view = {};
+  // Whether the last tap failed: said until the next tap, through any redraw.
+  var failed = false;
+
+  function rows() { return [].concat.apply([], sections.map(function (s) { return s.rows; })); }
+  function busy() { return rows().some(function (row) { return row.busy; }); }
+
+  // The list as Tore has it now. What was ticked here stays where it was, struck through, so a
+  // second tap takes it back; nothing moves under the thumb.
+  function take(data) {
+    var before = sections, known = {};
+    rows().forEach(function (row) { known[row.id] = row; });
+    words = data.words; url = data.url;
+    document.documentElement.lang = data.lang;
+
+    sections = data.sections.map(function (section) {
+      return { label: section.label, rows: section.items.map(function (item) {
+        var row = known[item.id] || { id: item.id };
+        delete known[item.id];
+        row.name = item.name; row.amount = item.amount; row.ticked = row.want = false; row.undo = null;
+        return row;
+      }) };
+    });
+
+    before.forEach(function (old, index) {
+      var kept = old.rows.filter(function (row) { return known[row.id] && row.ticked; });
+      if (!kept.length) return;
+      var home = sections.filter(function (s) { return s.label === old.label; })[0];
+      if (!home) sections.splice(index, 0, home = { label: old.label, rows: [] });
+      home.rows = home.rows.concat(kept).sort(function (a, b) { return a.name.localeCompare(b.name, data.lang); });
+    });
+    draw();
+  }
+
+  function refresh() {
+    // A tick on its way would be drawn as not ticked: what it answers is newer than this read.
+    if (busy()) return Promise.resolve();
+    return Card.call("show_list").then(function (data) { if (!busy()) take(data); });
+  }
+
+  // Sends what the person wants until Tore has it. Taps while one is on its way wait for it.
+  function sync(row) {
+    if (row.busy || row.want === row.ticked) return;
+    row.busy = true;
+    var want = row.want;
+    (want ? Card.call("tick_item", { id: row.id }) : Card.call("untick_item", { undo: row.undo })).then(function (answer) {
+      row.busy = false; row.ticked = want; row.undo = want ? answer.undo : null;
+      tell();
+      sync(row);
+    }, function () {
+      row.busy = false; row.want = row.ticked;
+      mark(row);
+      problem(true);
+      refresh().catch(function () {});
+    });
+  }
+
+  var telling = null;
+  function tell() {
+    clearTimeout(telling);
+    telling = setTimeout(function () {
+      var bought = rows().filter(function (row) { return row.ticked; }).map(function (row) { return row.name; });
+      Card.tell("On the shopping list card the person has ticked: " + (bought.join(", ") || "nothing") + ".");
+    }, 800);
+  }
+
+  function problem(shown) { failed = shown; view.problem.hidden = !shown; }
+
+  function mark(row) {
+    row.node.setAttribute("aria-pressed", String(row.want));
+    count();
+  }
+
+  function count() {
+    var left = rows().filter(function (row) { return !row.want; }).length;
+    if (view.left === left) return;
+    var first = view.left === undefined;
+    view.left = left;
+    view.count.textContent = left ? left + " " + words.left : words.empty;
+    if (first) return;
+    view.count.classList.remove("bump");
+    void view.count.offsetWidth;
+    view.count.classList.add("bump");
+  }
+
+  function rowNode(row) {
+    return row.node = h("button", { class: "row", type: "button", "aria-pressed": String(row.want), onclick: function () {
+      row.want = !row.want;
+      problem(false);
+      mark(row);
+      sync(row);
+    } },
+      h("span", { class: "ring", "aria-hidden": "true" },
+        h("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "var(--bg)", "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, h("path", { d: "M5 12.5l4.5 4.5L19 7.5" }))),
+      h("span", { class: "name" }, h("span", null, row.name)),
+      row.amount && h("span", { class: "amount" }, row.amount));
+  }
+
+  function draw() {
+    view = { count: h("p", { class: "count muted", role: "status" }), problem: h("p", { class: "problem", role: "alert", hidden: !failed }, words.failed) };
+    view.full = h("button", { class: "action", type: "button", onclick: function () { Card.fullScreen().catch(function () {}); } }, words.full_screen);
+    root.textContent = "";
+    root.appendChild(h("header", { class: "top" }, h("h2", null, words.title), view.count));
+    root.appendChild(view.problem);
+    sections.forEach(function (section) {
+      var list = h("ul");
+      section.rows.forEach(function (row) { list.appendChild(h("li", null, rowNode(row))); });
+      root.appendChild(h("section", { "aria-label": section.label }, h("h3", null, section.label), list));
+    });
+    root.appendChild(h("div", { class: "bar" }, view.full,
+      h("button", { class: "action", type: "button", onclick: function () { Card.openLink(url).catch(function () {}); } }, words.open)));
+    count();
+    layOut();
+  }
+
+  function layOut() { if (view.full) view.full.hidden = !Card.canFullScreen(); }
+
+  Card.start({
+    name: "tore-list",
+    onResult: take,
+    onFailed: function () {
+      if (words) return problem(true);
+      root.textContent = "";
+      root.appendChild(h("p", { class: "problem", role: "alert" }, "Tore kunde inte visa listan. / Tore couldn’t show the list."));
+    },
+    refresh: refresh,
+    onContext: layOut,
+    refreshTool: {
+      name: "refresh_list",
+      title: "Update the list card",
+      description: "After you add to, tick or remove from the shopping list while this card is open, call this: the card reads the list again and redraws in place.",
+      inputSchema: { type: "object", properties: {} }
+    }
+  });
+})();
+</script>
+</body>
+</html>
