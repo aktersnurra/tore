@@ -11,7 +11,8 @@
 set -eu
 IFS= read -r header
 printf '%s\n' "$header" >>"$FAKE_PI_LOG"
-history="$FAKE_PI_LOG.messages"
+# Its own, since a test can have several sessions on one log.
+history="$FAKE_PI_LOG.$$.messages"
 printf '%s\n' "${FAKE_PI_HISTORY:-[]}" >"$history"
 
 remember() { jq -c --argjson m "$1" '. + [$m]' "$history" >"$history.new" && mv "$history.new" "$history"; }

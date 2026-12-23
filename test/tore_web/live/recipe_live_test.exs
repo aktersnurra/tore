@@ -73,8 +73,11 @@ defmodule ToreWeb.RecipeLiveTest do
              )
     end
 
-    # What pi does with the link: read the page and save it, as an MCP run.
+    # What pi does with the link: read the page and save it, as an MCP run. The chat that's held
+    # stays held; the job the save starts isn't.
     defp pi_saves(recipe) do
+      System.delete_env("FAKE_PI_WAIT")
+
       request = %{
         "jsonrpc" => "2.0",
         "id" => 1,

@@ -47,7 +47,7 @@ defmodule Tore.FakePi do
           do: System.delete_env(var)
 
       File.rm(log)
-      File.rm(log <> ".messages")
+      log |> Kernel.<>(".*.messages*") |> Path.wildcard() |> Enum.each(&File.rm/1)
       File.rm(log <> ".release")
     end)
 
