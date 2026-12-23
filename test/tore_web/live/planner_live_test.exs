@@ -602,7 +602,7 @@ defmodule ToreWeb.PlannerLiveTest do
   end
 
   describe "lunch" do
-    # Next week: every day is still ahead. 2026-11-23..29 has no holiday.
+    # Next week: every day is still ahead.
     defp next_week do
       today = Tore.Clock.today()
       Date.add(today, 8 - Date.day_of_week(today))
@@ -611,16 +611,25 @@ defmodule ToreWeb.PlannerLiveTest do
     defp lunch_rows(lv),
       do: lv |> render() |> then(&Regex.scan(~r/data-role="lunch"/, &1)) |> length()
 
+    # Next week's Saturday, Sunday and holidays, and `extra` days off.
+    defp days_offering_lunch(extra \\ []) do
+      Enum.count(0..6, fn n ->
+        date = Date.add(next_week(), n)
+        n >= 5 or Tore.Holidays.holiday?(date) or date in extra
+      end)
+    end
+
     test "offered on the weekend, and on a day off, which says so", %{conn: conn, user: user} do
       {:ok, lv, _} = live(authed(conn, user), "/plan")
       render_click(lv, "next_week", %{})
-      assert lunch_rows(lv) == 2
+      assert lunch_rows(lv) == days_offering_lunch()
 
-      :ok = Planning.mark_days_off(home_scope(), [Date.add(next_week(), 1)])
+      tuesday = Date.add(next_week(), 1)
+      :ok = Planning.mark_days_off(home_scope(), [tuesday])
       {:ok, lv, _} = live(authed(conn, user), "/plan")
       render_click(lv, "next_week", %{})
 
-      assert lunch_rows(lv) == 3
+      assert lunch_rows(lv) == days_offering_lunch([tuesday])
       assert has_element?(lv, "#slot-tue_dinner [data-role=day-off]", "Fridag")
     end
 
