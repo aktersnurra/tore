@@ -7,6 +7,10 @@ defmodule Tore.Recipes.Recipe do
     field :description, :string
     field :instructions, :string
     field :steps, :string
+    # How the kitchen on screen cooks it, as JSON (`Tore.Recipes.Moves`), and the dish as SVG,
+    # drawn from above (`Tore.Recipes.Drawing`). Written by pi; the kitchen does without.
+    field :moves, :string
+    field :drawing, :string
     field :recipe_type, Ecto.Enum, values: [:meal, :baking, :component, :assembly], default: :meal
     field :base_servings, :integer
     field :prep_time_minutes, :integer
@@ -37,6 +41,8 @@ defmodule Tore.Recipes.Recipe do
       :description,
       :instructions,
       :steps,
+      :moves,
+      :drawing,
       :recipe_type,
       :base_servings,
       :prep_time_minutes,
@@ -49,7 +55,18 @@ defmodule Tore.Recipes.Recipe do
     ])
     |> validate_required([:title])
     |> validate_inclusion(:recipe_type, [:meal, :baking, :component, :assembly])
+    |> forget_moves()
   end
+
+  # Moves describe the steps they were written from. Forced, since `recipe` can have been read
+  # before pi wrote them.
+  defp forget_moves(%{changes: %{moves: _}} = changeset), do: changeset
+
+  defp forget_moves(%{changes: changes} = changeset)
+       when is_map_key(changes, :steps) or is_map_key(changes, :instructions),
+       do: force_change(changeset, :moves, nil)
+
+  defp forget_moves(changeset), do: changeset
 
   def decode_steps(%__MODULE__{steps: nil}), do: []
   def decode_steps(%__MODULE__{steps: json}), do: Jason.decode!(json)

@@ -126,60 +126,55 @@ Chat is for ambiguous input, photos, and complex commands. The main product shou
 
 ## 3. Information architecture
 
-### 3.1 Where the app opens, and the tab bar
+### 3.1 Where the app opens, the bar and the drawer
 
 Opening the app (`/`) lands on the screen the household most likely needs now, picked
-ahead of time by a decision model and stored (`SPEC.md` §Interfaces): tonight at five,
+ahead of time by a decision model and stored (`SPEC.md` §Interfaces): the table at five,
 the list on Saturday morning, next week's plan on Sunday evening. The pick is never
-computed while someone waits.
+computed while someone waits. Without AI, a fixed rule picks.
 
-Every main screen has the same tab bar at the bottom, each tab an icon with its name under it:
+The first screen is **the table** (`kitchen.md`): the week, the shelf, the shopping bag, the
+recipe book and the stove in one kitchen. The other pages are places you go from there.
+
+At the foot of every screen is the kitchen counter (2026-12-25), the same three things in the same
+places:
 
 ```md
- ⌂ Today    ▦ Plan    (💬) Tore    🛒 Shop    📖 Recipes
+ (plate) Bordet    [ Säg till Tore            ]    (drawer) Lådan
 ```
 
-- **Tore**, in the middle, is a filled round button in the text colour, not saffron. It
-  opens the chat as a sheet over the screen you're on, and Close returns there.
+- **Bordet** goes back to the table, and at the table it leans back out.
+- **Säg till Tore.** At the table you type right there and Tore answers in the bubble on the wall.
+  On another page it opens the chat over the page, which Close returns to.
+- **Lådan** slides up a wooden drawer with the rest of the app, each place a thing: the calendar
+  is Plan, the bag Inköp, the jar Hemma, the book Recept, the price tag Erbjudanden, the piggy bank
+  Veckobudget, the speech bubbles Chattar and the timer Inställningar. It closes on the page behind it, on
+  Escape, or when something in it is tapped.
+- The counter makes room while a dinner is being cooked.
 - **Quick swaps** sit in an empty chat, above its input: up to three chips that open a screen
-  or send a short request. They come from the stored pick. Plain
-  chips: no AI iconography, no animation. After an answer, the chips are pi's suggestions for
-  what to say next (`suggest_replies`); tapping one sends it.
-- **The top bar** is the same on every tab (2026-11-18): the sidebar icon on the left opens the
-  menu; the right holds this page's own actions behind ⋯. Page shortcuts live in the page:
-  search in Recipes' toolbar, the scanner at the end of Shop's add line.
-- **The menu** is a drawer from the left, read when it opens: Ask Tore first, as a soft field
-  under the household's name (like search in Notion), then the rest of this week (tonight
-  marked, open days quiet), starred recipes, the collections with their counts, and the
-  household's pages (At home, Weekly budget, Offers). Settings sits alone at its foot (2026-11-19):
-  configuration, not a page you use every week; members and diet are inside it.
-  It closes on the scrim, on Escape, or when one of its links is followed. Tap only; no edge
-  swipe.
-- **Settings** is reached from the menu. It's one grouped list (§6.6): the household,
-  food, Tore, this device's look, and the account. The stores moved to Erbjudanden (§6.10).
-- The current tab is in the text colour with a filled icon, the others muted and outlined.
-  Prep counts as Plan. No sparkle icons anywhere: Tore is a chat glyph.
-
-Without AI, a fixed rule picks the screen and the swaps, and nothing else changes.
+  or send a short request, from the stored pick. After an answer, the chips are pi's suggestions
+  for what to say next (`suggest_replies`); tapping one sends it.
+- A page's own actions are behind ⋯ in the corner of its wall.
 
 ### 3.2 Route map
 
 ```md
 /              → The stored pick's screen (redirect)
-/today         → Today (tab)
-/plan          → Plan (tab)
-/shop          → Shop, with this month's spending under the list (tab)
-/recipes       → Recipes (tab)
-/capture       → Tore's chat (the centre tab; presents as a sheet)
-/settings      → Settings, from the menu's foot: the grouped list
+/today         → Bordet, the table (kitchen.md)
+/plan          → Plan, the week and the month
+/shop          → Shop, with this month's spending under the list
+/recipes       → Recipes
+/capture       → Tore's chat (presents as a sheet)
+/settings      → Settings: the grouped list
 /settings/:section → One setting's page (name, members, food, memory, ai, households)
-/budget        → Veckobudget, from the menu and Plan's budget line (§6.9)
+/budget        → Veckobudget, from the drawer and Plan's budget line (§6.9)
 /budget/receipts/:id → A receipt, over Veckobudget
-/deals         → Erbjudanden, with the stores at its foot, from the menu and Shop (§6.10)
+/deals         → Erbjudanden, with the stores at its foot, from the drawer and Shop (§6.10)
 /prep          → Prep guide, via Plan's ⋯ "Prep this week"
-/recipes?type= → Recipes on one collection, from the menu
-/recipes/:id/cook → Cook mode, no tab bar
-/pantry        → Hemma: what's at home, from the menu and the At home rows
+/recipes?type= → Recipes on one collection, from the sidebar
+/recipes/:id/cook → The table with this dish laid, ready for the stove
+/recipes/:id/cards → The same steps as plain cards, from the recipe's ⋯
+/pantry        → Hemma: what's at home, from the drawer and the At home rows
 ```
 
 Removed on 2026-11-15: the review page (recipes save straight away with undo), the pantry
@@ -189,14 +184,13 @@ that asks to be kept.
 
 ### 3.3 Navigation behavior
 
-On a phone and a narrow tablet: the tab bar at the bottom, the chat as a sheet that rises over
-the screen. The bar stays put across navigation.
+On a phone and a narrow tablet: the counter at the foot of the screen, which stays put across
+navigation.
 
-From 1024 px wide (2026-11-19, "On a laptop" in the Tore kitchen pages mockup) the tab bar
-gives way to a **sidebar** that stays open, 248 px on the left: the household, the tabs in the
-phone's order with Tore as a row between Plan and Shop, then the menu's sections (this week,
-favourites, collections, the household's pages), and Settings alone at its foot. Only where you are is lit. A tab's top bar has no menu button there. The phone is
-unchanged.
+From 1024 px wide it gives way to a **sidebar** that stays open, 248 px on the left: the
+household, the table and every place in the drawer with the same pictures, then this week, the
+favourites and the collections. Only where you are is lit. The table is laid out for a wide
+screen: the shelf over the whole wall, the bag to the left and the book and the pan to the right.
 
 ---
 
@@ -204,38 +198,21 @@ unchanged.
 
 ## 4.1 Visual metaphor
 
-Tore should look like **a soft instrument panel for the kitchen**.
+Tore is **one kitchen seen from above** (`kitchen.md`). The table is the whole picture; the other
+pages are places in the same kitchen, and quieter.
 
-Use:
-
-```md
-Large calm surfaces
-Cast-iron greys with white (light) or raised (dark) cards
-Hairlines, not shadows
-Precise typography
-Sparse accent color
-Generous spacing
-Contextual cards
-Subtle motion
-```
-
-The week of dinners is a *matsedel*, the typed weekly menu, and the screens are set like one:
-
-- **The rim line.** One hairline under the screen's title (`.rim`), and nowhere else.
-- **Lists are menu lines.** Days, recipes and shopping items sit on the page, separated by
-  hairlines (`.menu-lines`). Cards are for things that are objects: a receipt, a form, a sheet.
+- **A page starts at its wall** (`<.place>`): a band in the place's own colour with the title in
+  the hand, one line about it, and the place's thing standing on the edge. Plan is the blue wall
+  over the tablecloth, Shop the green counter, Hemma the wooden shelf, the budget yellow, the offers
+  red. Under the wall the page is calm.
+- **A dish is always on its plate** (`<.plate>`): white with a blue rim, on the table, in the week,
+  in the recipe gallery and on its own page. In it lies the drawing, else the photo, else an icon.
+- **Lists are menu lines.** Days, recipes and shopping items sit on one rounded surface
+  (`.menu-lines`). Cards are for things that are objects: a receipt, a form, a sheet.
 - **Weekdays and months are written out** ("Onsdag 11 november"), through `ToreWeb.Dates`.
-- **Today holds the largest type in the app**, under the date. One filled button per screen;
-  the alternative is a text link.
-- **No label that isn't information.** Today's top line is the date, not "Tonight".
+- **One filled button per screen**; the others are quiet.
 - **Tuning stays quiet.** The week's mode sits behind "Planning for: …" below the week.
 - **Removing is one step away.** A shopping item is removed from its long-press sheet.
-- **Soft, not editorial.** Headlines are 26–30px bold, never poster-sized or tightly tracked.
-  Lists sit on one rounded surface (`.menu-lines`), not as ruled lines on the page.
-- **The dish's name is on its photograph** on Today (on a phone) and a gallery tile: the cover
-  darkens at its foot (`.photo-shade`) and carries the name in white (`.on-photo-text`). A cover
-  still waiting for its picture keeps its tint and the name in the page's own type colour, with
-  no shade (2026-11-19).
 - **A gallery tile's quick actions** (2026-11-20): on a laptop, the pointer on a tile shows Cook
   now, Put on the week and Ask Tore in its top corner, in the order of the recipe page's buttons,
   and the star in the other. Cook and the week open the recipe doing that (`?then=cook|week`), so
@@ -243,15 +220,12 @@ The week of dinners is a *matsedel*, the typed weekly menu, and the screens are 
   hover: a tap opens the recipe.
 - **A toolbar control that an icon says is an icon only**: Recipes' gallery, list and new are
   icons, named for a screen reader and in a tooltip (2026-11-20).
-- **A recipe page has a split hero, like Andy Cooks'** (2026-11-20): the words on the left (the
-  collection as a breadcrumb, the name in capitals (`.t-hero`), prep, cook and total time with
-  bold labels, the description, Cook now and Put on the week) and the picture on the right,
-  whole and rounded rather than cropped to a strip. On a phone the picture comes first. Back and
-  ⋯ sit on the page above it; the other properties follow below.
-- **The day-to-day screens share one width** (2026-11-20): Today, Plan, Hemma and a recipe
+- **A recipe page opens on the tablecloth**: the dish big on its plate, and the photo, when there is
+  a drawing too, leaning beside it. Under it, or to its left on a laptop, the collection, the name, the
+  times, the description, Cook now, Put on the week and Ask Tore. Each ingredient has its picture.
+- **The day-to-day screens share one width** (2026-11-20): Plan, Hemma and a recipe
   page are 56rem of content (`<.page max_width={:lg}>`; a recipe page's own parts are 59rem
-  with their padding), so moving between them feels like one place. Today is one column at
-  that width; side by side it looked like the recipe page.
+  with their padding), so moving between them feels like one place.
 - **Lists and dashboards use a laptop's width** (2026-11-20). Shop's list
   is one column and the month's spending another; on a wide screen the list's sections run down
   two columns in the store's order, each kept whole. Veckobudget is two columns on a laptop (the
@@ -262,11 +236,11 @@ The week of dinners is a *matsedel*, the typed weekly menu, and the screens are 
   bottom edge is a phone's gesture: on a laptop every sheet is a dialog in the middle of the
   screen, with × in its corner, that settles in place. A phone sees
   no change.
-- **One palette, two lights.** Papper: ink on white, graphite when the phone is dark
-  (follows the phone, or `data-theme`). The main action is ink; type on it uses `--on-accent`.
-- **Pictures lead where there's a dish.** Today opens on tonight's cover; Recipes is a
-  gallery. A recipe never shows an empty block: until its picture is drawn it shows its icon
-  on its collection's tint (`<.blank_cover>`, `ToreWeb.Look`), never a stock image. Pictures
+- **One palette, two lights.** Köket: ink on a warm white, aubergine when the phone is dark
+  (follows the phone, or `data-theme`). The walls, the table and the counter keep their colours in both.
+  The main action is ink, and the lit yellow in the dark; type on it uses `--on-accent`.
+- **Pictures lead where there's a dish.** Recipes is a gallery of plates, and no plate is
+  ever empty (`<.plate>`, `ToreWeb.Look`) or holds a stock image. Pictures
   that failed are drawn again at night (`Tore.Recipes.draw_missing_pictures/0`).
   Its + starts from a link: paste one and the sheet closes at once while Tore reads the recipe
   in; a toast at the bottom says "Sparade …" or why it couldn't, in pi's words. "Write it
@@ -276,9 +250,8 @@ The week of dinners is a *matsedel*, the typed weekly menu, and the screens are 
   and is read in straight away. Android offers Tore in the share sheet through the manifest's
   share target; iPhone has no share targets for web apps, so a Shortcut opens that address.
 - **Anything followed with hands full is step cards** (`ToreWeb.StepCards`): one large card
-  per step, a tap for the next, and "All steps" to peek ahead. Cook mode and the week's prep
-  use it.
-- **Five tabs, Tore in the middle.** Everything else is reached from a tab's screen.
+  per step, a tap for the next, and "All steps" to peek ahead. The week's prep and a
+  recipe's step cards use it; dinner is cooked at the stove (`kitchen.md`).
 
 Avoid:
 
@@ -296,28 +269,22 @@ AI sparkle icons everywhere
 ## 4.2 Theme name
 
 ```md
-Theme: Papper
+Theme: Köket
 ```
 
-A kitchen notebook, after Notion's pages: ink on white paper, with graphite for a phone set to
-dark. The page has almost no colour of its own. The photographs carry the appetite, and colour
-elsewhere comes only from tags that mean something.
+Coral wall, blue gingham, green counter, wooden shelf, yellow where something is lit. The ink is
+aubergine.
 
-Four rules:
-
-- **The main action is ink.** One filled button per screen; everything else is quiet.
-- **The food is the colour.** Surfaces stay grey-white so tomatoes and dill are the brightest
-  things on screen.
+- **The walls carry the colour, the page under them doesn't.** What you read lies on a warm white.
+- **One filled button per screen**, in ink.
 - **A tag's colour is its meaning.** Orange is dinner, yellow baking, green sauces & sides (and
   done), blue assemblies (and the week), red tonight or missing, purple leftovers, grey quiet.
 - **Red never nags.** An open Thursday is not an error.
-- **One icon family: Phosphor** (MIT, vendored under `assets/vendor/phosphor`, used as
-  `ph-NAME`, `ph-NAME-fill` and `ph-NAME-duotone`). Regular in the chrome, fill for the current
-  tab and Tore, duotone in a collection's ink for pages and dishes. No emoji. The one exception
-  is Hemma's rows, which are food pictures (§ Hemma: Iconito Food).
+- **Things are drawn, chrome is Phosphor.** Places are things (`<.thing>`), food is food (Iconito and
+  our own), dishes are drawn. Phosphor (MIT, vendored under `assets/vendor/phosphor`) is for the small
+  controls. No emoji.
 
-Chosen 2026-11-18, replacing Gjutjärn (cast iron and saffron), which read as heavy. The mock it
-came from: the "Tore kitchen pages" artifact.
+Chosen 2026-12-24, replacing Papper (ink on white, after Notion), which read as plain.
 
 ## 4.3 Color tokens
 
@@ -325,37 +292,38 @@ came from: the "Tore kitchen pages" artifact.
 
 ```css
 /* light                     dark */
---bg:           #FFFFFF;  /* #191919 */
---surface:      #F7F7F5;  /* #232322 */
---sunken:       #EFEEEB;  /* #2C2C2B */
+--bg:           #FFF8F3;  /* #1D1229 */
+--surface:      #FFFFFF;  /* #2A1D39 */
+--sunken:       #E9EEFB;  /* #37284A */
 
---text:         #2E2C29;  /* #ECEBE9: ink */
---muted:        #75726D;  /* #9B9A97 */
---subtle:       #C9C7C3;  /* #5E5D5B: rings and lines only, never text */
+--text:         #27183F;  /* #FBF1EA */
+--muted:        #6D5F78;  /* #B8A7C2 */
+--subtle:       #CDBFD0;  /* #6C597B: rings and lines only, never text */
 
---border:       #E8E7E4;  /* #2F2F2E */
---hairline:     #EFEEEB;  /* #262625 */
+--border:       #EBDAD6;  /* #3C2C4F */
+--hairline:     #F4E6DF;  /* #322441 */
 
---accent:       #2E2C29;  /* #ECEBE9: the main action is ink */
---on-accent:    #FFFFFF;  /* #191919 */
+--accent:       #27183F;  /* #FFD84D: the main action */
+--on-accent:    #FFFFFF;  /* #27183F */
 
---done:         #3F7F5B;  /* #6FB38A */
---danger:       #B8403A;  /* #E26B63 */
+--done:         #17644D;  /* #6CC6A4 */
+--warn:         #875200;  /* #F2C155 */
+--danger:       #C5281A;  /* #FF8672 */
 ```
 
 Tags: a tint and an ink per colour (`.tag .tag-orange` …), with a dark pair for each.
 
 ```md
-orange  #FAEBDD / #8C4A1A   dinner
-yellow  #FBF3DB / #7A5A12   baking
-green   #EDF3EC / #346648   sauces & sides, done
-blue    #E7F3F8 / #1F5E85   assemblies, the week
-red     #FDEBEC / #9F2F2D   tonight, missing
-purple  #F4EFF8 / #6A4396   leftovers
-grey    #F1F1EF / #5F5D58   quiet
+orange  #FFDCC4 / #8F3D0C   dinner
+yellow  #FFE68A / #614600   baking
+green   #CBEBDC / #12523F   sauces & sides, done
+blue    #D8E2FC / #1D3F99   assemblies, the week
+red     #FFD2C8 / #A82310   tonight, missing
+purple  #E8DBF6 / #573089   leftovers
+grey    #EFE5EE / #5F5067   quiet
 ```
 
-Muted is 4.8:1 on the page; every tag ink is 4.5:1 or more on its tint. `--subtle` is for rings
+Muted is 5.1:1 or more on every surface; every tag ink is 5.2:1 or more on its tint, in both lights. `--subtle` is for rings
 and lines only.
 
 Color must communicate hierarchy and state, not decoration.
@@ -376,7 +344,9 @@ WCAG 2.2 requires at least 4.5:1 contrast for normal text, 3:1 for large text, a
 
 ## 4.5 Typography
 
-The device's own sans-serif (`system-ui`), nothing downloaded.
+Two faces: titles, names of dishes and buttons are written by hand (`--font-hand`, Shantell Sans); all
+that is read is plain (`--font-plain`, Familjen Grotesk). The local version gets them from Google Fonts;
+they are to be served by Tore itself before this is deployed.
 
 ```css
 --t-display: 34px;
@@ -390,8 +360,8 @@ The device's own sans-serif (`system-ui`), nothing downloaded.
 Rules:
 
 ```md
-One screen has one typographic hero: tonight's dinner on Today is the largest type in the app.
-Every page title is the same size and weight, and sits on the page, not inside a card.
+The hand is for names and for what you press, never for a paragraph or a number in a column.
+Every page title is the same size and weight (`.t-display`), and sits on its wall.
 Section labels are sentence case (`.section-label`), never tracked capitals.
 Links say what they do, with no arrow.
 Use tabular figures (`.num`) for servings, times, quantities and prices.
@@ -402,11 +372,11 @@ Use tabular figures (`.num`) for servings, times, quantities and prices.
 Corners follow hierarchy.
 
 ```css
---r-sm:   6px;    /* tags, checkboxes */
---r-md:   8px;    /* buttons, inputs, thumbnails */
---r-lg:   10px;   /* cards, photos */
---r-xl:   14px;   /* grouped rows, sheets */
---r-pill: 9999px; /* the chat box, the Tore button */
+--r-sm:   9px;    /* checkboxes, thumbnails */
+--r-md:   13px;   /* inputs */
+--r-lg:   16px;   /* cards */
+--r-xl:   22px;   /* grouped rows, sheets */
+--r-pill: 9999px; /* buttons, tags, the line to Tore */
 ```
 
 ## 4.7 Elevation
@@ -468,28 +438,24 @@ Material’s interaction guidance emphasizes visible states, consistent state ap
 
 ```md
 Top:
-- <.top_bar>: the menu (sidebar icon) left, the page's ⋯ (<.page_menu>) right
-- Over a photo the two buttons are frosted
+- <.place>: the wall with the title, a line about the page, the page's ⋯ in the corner
+- A recipe opens on the tablecloth instead, with round white buttons for back and ⋯
 
 Main:
-- A page: its icon (<.page_icon>, a duotone icon on a tinted square), the title, one muted
-  line with the context and one number, then the content
 - Single column, max width 480–672px
 
 Bottom:
-- The tab bar, Tore raised in the middle
-
-Menu:
-- The drawer from the left, in ToreWeb.TabBarLive (§3.1)
+- The counter: the table, the line to Tore, the drawer (§3.1), in ToreWeb.TabBarLive
 ```
+
+The table itself fills the screen and never scrolls (`kitchen.md`).
 
 ### Desktop shell
 
-The sidebar (§3.3), then the page beside it. Recipes widens to five pictures a row. A recipe
+The sidebar (§3.3), then the page beside it. Recipes widens to five plates a row. A recipe
 is a full page beside the sidebar instead of a window over the list, at Plan's width (§ the
-day-to-day screens share one width): the name and buttons beside the cover, and the
-ingredients in a column to the left of the method. Plan, Hemma and Today are centered at the
-same width; Plan with the month beside the week, and Tore as a column on the right, are next.
+day-to-day screens share one width): the name and buttons beside the plate, and the
+ingredients in a column to the left of the method. Plan and Hemma are centered at the same width.
 
 ## 5.2 Card types
 
@@ -687,83 +653,31 @@ own conversation shows "About <dish>" instead and isn't in the list.
 
 # 6. Screen specs
 
-## 6.1 Today
+## 6.1 Bordet (`/today`)
 
 ### Job
 
 Answer:
 
 ```md
-What matters for dinner today?
+What are we eating, and what does it need?
 ```
 
-### Layout
+The table with the week on it. What it holds and how it works is in `kitchen.md`; it replaced Today on
+2026-12-25. What Today knew is still there:
 
-Today answers one question at a glance: what's for dinner, and is anything needed before I can
-start? One column on every screen, the phone's, read top to bottom (2026-11-20):
-
-```md
-Cover    — tonight's photo, or the dish's tinted icon while one is drawn, the one big thing on
-           the page: 42% of a phone's height, about half a laptop's (at most 460px), not a
-           letterbox. On it, the day as a tag (Ikväll red, Imorgon blue) over the dish's
-           name; tapping it opens the recipe. No ⋯ menu (2026-11-21)
-When     — the facts as the recipe page gives its times: 🕒 Totalt: 5 h  Klar: 18:40
-           Portioner: 6 (`ToreWeb.Dates.duration/1`, shared with the recipe page); Lunch
-           under it when one is planned. Klar only from 15:00 until the evening's over
-           (`:cooking_from_hour`), since "ready 00:57" says nothing. Actions are the recipe
-           page's large pills
-Actions  — together, in one row under When, always in the same place (2026-11-21):
-           [🔥 Cook now] [Something else] [Ask Tore]; on a phone Cook now spans the row and the
-           other two share the one under it. Cook now is tonight only: with nothing to buy it
-           starts cooking; with something still to buy it opens Before you start (what to use
-           instead, or cook anyway), so swapping happens on the way in. Ask Tore is the dish's
-           own conversation, with the question about what's missing typed when there is some.
-           No dinner tonight is in Something else's sheet
-Can I start? — under the actions, as the recipe page lays out Ingredienser: a section heading
-           (`h2.t-head`, with the count beside it) over a card of rows:
-           Handla 5
-               ☐ 🍝 spaghetti   (each with its picture, as Hemma shows it)
-               ☑ 🍅 passata     (ticked: at home now, and ticked on the week's list when it's
-                                there; the row stays, tapping again undoes it, and a row the
-                                tick made in the pantry goes again)
-             the count is what's still to buy
-           Finns det kvar?                                             Hemma ›
-               🥛 mjölk, last seen 10 days ago      [Finns] [Slut]
-             up to three; Slut puts it under Handla; "+2 more" opens Hemma
-           tomorrow, nothing missing or unsure: [✓ Everything's at home] · Hemma ›
-Note     — the home pick's one note, with its action, when there is one
-```
-No ingredient list: the recipe page has it. Opening Today asks Jev for the pictures of tonight's
-ingredients that have none (`Tore.Pantry.Lasts.icons_later/2`), and Today redraws when they come.
-
-### After dinner (2026-11-19)
-
-Once tonight is cooked (Done in cook mode), or from 21:00, Today is tomorrow, because that's
-what can still be sorted out this evening:
-
-```md
-✓ Kycklinggryta, lagad ikväll
-[cover] Laxpasta
-Tomorrow · 35 min
-[🔥 Cook now] [Something else] [Ask Tore]
-Handla 2
-   ☐ lax
-   ☐ dill
-```
-
-No Cook now and no ready-by time for tomorrow. An open tomorrow reads "Tomorrow is open".
-
-### The note
-
-At most one line, chosen by the home pick among notes code knows are true: "Buy lax and dill
-before tomorrow · Put on the list", "6 things on the list · Open the list", "Tomorrow's dinner
-isn't planned yet · Plan it". The model picks which, if any, fits the hour and the household's
-habits; it never writes the words. Not shown when the page already says it.
+- **What's missing** shows when you lean in over a plate: each thing it takes lies around it, with what
+  isn't at home put aside; Put on the list, or say it's at home. What Tore isn't sure about asks
+  "Finns hemma" or "Slut".
+- **Something else** offers dishes that suit the day; Eat out and Clear are beside it, with Ångra.
+- **From 21:00** the first plate is tomorrow's, since that's what can still be sorted out.
+- **The bubble** says at most one thing: what just happened with its Ångra, else the home pick's one
+  note with its action, else what should be used up soon. It says nothing twice.
 
 ### Before cooking (2026-11-19)
 
-Cook now with something missing opens a sheet; with everything at home it goes straight to
-cook mode:
+From a recipe's page, Cook now with something missing opens a sheet; with everything at home it goes
+straight to the stove:
 
 ```md
 Before you start
@@ -777,48 +691,17 @@ Have something instead?  [rödlök, gräddfil     ] [Check]
 ```
 
 Ticks are free and only count for this cook. Check asks pi once for all of it, in the person's
-chat. Nothing is saved. Cook mode shows "rödlök instead of gul lök" where it's used, and the step text uses
-the swap's name for the whole word ("Skiva vitlöken" → "Skiva vitlökspulver"). Done turns the
-last card into "Cooked" with what's now used up at home; nothing moves: Close takes Done's
-place and Undo the step buttons'.
-
-### Empty state
-
-```md
-No dinner planned
-Tore can make a good guess for tonight.
-
-[Suggest dinner] [Open plan]
-```
-
-
-On a night marked as eating out, the hero says "Eating out tonight" instead, with no cooking action.
+chat. Nothing is saved. The stove uses the swap's name for the whole word ("Skiva vitlöken" →
+"Skiva vitlökspulver").
 
 ### Rules
 
 ```md
-Today must not show a full calendar.
-Today must not duplicate the week — that is Plan, one tap away.
-Today must not show pantry inventory.
-Today must not show spending charts.
-Today must not show more than one proactive note by default.
+The table never scrolls.
+The table shows seven days, never a calendar: that is Plan.
+The table must not show spending.
+The bubble says one thing at a time.
 ```
-
-### Tonight-card long-press sheet (shipped, 2026-08)
-
-Long-pressing the tonight card (500 ms) raises a sheet scoped to today,
-mirroring §6.2's slot sheet:
-
-```md
-Tonight · Pork skewers with cucumber yoghurt
-─────────────────────────────
-[ input field scoped to tonight ]
-```
-
-What's typed goes to the person's chat with a line naming tonight's dinner (§5.4).
-Calm rules (same as §6.2's slot sheet): quiet placeholder copy ("Anything
-about tonight…"), no AI branding or iconography, silent until used. Escape
-or tapping the scrim closes the sheet without dispatching.
 
 ## 6.2 Plan
 
@@ -1125,47 +1008,21 @@ Answer:
 What do I do right now?
 ```
 
-### Layout
-
-```md
-Top
-- Recipe title
-- Time/servings
-- Exit
-
-Main
-- One current step at a time
-- Ingredients relevant to current step
-- Large next button
-
-Bottom
-- Step progress
-- Ask cooking question
-```
+At the stove (`kitchen.md`), 2026-12-25. One step at a time: the instruction in the hand with its
+amounts under it, the gear the step needs, the heat scale when something is cooking, and the next
+button in the same place all the way through.
 
 ### Visual rules
 
 ```md
-High contrast.
-Huge text.
-No tiny metadata.
-No planning controls.
-No shopping controls.
-No unrelated AI notes.
+One instruction, large.
+Only the gear the step needs.
+A clock for everything that's on, always in sight.
+No planning, no shopping, no notes from Tore.
 ```
 
-### Step card
-
-```md
-3 / 8
-
-Mix yoghurt, garlic, salt, and lemon.
-
-You need:
-Greek yoghurt · garlic · lemon · salt
-
-[Next]
-```
+"The whole plan" lists every step with its time. The same steps are plain cards at
+`/recipes/:id/cards` (`ToreWeb.StepCards`): one card per step, how far along, Next.
 
 ## 6.6 Settings
 
@@ -1570,14 +1427,14 @@ Do not show reasoning by default. Show just enough to build trust.
 
 Empty states must be useful, not decorative.
 
-## Today empty
+## Bordet empty
 
 ```md
-No dinner planned
-Tore can make a good guess from your week, pantry belief, and recent meals.
-
-[Suggest dinner]
+Bordet är tomt.
+[Planera veckan]
 ```
+
+Empty plates have a +. Said in the bubble; the plates, the shelf and the bag stay where they are.
 
 ## Plan empty
 
@@ -1626,9 +1483,7 @@ No hover-only affordances
 ## Tablet
 
 ```md
-Two-column Today possible:
-- left: tonight
-- right: tomorrow/week strip
+The table as on a phone, larger, with the wall above it.
 
 Plan can show 7-day horizontal board.
 ```
@@ -1950,7 +1805,7 @@ What did Tore's pipeline do?
 Allowed top-level destinations:
 
 ```md
-Today · Plan · Tore · Shop · Recipes
+Bordet · Tore · the drawer (Plan, Shop, Recipes and the rest)
 ```
 
 Recipes earned its tab on 2026-11-17: the household keeps baking, sauces and assemblies there
@@ -2142,7 +1997,7 @@ merge.
 Examples of the single primary action per surface:
 
 ```md
-Today     Open dinner / Suggest dinner
+Bordet    The plate you lean in over: Cook
 Plan      Improve plan
 Shop      Finish shopping
 Capture   Send

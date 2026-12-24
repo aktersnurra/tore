@@ -404,7 +404,7 @@ defmodule ToreWeb.ShopLive do
       current_user={@current_user}
     >
       <.page max_width={:xl}>
-        <.top_bar>
+        <.place thing={:shop} title={gettext("Shop")}>
           <:actions :if={@total > 0}>
             <.page_menu id="shop-menu">
               <.menu_item menu="shop-menu" icon="ph-file-text" event="export_list">
@@ -412,18 +412,16 @@ defmodule ToreWeb.ShopLive do
               </.menu_item>
             </.page_menu>
           </:actions>
-        </.top_bar>
-
-        <header class="pt-1">
-          <.page_icon icon="ph-shopping-cart-duotone" tint="green" />
-          <h1 class="t-display mt-3">{gettext("Shop")}</h1>
-          <p class="num mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
+          <p class="num">
             {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
           </p>
+        </.place>
+
+        <header>
           <%!-- What's at home and what's on offer, a tap from the list. Offers say when something
                they buy is on offer and not on the list yet; a phone has room for the number only,
                and the label says what it counts. --%>
-          <div class="mt-3 flex flex-wrap gap-2">
+          <div class="mt-6 flex flex-wrap gap-2">
             <.link navigate={~p"/pantry"} data-role="to-pantry" class="pill press">
               <span class="ph-house-simple-duotone text-[color:var(--tag-orange-ink)]"></span>
               {gettext("At home")}

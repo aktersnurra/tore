@@ -120,16 +120,8 @@ defmodule ToreWeb.CookLive do
   def handle_event("done", _params, %{assigns: %{done: nil}} = socket) do
     %{current_scope: scope, recipe: recipe, servings: servings, swaps: swaps} = socket.assigns
 
-    uses =
-      for use <- Recipes.uses(recipe, servings) do
-        case Enum.find(swaps, &same_name?(&1.for, use.name)) do
-          nil -> use
-          swap -> %{name: swap.use, quantity: nil, unit: nil}
-        end
-      end
-
     :ok = Recipes.record_used(scope, recipe.id)
-    used = Tore.Pantry.use_up(scope, uses)
+    used = Tore.Pantry.use_up(scope, Tore.Kitchen.uses(recipe, servings, swaps, []))
     # Tomorrow is what's next now, so Today's note is worth picking again.
     Tore.Home.refresh(scope)
     {:noreply, assign(socket, done: %{used: used, was: recipe.last_used_at})}
@@ -174,7 +166,7 @@ defmodule ToreWeb.CookLive do
 
     socket
     |> assign(overview: false)
-    |> push_patch(to: ~p"/recipes/#{recipe.id}/cook?#{params}")
+    |> push_patch(to: ~p"/recipes/#{recipe.id}/cards?#{params}")
   end
 
   # `?step=` counts from 1, like the counter on the screen.
@@ -208,7 +200,7 @@ defmodule ToreWeb.CookLive do
   defp card(step, recipe, servings, swaps) do
     %{
       label: step["phase"] && String.capitalize(step["phase"]),
-      text: Enum.reduce(swaps, step["action"], &swap_text/2),
+      text: Enum.reduce(swaps, step["action"], &Tore.Kitchen.swap_text/2),
       minutes: positive(step["duration_minutes"]),
       needs:
         Enum.map(step["ingredients"] || [], fn name ->
@@ -230,13 +222,6 @@ defmodule ToreWeb.CookLive do
         if swap.note, do: line <> " · " <> swap.note, else: line
     end
   end
-
-  # The step's own words name the ingredient as the recipe does; the whole word gets the swap's
-  # name, so "vitlöken" becomes "vitlökspulver", not "vitlökspulveren".
-  defp swap_text(swap, text) when is_binary(text),
-    do: Regex.replace(~r/(?<!\p{L})#{Regex.escape(swap.for)}\p{L}*/iu, text, fn _ -> swap.use end)
-
-  defp swap_text(_swap, text), do: text
 
   defp positive(n) when is_number(n) and n > 0, do: n
   defp positive(_), do: nil

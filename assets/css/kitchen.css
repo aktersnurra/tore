@@ -1,0 +1,3022 @@
+/* The kitchen (Bordet): one scene seen from above, drawn by assets/js/kitchen/. Everything in it is measured in --u,
+   which the scene sets from the screen's size, so it keeps its proportions. Light in both themes: the lamp is on. */
+.tb {
+  --spring: linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);
+  --out: cubic-bezier(.2,.9,.2,1);
+  --ink1: #27183f;
+  --blue: #2c5bd0;
+  --sun: #ffd84d;
+  --wall: #f7b9a7;
+  --china: radial-gradient(circle,#fff 0 60%,#dfe5f3 62%,#fff 66%);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--wall);
+  color: var(--ink1);
+  color-scheme: light;
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: calc(var(--u)*4);
+  line-height: 1.3;
+}
+.tb *,
+.tb *::before,
+.tb *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.tb :is(h3,p) {
+  margin: 0;
+}
+.tb i {
+  font-style: normal;
+}
+.tb button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tb input {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+.tb img {
+  aspect-ratio: 1;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  display: block;
+  max-width: none;
+}
+.tb :focus-visible {
+  outline: 3px solid #2456d6;
+  outline-offset: 2px;
+}
+.tb [hidden] {
+  display: none !important;
+}
+.tb .cam {
+  position: absolute;
+  inset: 0;
+  transition: transform .62s var(--out);
+}
+.tb .cam > * {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%) translate(calc(var(--u)*var(--x,0)),calc(var(--u)*var(--y,0)));
+}
+.tb .hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+.tb .hud > * {
+  pointer-events: auto;
+}
+
+/* the table and its plates */
+.tb .cloth {
+  width: calc(var(--u)*92);
+  height: calc(var(--u)*92);
+  border-radius: 50%;
+  background-color: #fff;
+  background-image: linear-gradient(90deg,#2c5bd08c 50%,#0000 50%),linear-gradient(#2c5bd08c 50%,#0000 50%);
+  background-size: calc(var(--u)*7) calc(var(--u)*7);
+  border: calc(var(--u)*1.1) solid #fff;
+  box-shadow: 0 calc(var(--u)*1.6) 0 #1d3f99,0 calc(var(--u)*4) calc(var(--u)*7) #7a2b1a66;
+  transition: opacity .3s;
+}
+.tb .plate {
+  width: calc(var(--u)*var(--s));
+  height: calc(var(--u)*var(--s));
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side,#fff 0 70%,#e4e9f5 72%,#fff 75% 90%,var(--blue) 91% 96%,#fff 97%);
+  box-shadow: 0 calc(var(--u)*.9) calc(var(--u)*1.2) #14255c66;
+  transition: transform .55s var(--spring),width .5s var(--out),height .5s var(--out),scale .25s var(--out),translate .5s var(--spring),box-shadow .25s,opacity
+    .3s,rotate .25s;
+  touch-action: none;
+  z-index: 2;
+}
+.tb .plate:active {
+  scale: .97;
+}
+.tb .plate:is(.up,.held) {
+  scale: 1.12;
+  z-index: 9;
+  box-shadow: 0 calc(var(--u)*4) calc(var(--u)*5) #14255c55;
+}
+.tb .held {
+  transition: scale .2s,box-shadow .2s !important;
+  z-index: 20 !important;
+}
+.tb :is(.plate,.pan).near {
+  box-shadow: 0 0 0 calc(var(--u)*1.3) var(--sun);
+}
+.tb .plate.turn {
+  scale: .2;
+  rotate: 140deg;
+  opacity: .3;
+}
+.tb .plate.bare .out {
+  display: grid;
+  place-items: center;
+  width: 44%;
+  height: 44%;
+  margin: auto;
+  border-radius: 50%;
+  font-size: calc(var(--u)*5);
+  color: var(--blue);
+}
+.tb .plate.done .art {
+  opacity: .35;
+}
+.tb .plate.done::after {
+  content: 'Lagad';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  rotate: -8deg;
+  background: #17644d;
+  color: #fff;
+  border-radius: 99px;
+  padding: 0 calc(var(--u)*2.4);
+  font-size: calc(var(--u)*4);
+}
+.tb .art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity .4s,scale .5s var(--spring);
+}
+.tb .art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tb .plate.empty .art {
+  opacity: 0;
+  scale: .3;
+}
+.tb .xtra {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  height: 42%;
+  margin: -21%;
+  border-radius: 50%;
+  background: var(--china);
+  box-shadow: 0 calc(var(--u)*.4) calc(var(--u)*.7) #14255c66;
+  transform: rotate(var(--a)) translateY(-118%) rotate(calc(var(--a)*-1));
+  z-index: 3;
+}
+.tb .daytag {
+  background: #fff;
+  border-radius: 99px;
+  padding: calc(var(--u)*.4) calc(var(--u)*2.2);
+  font-size: calc(var(--u)*3.5);
+  line-height: 1.25;
+  z-index: 10;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px #14255c55;
+  transition: opacity .3s;
+}
+.tb .daytag.lit {
+  background: var(--sun);
+  font-size: calc(var(--u)*3.9);
+}
+.tb .fresh {
+  z-index: 12;
+  animation: drop .5s var(--spring);
+}
+.tb.moving .cam > .plate:not(.up,.fresh) {
+  animation: beckon 1.4s ease-in-out infinite alternate;
+}
+@keyframes beckon {
+  to {
+    box-shadow: 0 0 0 calc(var(--u)*1) #ffd84dcc;
+  }
+}
+
+/* the shelf: what's at home */
+.tb .board {
+  width: calc(var(--u)*var(--w,98));
+  height: calc(var(--u)*6);
+  background: #fff;
+  border-radius: calc(var(--u)*1);
+  box-shadow: 0 calc(var(--u)*1.4) 0 #e0917c;
+  padding: 0 calc(var(--u)*3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(var(--u)*3.6);
+  line-height: 1;
+  transition: opacity .3s;
+}
+.tb .board::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(var(--u)*-5);
+}
+.tb .board i {
+  color: #a3301a;
+}
+.tb .board i::after {
+  content: '';
+  display: inline-block;
+  width: .5em;
+  height: .5em;
+  margin-left: .45em;
+  border: solid currentColor;
+  border-width: 0 .16em .16em 0;
+  rotate: -45deg;
+  translate: 0 -.08em;
+}
+.tb .item {
+  width: calc(var(--u)*11.4);
+  height: calc(var(--u)*11.4);
+  touch-action: none;
+  transition: translate .45s var(--spring),scale .2s,opacity .25s;
+  z-index: 3;
+}
+.tb .item img {
+  width: 100%;
+  rotate: var(--r);
+  filter: drop-shadow(0 2px 2px #7a2b1a55);
+}
+.tb .item.used {
+  opacity: .22;
+}
+.tb .item.unsure img {
+  opacity: .62;
+}
+.tb .item i {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--u)*.4);
+  translate: -50% 0;
+  background: #c5281a;
+  color: #fff;
+  font-size: calc(var(--u)*3.1);
+  line-height: 1.2;
+  padding: calc(var(--u)*.4) calc(var(--u)*1.6);
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.tb .item.unsure i {
+  background: #fff;
+  color: var(--ink1);
+}
+
+/* the counter: the bag, the book and the pan */
+.tb .counter {
+  --y: 249;
+  width: calc(var(--u)*600);
+  height: calc(var(--u)*400);
+  background: #17644d;
+  box-shadow: inset 0 calc(var(--u)*1.5) 0 #2b8568;
+  transition: translate .5s var(--out);
+}
+.tb .pan {
+  width: calc(var(--u)*27);
+  height: calc(var(--u)*27);
+  border-radius: 50%;
+  background: #1c1b22;
+  box-shadow: 0 calc(var(--u)*1.4) calc(var(--u)*2) #0006;
+  transition: scale .3s var(--spring),opacity .3s;
+}
+.tb .pan::before {
+  content: '';
+  position: absolute;
+  left: 88%;
+  top: 50%;
+  width: calc(var(--u)*18);
+  height: calc(var(--u)*4.4);
+  translate: 0 -50%;
+  rotate: -38deg;
+  transform-origin: 0 50%;
+  background: #1c1b22;
+  border-radius: 99px;
+  z-index: -1;
+}
+.tb .pan .iron {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%,#4a4854,#2c2b34 60%);
+}
+.tb .pan .in {
+  position: absolute;
+  width: 44%;
+  animation: drop .4s var(--spring);
+}
+.tb .p1 {
+  left: 14%;
+  top: 22%;
+}
+.tb .p2 {
+  right: 14%;
+  top: 18%;
+}
+.tb .p3 {
+  left: 30%;
+  bottom: 12%;
+}
+.tb .pan.fry {
+  animation: fry .18s linear infinite alternate;
+}
+.tb .make {
+  min-height: calc(var(--u)*9);
+  padding: 0 calc(var(--u)*3.4);
+  border-radius: 99px;
+  background: var(--sun);
+  font-size: calc(var(--u)*3.6);
+  white-space: nowrap;
+  transition: scale .2s,opacity .3s;
+}
+.tb .make:disabled {
+  background: none;
+  color: #fff;
+  cursor: default;
+  opacity: 1;
+}
+.tb .make.no {
+  animation: shake .35s;
+}
+.tb .book {
+  width: calc(var(--u)*24);
+  height: calc(var(--u)*28);
+  rotate: -5deg;
+  transition: scale .25s var(--spring),opacity .3s;
+}
+.tb .book svg {
+  width: 100%;
+  height: 100%;
+}
+.tb .book b {
+  position: absolute;
+  left: 8%;
+  right: 0;
+  top: 63%;
+  color: #fff;
+  font-size: calc(var(--u)*4);
+  line-height: 1;
+}
+.tb :is(.bag,.book,.pan):active {
+  scale: .96;
+}
+.tb .bag {
+  width: calc(var(--u)*29);
+  height: calc(var(--u)*34);
+  transition: opacity .3s,scale .25s var(--spring);
+}
+.tb .bag .paper {
+  position: absolute;
+  inset: 26% 0 0;
+  background: linear-gradient(90deg,#c2904f,#d9ab6b 22% 74%,#b98444);
+  clip-path: polygon(0 7%,8% 0,16% 7%,24% 0,32% 7%,40% 0,48% 7%,56% 0,64% 7%,72% 0,80% 7%,88% 0,96% 7%,100% 3%,95% 100%,5% 100%);
+}
+.tb .greens img {
+  position: absolute;
+  width: 50%;
+}
+.tb .greens img:nth-child(1) {
+  left: 2%;
+  top: -6%;
+  rotate: -38deg;
+}
+.tb .greens img:nth-child(2) {
+  left: 30%;
+  top: 4%;
+}
+.tb .greens img:nth-child(3) {
+  right: -4%;
+  top: 2%;
+  rotate: 14deg;
+}
+.tb .slip {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  translate: -50% 0;
+  background: #fff;
+  border-radius: calc(var(--u)*1.5);
+  padding: calc(var(--u)*1) calc(var(--u)*2.2);
+  font-size: calc(var(--u)*3.8);
+  line-height: 1.2;
+  white-space: nowrap;
+  rotate: -3deg;
+}
+.tb .bag.bump {
+  animation: bump .35s var(--out);
+}
+@media (hover: hover) {
+  .tb .cam > .plate:hover {
+    scale: 1.03;
+  }
+  .tb :is(.bag,.book,.pan):hover {
+    scale: 1.03;
+  }
+  .tb .item:hover {
+    scale: 1.1;
+  }
+  .tb .plate.up:hover {
+    scale: 1.12;
+  }
+}
+
+/* what Tore says */
+.tb .talk {
+  position: absolute;
+  left: calc(var(--u)*4);
+  top: calc(env(safe-area-inset-top) + var(--u)*4);
+  max-width: min(calc(100% - var(--u)*8),calc(var(--u)*92));
+  z-index: 25;
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--u)*2);
+  pointer-events: none;
+}
+.tb .talk > * {
+  pointer-events: auto;
+}
+.tb .bubble {
+  max-height: calc(var(--u)*40);
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u)*1.4) calc(var(--u)*3);
+  background: #fff;
+  border-radius: calc(var(--u)*5.5) calc(var(--u)*5.5) calc(var(--u)*5.5) calc(var(--u)*1);
+  padding: calc(var(--u)*2.2) calc(var(--u)*4);
+  font-size: calc(var(--u)*4.1);
+  line-height: 1.28;
+  box-shadow: 0 2px 8px #7a2b1a44;
+  text-wrap: pretty;
+  transition: opacity .2s;
+}
+.tb .bubble.pop {
+  animation: k-pop .4s var(--spring);
+}
+.tb .bubble button {
+  color: #b3260f;
+  white-space: nowrap;
+  min-height: calc(var(--u)*8);
+  margin: calc(var(--u)*-1.4) 0;
+}
+.tb .bubble .shut {
+  margin-left: auto;
+  width: calc(var(--u)*8);
+  font-size: calc(var(--u)*6);
+  line-height: 1;
+  color: inherit;
+}
+.tb .bubble.busy p::after {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: .3em;
+  margin-left: .35em;
+  background: radial-gradient(circle,currentColor 60%,#0000 66%) 0 0/33.4% 100%;
+  animation: dots 1s steps(4) infinite;
+}
+@keyframes dots {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -34% 0 0);
+  }
+}
+.tb .onstove {
+  display: flex;
+  gap: calc(var(--u)*2.4);
+  align-items: center;
+  min-height: calc(var(--u)*11);
+  padding: 0 calc(var(--u)*2) 0 calc(var(--u)*4.4);
+  border-radius: 99px;
+  background: var(--ink1);
+  color: #fff;
+  font-size: calc(var(--u)*4);
+  white-space: nowrap;
+  box-shadow: 0 4px 14px #0005;
+  animation: k-rise .45s var(--out);
+}
+.tb .onstove i {
+  background: var(--sun);
+  color: var(--ink1);
+  border-radius: 99px;
+  padding: calc(var(--u)*1.2) calc(var(--u)*3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* leaning in: what lies round the plate, and the napkin with what to do */
+.tb .hud > .near-plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.tb .near-plate > * {
+  pointer-events: auto;
+}
+.tb .part {
+  position: absolute;
+  width: calc(var(--u)*21);
+  translate: -50% -50%;
+  left: calc(var(--u)*var(--x));
+  top: calc(var(--u)*var(--y));
+  text-align: center;
+  font-size: calc(var(--u)*3.6);
+  line-height: 1.15;
+  animation: fan .5s calc(var(--i)*45ms) var(--spring) backwards;
+  transition: scale .3s,opacity .3s;
+}
+.tb .part > img {
+  width: calc(var(--u)*14);
+  margin: auto;
+  transition: scale .3s var(--spring);
+}
+.tb .part :is(b,i) {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  background: #fff;
+  padding: 0 calc(var(--u)*1.5);
+  border-radius: 99px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb .part i {
+  background: #f3e9f7;
+}
+.tb .part.missing i {
+  background: #c5281a;
+  color: #fff;
+}
+.tb .part:is(.listed,.unsure) i {
+  background: var(--sun);
+}
+.tb .part:is(.missing,.listed) > img {
+  opacity: .7;
+}
+.tb .part.now > img {
+  scale: 1.3;
+  opacity: 1;
+}
+.tb .part:active {
+  scale: .94;
+}
+.tb .more {
+  display: flex;
+  justify-content: center;
+  height: calc(var(--u)*14);
+  align-items: center;
+}
+.tb .more img {
+  width: calc(var(--u)*9);
+  margin: 0 calc(var(--u)*-1.6);
+}
+.tb .napkin {
+  position: absolute;
+  left: calc(var(--u)*-46);
+  width: calc(var(--u)*92);
+  bottom: calc(var(--u)*(3.5 - var(--bot)) + env(safe-area-inset-bottom)*.6);
+  background: #fff;
+  border-radius: calc(var(--u)*6);
+  padding: calc(var(--u)*5);
+  animation: k-rise .45s var(--out);
+  box-shadow: 0 -4px 24px #14255c33;
+  z-index: 40;
+}
+.tb .napkin h3 {
+  font-size: calc(var(--u)*6.4);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.tb .napkin p {
+  font-size: calc(var(--u)*4);
+  margin-top: calc(var(--u)*1.2);
+  text-wrap: pretty;
+}
+.tb .btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u)*2);
+}
+.tb .napkin > * + .btns {
+  margin-top: calc(var(--u)*4);
+}
+.tb .btns button {
+  min-height: max(calc(var(--u)*11),42px);
+  padding: 0 calc(var(--u)*4);
+  border-radius: 99px;
+  font-size: calc(var(--u)*4);
+  background: #e9eefb;
+  white-space: nowrap;
+  flex-grow: 1;
+  transition: scale .2s var(--spring);
+}
+.tb .btns button:active {
+  scale: .95;
+}
+.tb .btns .main {
+  background: var(--ink1);
+  color: #fff;
+  flex-grow: 3;
+}
+.tb .btns .sun {
+  background: var(--sun);
+}
+.tb.close .cam :is(.plate:not(.mine),.daytag,.item,.board,.bag,.pan,.make,.book) {
+  opacity: 0;
+  pointer-events: none;
+}
+.tb:is(.close,.inside,.reading-book) .talk {
+  opacity: 0;
+  pointer-events: none;
+}
+.tb.laying .plate.mine {
+  pointer-events: none;
+  box-shadow: 0 0 0 calc(var(--u)*.9) #d3301b,0 calc(var(--u)*1.6) calc(var(--u)*2) #14255c55;
+}
+.tb .picks {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--u)*(56 - var(--bot)));
+  display: flex;
+  justify-content: center;
+  width: calc(var(--u)*96);
+  translate: -50% 0;
+  gap: calc(var(--u)*2);
+  min-height: calc(var(--u)*36);
+}
+.tb .picks[aria-busy]::after {
+  content: '';
+  width: calc(var(--u)*24);
+  height: calc(var(--u)*24);
+  border-radius: 50%;
+  background: var(--china);
+  opacity: .6;
+  animation: beckon 1s infinite alternate;
+}
+.tb .pick {
+  width: calc(var(--u)*29);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(var(--u)*1);
+  text-align: center;
+  line-height: 1.15;
+  animation: fan0 .5s calc(var(--i)*45ms) var(--spring) backwards;
+  transition: scale .25s var(--spring);
+}
+@keyframes fan0 {
+  from {
+    scale: .4;
+    opacity: 0;
+  }
+}
+.tb .pick:active {
+  scale: .95;
+}
+.tb .pick .with {
+  position: relative;
+  width: calc(var(--u)*24);
+  height: calc(var(--u)*24);
+  border-radius: 50%;
+  background: radial-gradient(circle,#fff 0 60%,#dfe5f3 62%,#fff 66% 91%,var(--blue) 92% 95%,#fff 96%);
+  box-shadow: 0 calc(var(--u)*1) calc(var(--u)*1.4) #14255c55;
+}
+.tb .pick b {
+  font-size: calc(var(--u)*3.8);
+  overflow-wrap: anywhere;
+}
+.tb .pick i {
+  font-size: calc(var(--u)*3.4);
+  font-weight: 500;
+}
+.tb .pick u {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 1.6em;
+  height: 1.6em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sun);
+  text-decoration: none;
+  font-size: calc(var(--u)*3.6);
+  line-height: 1;
+}
+.tb .picks .pick b,
+.tb .picks .pick i {
+  background: #fff;
+  border-radius: calc(var(--u)*2.6);
+  padding: calc(var(--u)*.2) calc(var(--u)*1.6);
+}
+.tb .picks .pick i {
+  background: var(--sun);
+  font-weight: 700;
+}
+
+/* the dinner clock */
+.tb .dial {
+  width: calc(var(--u)*100);
+  height: calc(var(--u)*100);
+  z-index: 1;
+  touch-action: none;
+  cursor: grab;
+  animation: dialin .7s var(--spring);
+}
+.tb .dial.held {
+  cursor: grabbing;
+}
+.tb .dial.gone {
+  opacity: 0;
+  transition: opacity .25s;
+}
+@keyframes dialin {
+  from {
+    scale: .6;
+    opacity: 0;
+  }
+}
+.dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dial .arc {
+  transition: stroke-dasharray .7s var(--out),stroke-dashoffset .7s var(--out),r .5s var(--out);
+}
+.dial .arc.thin {
+  stroke-linecap: round;
+  opacity: .75;
+}
+.dial .hand {
+  transition: transform .5s var(--out);
+}
+.dial :is(.hours span,.eat,.from) {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: #fff;
+  border-radius: 99px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  padding: calc(var(--u)*.3) calc(var(--u)*1.7);
+  font-size: calc(var(--u)*3.4);
+  box-shadow: 0 1px 3px #14255c55;
+  transition: transform .5s var(--out);
+  pointer-events: none;
+}
+.dial.held :is(.hours span,.from) {
+  transition: transform .12s linear;
+}
+.dial .hours span[hidden] {
+  display: none;
+}
+.dial b.from {
+  background: #27183f;
+  color: #fff;
+  font-size: calc(var(--u)*3.8);
+}
+.dial b.eat {
+  background: #ffd84d;
+  font-size: calc(var(--u)*5.4);
+  padding: calc(var(--u)*.4) calc(var(--u)*2.8);
+  z-index: 2;
+}
+.tb .offer {
+  position: absolute;
+  left: calc(var(--u)*(var(--ox,0) + var(--dx)));
+  top: calc(var(--u)*var(--oy,21));
+  translate: -50% -50%;
+  width: calc(var(--u)*24);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u)*1.6);
+  animation: fan0 .5s calc(var(--i)*45ms) var(--spring) backwards;
+  transition: scale .25s var(--spring);
+}
+.tb .offer:active {
+  scale: .94;
+}
+.tb .offer .with {
+  position: relative;
+  width: calc(var(--u)*18);
+  height: calc(var(--u)*18);
+  border-radius: 50%;
+  background: var(--china);
+  box-shadow: 0 0 0 calc(var(--u)*1.1) var(--c),0 calc(var(--u)*1) calc(var(--u)*1.4) #14255c55;
+  transition: box-shadow .3s,scale .4s var(--spring);
+}
+.tb .offer[aria-pressed=true] .with {
+  scale: 1.1;
+}
+.tb .offer b {
+  font-size: calc(var(--u)*3.6);
+  line-height: 1.2;
+  background: #fff;
+  padding: 0 calc(var(--u)*1.5);
+  border-radius: 99px;
+  transition: background .3s,color .3s;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb .offer[aria-pressed=true] b {
+  background: var(--c);
+  color: #fff;
+}
+.tb .offer.no {
+  animation: shake .35s;
+}
+.tb .when {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u)*3);
+  margin-top: calc(var(--u)*3);
+}
+.tb .when span {
+  font-size: calc(var(--u)*5);
+  flex: 1;
+}
+.tb .when b {
+  font-size: calc(var(--u)*9.4);
+  line-height: 1;
+  min-width: calc(var(--u)*27);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tb .when button {
+  width: calc(var(--u)*13);
+  height: calc(var(--u)*13);
+  border-radius: 50%;
+  background: var(--sun);
+  font-size: calc(var(--u)*7);
+  line-height: 1;
+  transition: scale .25s var(--spring),opacity .2s;
+}
+.tb .when button:active {
+  scale: .9;
+}
+.tb .when button:disabled {
+  opacity: .35;
+}
+
+/* the cupboard and the rack */
+.tb .closet {
+  position: absolute;
+  left: calc(var(--w2)*var(--u)*-1);
+  right: calc(var(--w2)*var(--u)*-1);
+  top: calc(var(--top)*var(--u));
+  bottom: calc(var(--bot)*var(--u)*-1);
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + var(--u)*4) calc(var(--u)*4) 0;
+  background: #b06a3c;
+  box-shadow: inset 0 0 0 calc(var(--u)*1.6) #9a5930;
+}
+.tb .closet.opening {
+  animation: open .4s var(--out);
+}
+@keyframes open {
+  from {
+    translate: 0 8%;
+    opacity: 0;
+  }
+}
+.tb .closet.shelfed {
+  background: #17644d;
+  box-shadow: none;
+  color: #fff;
+}
+.tb .doors {
+  display: flex;
+  gap: calc(var(--u)*1.6);
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(var(--u)*-4);
+  padding: calc(var(--u)*1) calc(var(--u)*4) calc(var(--u)*3);
+  flex: none;
+}
+.tb .doors button {
+  flex: none;
+  min-height: max(calc(var(--u)*10.5),40px);
+  padding: 0 calc(var(--u)*4);
+  border-radius: 99px;
+  background: #ffffff2e;
+  color: #fff;
+  font-size: calc(var(--u)*4);
+  white-space: nowrap;
+  transition: background .2s,color .2s;
+}
+.tb .doors [aria-pressed=true] {
+  background: #fff;
+  color: var(--ink1);
+}
+.tb :is(.shelves,.rack) {
+  flex: 1;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: grid;
+  align-content: start;
+  justify-content: center;
+  margin: 0 calc(var(--u)*-1);
+  padding-bottom: calc(var(--u)*48 + env(safe-area-inset-bottom));
+}
+.tb .shelves {
+  --row: calc(var(--u)*29);
+  grid-template-columns: repeat(auto-fill,calc(var(--u)*22.5));
+  grid-auto-rows: var(--row);
+  background: repeating-linear-gradient(#0000 0 calc(var(--row) - var(--u)*2.4),#7d4522 0 calc(var(--row) - var(--u)*1.6),#d99a63 0 var(--row)) local;
+  border-radius: calc(var(--u)*2);
+}
+.tb .thing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: calc(var(--row) - var(--u)*2.4);
+  position: relative;
+  padding: 0 calc(var(--u)*.8);
+}
+.tb .thing img {
+  width: calc(var(--u)*15);
+  rotate: var(--r);
+  filter: drop-shadow(0 2px 2px #0004);
+  transition: scale .3s var(--spring);
+}
+.tb .thing b {
+  order: -1;
+  font-size: calc(var(--u)*3.3);
+  line-height: 1.1;
+  color: #fff;
+  text-align: center;
+  margin-bottom: calc(var(--u)*.6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.tb .thing i {
+  position: absolute;
+  bottom: calc(var(--u)*.4);
+  background: #c5281a;
+  color: #fff;
+  border-radius: 99px;
+  padding: 0 calc(var(--u)*1.6);
+  font-size: calc(var(--u)*3);
+  white-space: nowrap;
+}
+.tb .thing[aria-pressed=true] img {
+  scale: 1.25;
+}
+.tb .thing[aria-pressed=true] b {
+  background: var(--sun);
+  color: var(--ink1);
+  border-radius: calc(var(--u)*1.6);
+  padding: 0 calc(var(--u)*1);
+}
+.tb .closet p {
+  grid-column: 1/-1;
+  padding: calc(var(--u)*8);
+  text-align: center;
+  color: #fff;
+  text-wrap: balance;
+}
+.tb .rack {
+  grid-template-columns: repeat(auto-fill,calc(var(--u)*29));
+  gap: calc(var(--u)*4) calc(var(--u)*1.6);
+  padding-top: calc(var(--u)*2);
+}
+.tb .rack .pick b {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tb .find {
+  flex: none;
+  padding-bottom: calc(var(--u)*2);
+}
+.tb .find input {
+  width: 100%;
+  max-width: calc(var(--u)*92);
+  display: block;
+  margin: auto;
+  height: max(calc(var(--u)*11.5),44px);
+  border: 0;
+  border-radius: 99px;
+  padding: 0 calc(var(--u)*5);
+  background: #fff;
+  color: var(--ink1);
+  font-size: max(16px,calc(var(--u)*4));
+}
+
+/* shopping: what to buy lies on the counter */
+.tb.shop .counter {
+  translate: 0 calc(var(--u)*-190);
+}
+.tb.shop .cam :is(.cloth,.plate,.daytag,.item,.board,.pan,.make,.book) {
+  opacity: 0;
+  pointer-events: none;
+}
+.tb .goods {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100%,calc(var(--u)*150));
+  top: calc(env(safe-area-inset-top) + var(--u)*17);
+  bottom: calc(var(--u)*52 + env(safe-area-inset-bottom));
+  display: none;
+  grid-template-columns: repeat(auto-fill,minmax(calc(var(--u)*29),1fr));
+  align-content: start;
+  gap: calc(var(--u)*3) 0;
+  padding: calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*8);
+  overflow: hidden auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  mask: linear-gradient(#0000,#000 calc(var(--u)*3) calc(100% - var(--u)*8),#0000);
+}
+.tb.shop .goods {
+  display: grid;
+}
+.tb .good {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: calc(var(--u)*30);
+  translate: 0 calc(var(--u)*var(--dy));
+  line-height: 1.15;
+  animation: fan0 .45s calc(var(--i)*25ms) var(--spring) backwards;
+}
+.tb .good img {
+  width: calc(var(--u)*20);
+  rotate: var(--r);
+  filter: drop-shadow(0 4px 3px #0004);
+  transition: scale .2s;
+}
+.tb .good:active img {
+  scale: .9;
+}
+.tb .good :is(b,i) {
+  background: #fff;
+  border-radius: 99px;
+  padding: calc(var(--u)*.2) calc(var(--u)*2);
+  font-size: calc(var(--u)*3.7);
+  max-width: 96%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb .good b {
+  margin-top: calc(var(--u)*-1);
+  position: relative;
+}
+.tb .good i {
+  background: var(--sun);
+  font-size: calc(var(--u)*3.3);
+  margin-top: calc(var(--u)*.5);
+}
+.tb .good.in {
+  visibility: hidden;
+}
+.tb .shopbar {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: min(calc(100% - var(--u)*8),calc(var(--u)*92));
+  bottom: calc(var(--u)*3.5 + env(safe-area-inset-bottom)*.6);
+  display: none;
+  flex-wrap: wrap;
+  gap: calc(var(--u)*2);
+  z-index: 30;
+}
+.tb.shop .shopbar {
+  display: flex;
+}
+.tb .shopbar input {
+  flex: 1 1 calc(100% - var(--u)*16);
+  height: calc(var(--u)*12);
+  border: 0;
+  border-radius: 99px;
+  padding: 0 calc(var(--u)*5);
+  background: #fff;
+  font-size: max(16px,calc(var(--u)*4));
+}
+.tb .shopbar button {
+  flex: 1 0 40%;
+  min-height: calc(var(--u)*11.5);
+  border-radius: 99px;
+  background: #fff;
+  font-size: calc(var(--u)*4);
+}
+.tb .shopbar .main {
+  flex: none;
+  width: calc(var(--u)*12);
+  background: var(--sun);
+  font-size: calc(var(--u)*6);
+  line-height: 1;
+}
+
+/* a wide screen: the counter goes round the table, and the napkin lies beside the plate */
+.tb.wide .counter {
+  --y: 0;
+  width: calc(var(--w2)*var(--u)*8);
+  height: calc(var(--bot)*var(--u)*4);
+  background: linear-gradient(
+      90deg,
+      #17644d calc(50% - var(--u)*54),
+      #2b8568 0 calc(50% - var(--u)*52.6),
+      #0000 0 calc(50% + var(--u)*52.6),
+      #2b8568 0 calc(50% + var(--u)*54),
+      #17644d 0
+    ) 0 calc((var(--bot) + 24)*var(--u)) no-repeat;
+  box-shadow: none;
+}
+.tb.wide.shop .counter {
+  translate: none;
+  background: #17644d;
+}
+.tb.wide .napkin {
+  left: calc(var(--u)*6);
+  width: calc(var(--u)*80);
+  bottom: auto;
+  top: 0;
+  translate: 0 -50%;
+  animation: k-pop .4s var(--out);
+  box-shadow: 0 calc(var(--u)*1.4) calc(var(--u)*5) #7a2b1a44;
+}
+.tb.wide.laying .napkin {
+  top: calc(var(--u)*16);
+}
+.tb.wide .offer {
+  --ox: 46;
+  --oy: -34;
+}
+.tb.wide .picks {
+  left: calc(var(--u)*46);
+  bottom: calc(var(--u)*14);
+}
+.tb.wide .picks + .napkin {
+  top: calc(var(--u)*18);
+}
+.tb.wide .closet ~ .napkin,
+.tb.wide .closet ~ div .napkin {
+  left: calc(var(--u)*-46);
+  width: calc(var(--u)*92);
+  top: auto;
+  translate: none;
+  bottom: calc(var(--u)*(4 - var(--bot)));
+}
+.tb.wide .goods {
+  width: calc(var(--u)*140);
+  translate: calc(-50% + var(--u)*22) 0;
+  bottom: calc(var(--u)*24);
+}
+.tb.wide .talk {
+  top: calc(50% - var(--u)*36);
+  max-width: calc(var(--w2)*var(--u) - var(--u)*62);
+}
+
+.tb.wide .bubble {
+  font-size: calc(var(--u)*3.3);
+  padding: calc(var(--u)*2.2) calc(var(--u)*3);
+}
+.tb.wide .bubble button {
+  min-height: calc(var(--u)*6.4);
+}
+
+.tb.wide .kk > .btns {
+  left: 50%;
+  right: auto;
+  width: calc(var(--u)*92);
+  translate: -50% 0;
+}
+.tb.wide .kk:not(.reading) .told {
+  left: auto;
+  right: calc(50% + var(--u)*50);
+  width: min(calc(var(--u)*66),calc(50% - var(--u)*54));
+}
+.tb.wide .kk:not(.reading) .top {
+  margin: 0;
+}
+.tb.wide .kk:not(.reading) .told h3::before {
+  content: none;
+}
+.tb.wide .kk > .scale {
+  left: calc(50% - var(--u)*46);
+  right: calc(50% - var(--u)*46);
+}
+.tb.wide .kk .all {
+  padding-inline: calc(50% - var(--u)*48);
+}
+.tb.wide .kk.reading .told {
+  padding-inline: calc(50% - var(--u)*48);
+}
+
+@keyframes drop {
+  from {
+    scale: .2;
+    translate: 0 -60%;
+  }
+}
+@keyframes fry {
+  to {
+    rotate: 3deg;
+  }
+}
+@keyframes bump {
+  40% {
+    scale: 1.06 .95;
+  }
+}
+@keyframes k-pop {
+  from {
+    scale: .9;
+    opacity: .3;
+  }
+}
+@keyframes shake {
+  25% {
+    margin-left: calc(var(--u)*-1.6);
+  }
+  75% {
+    margin-left: calc(var(--u)*1.6);
+  }
+}
+@keyframes fan {
+  from {
+    left: 0;
+    top: calc(var(--u)*-38);
+    scale: .2;
+    opacity: 0;
+  }
+}
+@keyframes k-rise {
+  from {
+    translate: 0 60%;
+    opacity: 0;
+  }
+}
+@keyframes lay {
+  from {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+
+/* the stove, below the table */
+.tb > .cam,
+.tb > .hud {
+  transition: transform .62s var(--out),translate .72s cubic-bezier(.4,0,.1,1);
+}
+.tb.cooking > .cam,
+.tb.cooking > .hud {
+  translate: 0 -100%;
+}
+.kk {
+  --u: var(--k);
+  padding-top: env(safe-area-inset-top);
+  z-index: 30;
+  position: absolute;
+  inset: 0;
+  translate: 0 100%;
+  transition: translate .72s cubic-bezier(.4,0,.1,1);
+  background: #17644d;
+  overflow: hidden;
+}
+.tb.cooking > .kk {
+  translate: 0 0;
+}
+.kk > * {
+  position: absolute;
+}
+.kk > :is(.v,.spoon,.fx) {
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.kk > :is(.v,.spoon,.knob,.chopping) {
+  translate: calc(var(--u)*var(--x,0)) calc(var(--u)*var(--y,0));
+  scale: var(--z,1);
+  transition: translate .62s cubic-bezier(.3,.85,.3,1),scale .62s cubic-bezier(.3,.85,.3,1),opacity .3s;
+}
+.kk > .v {
+  z-index: 2;
+}
+.kk > .spoon {
+  z-index: 5;
+}
+.kk > .glass {
+  z-index: 4;
+}
+.kk > .fx {
+  z-index: 6;
+}
+.kk > .knife {
+  z-index: 7;
+}
+.kk > .told {
+  z-index: 8;
+}
+.kk > .all {
+  z-index: 9;
+}
+.kk > .btns {
+  z-index: 10;
+}
+.kk .floor {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: calc(50% + var(--u)*50);
+  background: #f7b9a7;
+}
+.kk .hob {
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u)*94);
+  height: calc(var(--u)*var(--h,64));
+  margin-left: calc(var(--u)*-47);
+  margin-top: calc(var(--u)*(var(--y,-29) - var(--h,64)/2));
+  background: linear-gradient(#0000 calc(100% - var(--u)*11),#ece5ee 0),#fff;
+  border-radius: calc(var(--u)*5);
+  box-shadow: 0 calc(var(--u)*2.4) 0 #d5cbd8,0 calc(var(--u)*5) calc(var(--u)*6) #0004;
+  transition: margin .5s var(--out),height .5s var(--out),translate .6s cubic-bezier(.4,0,.1,1);
+}
+.kk:not(.stove) .hob {
+  translate: calc(var(--u)*-130) 0;
+}
+.kk .knob {
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u)*7);
+  height: calc(var(--u)*7);
+  margin: calc(var(--u)*-3.5);
+  border-radius: 50%;
+  background: linear-gradient(90deg,#0000 44%,#fff 44% 56%,#0000 56%) 50% 0/100% 50% no-repeat,#2c5bd0;
+  box-shadow: 0 2px 3px #0004;
+  transition: translate .62s cubic-bezier(.3,.85,.3,1),rotate .5s var(--spring);
+}
+.kk .knob.on {
+  rotate: 130deg;
+}
+
+/* the gear. Every piece is drawn round its own middle, so it can stand anywhere at any size. */
+.kk .shape,
+.kk .burner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.kk .burner {
+  width: calc(var(--u)*43);
+  height: calc(var(--u)*43);
+  background: #3a3642;
+  box-shadow: inset 0 0 0 calc(var(--u)*1.4) #55505f;
+  transition: background .8s,box-shadow .8s;
+}
+.kk .v-pot .burner {
+  width: calc(var(--u)*40);
+  height: calc(var(--u)*40);
+}
+.kk .v-saucepan .burner {
+  width: calc(var(--u)*33);
+  height: calc(var(--u)*33);
+}
+.kk .hot .burner {
+  background: #e8401f;
+  box-shadow: inset 0 0 0 calc(var(--u)*1.4) #ff8a4a,0 0 calc(var(--u)*5) #ff6a2a99;
+}
+.kk .shape {
+  box-shadow: 0 calc(var(--u)*1.2) calc(var(--u)*2) #0006;
+  isolation: isolate;
+}
+.kk .shape::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.kk .well {
+  position: absolute;
+  inset: 8%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.kk .v-pan .shape {
+  width: calc(var(--u)*38);
+  height: calc(var(--u)*38);
+  background: #1c1b22;
+}
+.kk .v-pan .shape::before {
+  right: 88%;
+  top: 52%;
+  width: calc(var(--u)*22);
+  height: calc(var(--u)*5.4);
+  background: #1c1b22;
+  border-radius: 99px;
+  rotate: -42deg;
+  transform-origin: 100% 50%;
+}
+.kk .v-pan .well {
+  background: radial-gradient(circle at 38% 32%,#4a4854,#2c2b34 62%);
+}
+.kk .v-pot .shape {
+  width: calc(var(--u)*36);
+  height: calc(var(--u)*36);
+  background: #2c5bd0;
+}
+.kk .v-pot .shape::before {
+  left: -13%;
+  right: -13%;
+  top: 39%;
+  height: 22%;
+  border-radius: calc(var(--u)*2.4);
+  background: #1d3f99;
+}
+.kk .v-pot .well {
+  background: radial-gradient(circle,#eef1f8 60%,#cdd6ea);
+}
+.kk .v-saucepan .shape {
+  width: calc(var(--u)*28);
+  height: calc(var(--u)*28);
+  background: #c9d0dc;
+}
+.kk .v-saucepan .shape::before {
+  left: 86%;
+  top: 50%;
+  width: calc(var(--u)*17);
+  height: calc(var(--u)*4);
+  background: #27183f;
+  border-radius: 99px;
+  rotate: 38deg;
+  transform-origin: 0 50%;
+}
+.kk .v-saucepan .well {
+  background: radial-gradient(circle at 40% 35%,#f4f6fa 40%,#dbe1ea);
+}
+.kk .v-bowl .shape {
+  width: calc(var(--u)*34);
+  height: calc(var(--u)*34);
+  background: #ffd84d;
+}
+.kk .v-bowl .well {
+  inset: 6%;
+  background: radial-gradient(circle at 42% 36%,#fff 50%,#efe4c4);
+}
+.kk .v-dish .shape {
+  width: calc(var(--u)*51);
+  height: calc(var(--u)*36);
+  border-radius: calc(var(--u)*6);
+  background: #c5281a;
+}
+.kk .v-dish .shape::before {
+  left: calc(var(--u)*-3);
+  right: calc(var(--u)*-3);
+  top: 36%;
+  height: 28%;
+  border-radius: calc(var(--u)*2.4);
+  background: #9c1c10;
+}
+.kk .v-dish .well {
+  inset: calc(var(--u)*2);
+  border-radius: calc(var(--u)*4);
+  background: #fbf3ea;
+  box-shadow: inset 0 calc(var(--u)*.8) calc(var(--u)*1.4) #0002;
+}
+.kk .v-plate .shape {
+  width: calc(var(--u)*30);
+  height: calc(var(--u)*30);
+  background: radial-gradient(circle,#fff 0 60%,#dfe5f3 62%,#fff 66%);
+}
+.kk .v-plate .shape::before {
+  inset: calc(var(--u)*-2.6);
+  border-radius: 50%;
+  background: conic-gradient(#2c5bd0 calc(var(--done,0)*100%),#fff8 0);
+  mask: radial-gradient(closest-side,#0000 87%,#000 88%);
+  transition: opacity .3s;
+}
+.kk.plating .v-plate .shape::before {
+  opacity: 0;
+}
+.kk .v-plate .well {
+  inset: 18%;
+}
+.kk .v-plate .art {
+  inset: auto;
+  left: calc(var(--u)*-15);
+  top: calc(var(--u)*-15);
+  width: calc(var(--u)*30);
+  height: calc(var(--u)*30);
+  opacity: 0;
+  scale: .3;
+}
+.kk .v-plate.ready .art {
+  opacity: 1;
+  scale: 1.06;
+}
+.kk .v-plate.ready .art img {
+  animation: lay .5s calc(var(--i)*110ms) var(--spring) backwards;
+}
+.kk .v.tilt {
+  rotate: -34deg;
+}
+.kk .v {
+  transition: translate .62s cubic-bezier(.3,.85,.3,1),scale .62s cubic-bezier(.3,.85,.3,1),rotate .22s ease-in;
+}
+.kk .sauce {
+  position: absolute;
+  inset: 3%;
+  border-radius: inherit;
+  border-radius: 50%;
+  scale: 0;
+  transition: scale .7s var(--out),background .5s,opacity .4s;
+  box-shadow: inset 0 0 calc(var(--u)*2) #0000001f;
+}
+.kk .v-dish .sauce {
+  inset: 0;
+  border-radius: 0;
+}
+.kk .inside {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.kk .inside.stir {
+  animation: stir 5s linear infinite;
+}
+.kk .inside.fast {
+  animation-duration: 2.2s;
+}
+@keyframes stir {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.kk .v-grill .shape {
+  width: calc(var(--u)*39);
+  height: calc(var(--u)*39);
+  border-radius: calc(var(--u)*5);
+  background: #1c1b22;
+}
+.kk .v-grill .burner {
+  border-radius: calc(var(--u)*6);
+}
+.kk .v-grill .well {
+  inset: 6%;
+  border-radius: calc(var(--u)*3);
+  background: repeating-linear-gradient(90deg,#4a4854 0 calc(var(--u)*1.6),#17161c 0 calc(var(--u)*4));
+}
+.kk .two.v-bowl .shape {
+  background: #ff9fb2;
+}
+.kk .two:is(.v-pot,.v-pan) .shape {
+  background: #c5281a;
+}
+.kk .two:is(.v-pot,.v-pan) .shape::before {
+  background: #9c1c10;
+}
+.kk .two.v-dish .shape {
+  background: #2c5bd0;
+}
+.kk .two.v-dish .shape::before {
+  background: #1d3f99;
+}
+.kk .two.v-saucepan .shape {
+  background: #e6bb80;
+}
+.kk .v.off {
+  visibility: hidden;
+  transition: translate .62s cubic-bezier(.4,0,.8,.4),scale .62s,visibility 0s .62s;
+}
+
+/* dough */
+.kk .dough.filled::before {
+  content: '';
+  position: absolute;
+  inset: 7% 5%;
+  border-radius: inherit;
+  background: radial-gradient(circle at 30% 40%,#8f4f22 0 3%,#0000 4%),radial-gradient(circle at 62% 64%,#8f4f22 0 3%,#0000 4%),radial-gradient(circle at 74%
+    30%,#8f4f22 0 2.4%,#0000 3.4%),radial-gradient(circle at 44% 76%,#8f4f22 0 2.4%,#0000 3.4%),#c98a4d;
+  animation: k-pop .6s .5s backwards;
+}
+.kk .ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u)*29);
+  height: calc(var(--u)*28);
+}
+.kk .ball::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 48% 52%/52% 50% 50% 48%;
+  background: radial-gradient(circle at 38% 30%,#fff6e2 0 12%,#f9e6c1 40%,#ecca8f 88%);
+  box-shadow: 0 calc(var(--u)*.9) calc(var(--u)*1.6) #7a4b1e55,inset calc(var(--u)*-1.6) calc(var(--u)*-2) calc(var(--u)*3) #d9ab6966;
+  scale: calc(.62 + .38*var(--rise,0));
+  transition: scale .9s ease-out;
+}
+.kk .ball::after {
+  content: '';
+  position: absolute;
+  inset: 33% 36% 36% 32%;
+  border-radius: 50%;
+  border: calc(var(--u)*.7) solid #0000;
+  border-top-color: #dbb377;
+  rotate: -24deg;
+  opacity: calc(1 - var(--rise,0));
+  transition: opacity .9s;
+}
+.kk .ball.knead::after {
+  opacity: 0;
+}
+.kk .ball.knead::before {
+  animation: knead 1.15s ease-in-out infinite;
+}
+@keyframes knead {
+  0% {
+    scale: .62 .62;
+    rotate: 0deg;
+  }
+  28% {
+    scale: .78 .5;
+    rotate: 0deg;
+  }
+  52% {
+    scale: .6 .66;
+    rotate: 42deg;
+  }
+  76% {
+    scale: .5 .76;
+    rotate: 90deg;
+  }
+  100% {
+    scale: .62 .62;
+    rotate: 90deg;
+  }
+}
+.kk .dough.log {
+  height: calc(var(--u)*13);
+  border-radius: calc(var(--u)*6.5);
+  background: repeating-linear-gradient(90deg,#0000 0 calc(var(--u)*6.4),#b9793f66 calc(var(--u)*6.4) calc(var(--u)*7)),linear-gradient(#fff0d2,#efd09a);
+}
+.kk .dough.log::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--u)*-1.6);
+  top: 6%;
+  width: calc(var(--u)*8);
+  height: 88%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle,#b9793f 0 calc(var(--u)*.7),#fbe6bd calc(var(--u)*.8) calc(var(--u)*1.7));
+  box-shadow: 0 0 0 calc(var(--u)*.4) #efd09a;
+}
+.kk .glazed {
+  filter: brightness(1.05) saturate(1.18) drop-shadow(0 0 2px #ffe9a8);
+}
+.kk .riser img {
+  scale: calc(var(--k,1)*(.74 + .26*var(--rise,1)));
+}
+.kk .dough,
+.kk .bun {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.kk .dough {
+  width: calc(var(--u)*46);
+  height: calc(var(--u)*33);
+  border-radius: 46% 54% 50% 50%/52% 48% 52% 48%;
+  background: radial-gradient(circle at 40% 35%,#fff0d2,#f3d9a8);
+  box-shadow: 0 calc(var(--u)*.8) 0 #dcb87c;
+}
+.kk .bun {
+  width: calc(var(--u)*9);
+  height: calc(var(--u)*8.6);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%,#fbe6bd,#eccb92);
+  box-shadow: 0 calc(var(--u)*.5) 0 #cfa668;
+}
+.kk .pin {
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  translate: calc(var(--u)*var(--x,0)) calc(var(--u)*var(--y,0));
+  scale: var(--z,1);
+  transition: opacity .3s;
+}
+.kk .pin.on {
+  opacity: 1;
+}
+.kk .pin span {
+  position: absolute;
+  left: calc(var(--u)*-22);
+  top: calc(var(--u)*-3.5);
+  width: calc(var(--u)*44);
+  height: calc(var(--u)*7);
+  border-radius: calc(var(--u)*3);
+  background: linear-gradient(#d9a566,#b97f3f);
+  box-shadow: 0 calc(var(--u)*1.4) calc(var(--u)*1.6) #0004;
+}
+.kk .pin span::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--u)*-7);
+  right: calc(var(--u)*-7);
+  top: 32%;
+  height: 36%;
+  border-radius: 99px;
+  background: #c5281a;
+  z-index: -1;
+}
+.kk .pin.on span {
+  animation: pin 1.5s ease-in-out infinite alternate;
+}
+@keyframes pin {
+  from {
+    translate: 0 calc(var(--u)*-13);
+  }
+  to {
+    translate: 0 calc(var(--u)*13);
+  }
+}
+
+/* a timer sits on the thing it times */
+.kk .clock {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  scale: calc(1/var(--z,1));
+  font-size: calc(var(--u)*4.4);
+  line-height: 1.2;
+  padding: calc(var(--u)*1.2) calc(var(--u)*3.2);
+  border-radius: 99px;
+  white-space: nowrap;
+  color: #27183f;
+  background: linear-gradient(90deg,#ffd84d calc(var(--t)*100%),#fff 0);
+  box-shadow: 0 2px 8px #0005;
+  opacity: 0;
+  transition: opacity .3s;
+  font-weight: 700;
+}
+.kk .timed .clock {
+  opacity: 1;
+}
+
+/* the oven: you look in through the glass */
+.kk :is(.oven,.glass) {
+  left: calc(var(--u)*3);
+  right: calc(var(--u)*3);
+  top: calc(50% + var(--u)*(var(--y,43) - var(--h,64)/2));
+  height: calc(var(--u)*var(--h,64));
+  border-radius: calc(var(--u)*5);
+  translate: 0 calc(var(--u)*150);
+  transition: translate .6s cubic-bezier(.3,.85,.3,1);
+}
+.kk.bake :is(.oven,.glass) {
+  translate: 0 0;
+}
+.kk .oven {
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 100%,#ff7a2a,#8f2a12 55%,#3a1420);
+  box-shadow: inset 0 0 0 calc(var(--u)*4) #fff,inset 0 0 0 calc(var(--u)*4.8) #d5cbd8;
+}
+.kk .oven i {
+  position: absolute;
+  left: calc(var(--u)*6);
+  right: calc(var(--u)*6);
+  height: calc(var(--u)*1);
+  background: #ffd9b6aa;
+  border-radius: 9px;
+  top: 36%;
+}
+.kk .oven i + i {
+  top: 78%;
+}
+.kk .glass {
+  pointer-events: none;
+  background: linear-gradient(115deg,#fff0 30%,#ffffff2e 31% 40%,#fff0 41% 47%,#ffffff1f 48% 52%,#fff0 53%);
+}
+.kk .glass::before {
+  content: '';
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: calc(var(--u)*1.1);
+  height: calc(var(--u)*2.2);
+  border-radius: 99px;
+  background: #27183f;
+}
+.kk .glass::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u)*4.4);
+  border-radius: calc(var(--u)*2);
+  background: #ff7a2a;
+  opacity: 0;
+  animation: heat 1.5s ease-in-out infinite alternate;
+}
+@keyframes heat {
+  from {
+    opacity: .04;
+  }
+  to {
+    opacity: .2;
+  }
+}
+.kk.shut .glass {
+  background: #fff;
+}
+
+/* the board */
+.tb .kk .chopping {
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u)*56);
+  height: calc(var(--u)*43);
+  margin: calc(var(--u)*-21.5) 0 0 calc(var(--u)*-28);
+  border-radius: calc(var(--u)*4);
+  background: repeating-linear-gradient(2deg,#e6bb80 0 9px,#dfb175 9px 17px,#e9c28b 17px 23px);
+  box-shadow: 0 calc(var(--u)*1.8) 0 #b98444,0 calc(var(--u)*4) calc(var(--u)*5) #0004;
+}
+.kk .chopping::after {
+  content: '';
+  position: absolute;
+  left: 5%;
+  top: 8%;
+  width: calc(var(--u)*4);
+  height: calc(var(--u)*4);
+  border-radius: 50%;
+  background: #17644d;
+}
+.tb .kk .chopping.off {
+  translate: calc(var(--u)*-130) calc(var(--u)*var(--y,43));
+  visibility: hidden;
+  transition: translate .5s ease-in,visibility 0s .5s;
+}
+.kk .knife {
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u)*12);
+  pointer-events: none;
+  filter: drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*.8) #0005);
+}
+.kk .knife svg {
+  display: block;
+  width: 100%;
+}
+
+/* loose things */
+.kk .fx {
+  pointer-events: none;
+}
+.kk :is(.bit,.grain,.yolk,.spark,.lump,.scoop) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  max-width: none;
+}
+.kk .bit {
+  filter: drop-shadow(0 2px 1px #0003);
+  transition: filter 4s 1s ease-in;
+}
+.kk .bit.brown {
+  filter: drop-shadow(0 2px 1px #0005) sepia(.5) saturate(1.7) brightness(.84);
+}
+.kk .bit.piece {
+  filter: none;
+}
+.piece {
+  position: relative;
+  aspect-ratio: 1;
+}
+.kk .bit.piece {
+  position: absolute;
+}
+.piece img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  scale: var(--k,1);
+  transition: opacity .5s linear,scale .5s linear;
+}
+.piece.snap img {
+  transition: none;
+}
+.kk .stick::before {
+  content: '';
+  position: absolute;
+  left: -46%;
+  top: 46%;
+  width: 400%;
+  height: 9%;
+  border-radius: 9px;
+  background: #d9a566;
+  box-shadow: 0 calc(var(--u)*.4) 0 #4a16262e;
+}
+.kk .grain {
+  width: calc(var(--u)*2.7);
+  height: calc(var(--u)*1.5);
+  border-radius: 99px;
+  box-shadow: 0 0 0 .5px #0003;
+}
+.kk .grain:is(.flour,.sugar,.salt) {
+  width: calc(var(--u)*1.7);
+  height: calc(var(--u)*1.7);
+}
+.kk .grain.cheese {
+  width: calc(var(--u)*5);
+  height: calc(var(--u)*1.1);
+}
+.kk .yolk {
+  width: calc(var(--u)*11);
+  height: calc(var(--u)*10);
+  border-radius: 54% 46% 50% 50%;
+  background: #fffbe966;
+  box-shadow: inset 0 0 calc(var(--u)*1.4) #fff,0 calc(var(--u)*.3) calc(var(--u)*.6) #4a162622;
+  transition: background-color 5s linear;
+}
+.kk .yolk::after {
+  content: '';
+  position: absolute;
+  inset: 23% 25% 25% 23%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%,#ffe28a 0 12%,#ffb81f 30%,#f59d10);
+}
+.kk .hot .yolk {
+  background-color: #fff;
+}
+.kk .inside .fade,
+.kk .fx .fade {
+  opacity: 0;
+  transition: opacity .6s;
+}
+.kk .spark {
+  width: calc(var(--u)*1.8);
+  height: calc(var(--u)*1.8);
+  border-radius: 50%;
+  background: #ffe9a8;
+}
+.kk .lump {
+  width: calc(var(--u)*9);
+  height: calc(var(--u)*8);
+  border-radius: 52% 48% 44% 56%;
+}
+.kk .scoop {
+  width: calc(var(--u)*8);
+  height: calc(var(--u)*7);
+  border-radius: 54% 46% 50% 50%;
+}
+.kk .stream {
+  position: absolute;
+  left: calc(var(--u)*var(--x));
+  top: calc(var(--u)*var(--y));
+  width: calc(var(--u)*2.6);
+  height: calc(var(--u)*var(--h,18));
+  border-radius: 99px;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  animation: pour .22s ease-in;
+}
+.kk .stream.end {
+  transform-origin: 50% 100%;
+  scale: 1 0;
+  transition: scale .25s ease-in;
+}
+@keyframes pour {
+  from {
+    scale: 1 0;
+  }
+}
+.kk .lays {
+  position: absolute;
+  inset: 0;
+}
+.kk .lay {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u)*2);
+  animation: laid .3s var(--spring);
+}
+.kk .lay:nth-last-child(1):not(:first-child) {
+  inset: calc(var(--u)*1.6);
+}
+.kk .lay:nth-last-child(2):not(:first-child) {
+  inset: calc(var(--u)*.8);
+}
+@keyframes laid {
+  from {
+    scale: 1.25;
+    opacity: 0;
+  }
+}
+.kk .lay.sheet {
+  background: repeating-linear-gradient(90deg,#f3cf7a 0 calc(33.3% - 2px),#d9ac4d 0 33.3%);
+}
+.kk .lay.sauced {
+  background: radial-gradient(circle at 20% 30%,var(--b) 0 6%,#0000 7%),radial-gradient(circle at 62% 22%,var(--b) 0 5%,#0000 6%),radial-gradient(circle at 42%
+    66%,var(--b) 0 7%,#0000 8%),radial-gradient(circle at 82% 62%,var(--b) 0 6%,#0000 7%),radial-gradient(circle at 14% 78%,var(--b) 0 5%,#0000 6%),var(--c);
+}
+.kk .lay.tiled {
+  background-size: calc(var(--u)*12);
+  background-color: #fff6;
+}
+.kk .v-dish .well::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--bk,0);
+  transition: opacity .4s linear;
+  background: radial-gradient(circle at 24% 30%,#a8541888 0 8%,#0000 16%),radial-gradient(circle at 70% 24%,#a8541877 0 9%,#0000 18%),radial-gradient(circle at
+    52% 70%,#a8541888 0 10%,#0000 20%),radial-gradient(circle at 86% 74%,#a8541877 0 7%,#0000 15%),#e3953a55;
+}
+/* what heat does to the things that aren't pieces */
+.kk .sauce {
+  transition: scale .7s var(--out),background .6s linear,opacity .4s;
+  overflow: hidden;
+}
+.kk .sauce i {
+  position: absolute;
+  left: calc(14% + 13%*var(--i));
+  top: calc(22% + 47%*mod(var(--i)*.618,1));
+  width: calc(var(--u)*3);
+  height: calc(var(--u)*3);
+  border-radius: 50%;
+  background: #fff5;
+  box-shadow: inset 0 0 0 calc(var(--u)*.35) #fff7;
+  scale: 0;
+  opacity: 0;
+}
+.kk :is(.hot,.inoven) .sauce.wet i {
+  animation: bub 1.7s calc(var(--i)*-.61s) ease-in infinite;
+}
+@keyframes bub {
+  0% {
+    scale: .1;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  85% {
+    scale: 1;
+    opacity: .9;
+  }
+  100% {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+.kk .grain {
+  transition: width 5s,height 5s,background-color 5s,border-radius 5s;
+}
+.kk :is(.hot,.inoven) .grain.cheese {
+  width: calc(var(--u)*7);
+  height: calc(var(--u)*4.6);
+  border-radius: 46% 54% 50% 50%;
+  background-color: #ffcf4a!important;
+  box-shadow: none;
+}
+.kk .inoven .grain.cheese {
+  background-color: #eda63e!important;
+}
+.kk .hot .grain.rice {
+  width: calc(var(--u)*3.6);
+  height: calc(var(--u)*2);
+}
+.kk .hot .grain.lentil {
+  width: calc(var(--u)*3.3);
+  height: calc(var(--u)*2.5);
+}
+/* the rail */
+.kk .scale {
+  left: calc(var(--u)*4);
+  right: calc(var(--u)*4);
+  bottom: calc(var(--u)*19.5);
+  height: calc(var(--u)*49);
+  z-index: 7;
+  translate: 0 calc(var(--u)*80);
+  opacity: 0;
+  visibility: hidden;
+  transition: translate .62s cubic-bezier(.3,.85,.3,1),opacity .3s,visibility 0s .5s;
+}
+.kk.scaled .scale {
+  translate: 0 0;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: .12s,.12s,0s;
+}
+.rail {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fff;
+  font-weight: 700;
+}
+.rail .track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u)*11);
+  height: calc(var(--u)*13);
+  border-radius: 99px;
+  border: calc(var(--u)*1.5) solid #fff;
+  box-shadow: 0 calc(var(--u)*1.2) 0 #0f4a39,0 calc(var(--u)*2) calc(var(--u)*3) #0004;
+  cursor: grab;
+}
+.tb .rail .thumb {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--u)*17.5);
+  translate: -50% -50%;
+  width: calc(var(--u)*22);
+  height: calc(var(--u)*22);
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle,#fff 0 60%,#dfe5f3 62%,#fff 66% 88%,#2c5bd0 89% 94%,#fff 95%);
+  box-shadow: 0 calc(var(--u)*1) calc(var(--u)*2) #0006;
+  cursor: grab;
+  transition: left .4s linear,scale .3s var(--spring);
+}
+.rail.held .thumb {
+  transition: scale .3s var(--spring);
+  scale: 1.14;
+  cursor: grabbing;
+}
+.rail .thumb :is(.piece,.cutof) {
+  position: absolute;
+  inset: 17%;
+  display: block;
+  aspect-ratio: auto;
+}
+.rail .thumb .cutof {
+  inset: 11%;
+}
+.cutof img {
+  width: 100%;
+  height: 100%;
+}
+.rail .flag {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  translate: -50% 0;
+  height: calc(var(--u)*6.4);
+  line-height: calc(var(--u)*6.4);
+  padding: 0 calc(var(--u)*2.6);
+  border-radius: 99px;
+  background: #ffd84d;
+  color: #27183f;
+  font-size: calc(var(--u)*3.9);
+  transition: left .4s var(--out);
+}
+.rail .flag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 96%;
+  translate: -50% 0;
+  width: calc(var(--u)*1.2);
+  height: calc(var(--u)*18);
+  background: #ffd84d;
+  border-radius: 0 0 9px 9px;
+  z-index: -1;
+}
+.rail.core .flag {
+  transition: left .4s linear;
+  top: calc(var(--u)*-.6);
+}
+.rail.core .flag::after {
+  display: none;
+}
+.rail.core.held .flag {
+  transition: none;
+}
+.rail .words span {
+  position: absolute;
+  top: calc(var(--u)*29);
+  translate: -50% 0;
+  font-size: calc(var(--u)*4);
+  color: #a9d4c4;
+  transition: color .3s;
+}
+.rail .words .now {
+  color: #fff;
+}
+.rail .words span:first-child {
+  translate: -30% 0;
+}
+.rail .words span:last-child {
+  translate: -70% 0;
+}
+.rail .likes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u)*30);
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u)*2);
+}
+.tb .rail .likes button {
+  min-height: calc(var(--u)*11);
+  padding: 0 calc(var(--u)*4);
+  border-radius: 99px;
+  background: #ffffff24;
+  color: #fff;
+  font-size: calc(var(--u)*4.1);
+  transition: background .25s,color .25s,scale .25s var(--spring);
+}
+.tb .rail .likes button:active {
+  scale: .94;
+}
+.tb .rail .likes button[aria-pressed=true] {
+  background: #ffd84d;
+  color: #27183f;
+}
+.rail .mark {
+  position: absolute;
+  top: calc(var(--u)*11);
+  height: calc(var(--u)*13);
+  width: calc(var(--u)*1.2);
+  translate: -50% 0;
+  background: #ffd84d;
+  transition: left .4s var(--out);
+}
+.rail .hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u)*3);
+  font-size: calc(var(--u)*3.7);
+  font-weight: 600;
+  color: #cfe9df;
+  line-height: 1.2;
+  text-align: center;
+  min-height: calc(var(--u)*6);
+}
+.rail .camera {
+  flex: none;
+}
+.tb .rail .peep {
+  min-height: calc(var(--u)*11);
+  padding: 0 calc(var(--u)*4);
+  border-radius: 99px;
+  background: #fff;
+  color: #27183f;
+  font-size: calc(var(--u)*3.9);
+  white-space: nowrap;
+}
+.rail .peep:disabled {
+  opacity: .7;
+}
+.rail.sees .hint {
+  justify-content: space-between;
+  text-align: left;
+  bottom: calc(var(--u)*1);
+}
+
+.kk .spoon {
+  opacity: 0;
+  pointer-events: none;
+}
+.kk .spoon.on {
+  opacity: 1;
+  animation: stir 5s linear infinite;
+}
+.kk .spoon.on span {
+  animation: hold 5s linear infinite;
+}
+.kk .spoon.fast,
+.kk .spoon.fast span {
+  animation-duration: 2.2s;
+}
+.kk .spoon.whisk,
+.kk .spoon.whisk span {
+  animation-duration: 1.3s;
+}
+@keyframes hold {
+  from {
+    rotate: -38deg;
+  }
+  to {
+    rotate: -398deg;
+  }
+}
+.kk .spoon span {
+  position: absolute;
+  left: calc(var(--u)*5);
+  top: calc(var(--u)*-3.4);
+  width: calc(var(--u)*7);
+  height: calc(var(--u)*9);
+  border-radius: 50%;
+  background: #c98f4e;
+  box-shadow: inset 0 0 calc(var(--u)*1.4) #8d5a24;
+  rotate: -38deg;
+}
+.kk .spoon span::after {
+  content: '';
+  position: absolute;
+  left: 38%;
+  top: 88%;
+  width: 24%;
+  height: calc(var(--u)*22);
+  background: #c98f4e;
+  border-radius: 99px;
+}
+.kk .spoon.whisk span {
+  background: none;
+  box-shadow: inset 0 0 0 calc(var(--u)*.6) #8f97a8,inset calc(var(--u)*2.2) 0 0 calc(var(--u)*-1.7) #8f97a8,inset calc(var(--u)*-2.2) 0 0 calc(var(--u)*-1.7)
+    #8f97a8;
+  height: calc(var(--u)*13);
+}
+.kk .spoon.whisk span::after {
+  background: #2c5bd0;
+}
+.kk .steam {
+  position: absolute;
+  left: calc(var(--u)*-10);
+  top: calc(var(--u)*-18);
+  width: calc(var(--u)*20);
+  height: calc(var(--u)*20);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s;
+}
+.kk .hot .steam {
+  opacity: 1;
+}
+.steam i {
+  position: absolute;
+  bottom: 0;
+  width: calc(var(--u)*9);
+  height: calc(var(--u)*9);
+  border-radius: 50%;
+  background: radial-gradient(#fff9,#fff0 68%);
+  animation: steam 3.2s ease-out infinite;
+}
+.steam i:nth-child(1) {
+  left: 0;
+}
+.steam i:nth-child(2) {
+  left: 38%;
+  animation-delay: -1.1s;
+}
+.steam i:nth-child(3) {
+  left: 64%;
+  animation-delay: -2.2s;
+}
+@keyframes steam {
+  from {
+    translate: 0 40%;
+    scale: .5;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    translate: 20% -230%;
+    scale: 1.9;
+    opacity: 0;
+  }
+}
+
+/* a break, and a dinner of several dishes */
+.kk .scene {
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  translate: calc(var(--u)*var(--x,0)) calc(var(--u)*var(--y,0));
+  scale: var(--z,1);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .3s,visibility 0s .3s;
+}
+.kk .scene.on {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.kk .scene svg {
+  position: absolute;
+  width: calc(var(--u)*58);
+  left: calc(var(--u)*-29);
+  top: calc(var(--u)*-22);
+  overflow: visible;
+  filter: drop-shadow(0 calc(var(--u)*1) calc(var(--u)*1.2) #0004);
+}
+.kk .scene.on svg {
+  animation: k-pop .5s var(--spring);
+}
+.scene :is(.fork,.kniv,.glas,.skal,.svamp,.bubb,.kaffe) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.on .fork {
+  animation: setin .5s .15s var(--spring) backwards;
+}
+.on .kniv {
+  animation: setin .5s .3s var(--spring) backwards;
+}
+.on .glas {
+  animation: setin .5s .45s var(--spring) backwards;
+}
+@keyframes setin {
+  from {
+    translate: 0 -60px;
+    opacity: 0;
+  }
+}
+.on .svamp {
+  animation: scrub 1.5s ease-in-out infinite alternate;
+}
+@keyframes scrub {
+  from {
+    translate: 4px 6px;
+    rotate: 10deg;
+  }
+  to {
+    translate: -34px -4px;
+    rotate: -24deg;
+  }
+}
+.on .bubb {
+  animation: float 2.2s ease-in-out infinite alternate;
+}
+@keyframes float {
+  to {
+    translate: 0 -4px;
+    scale: 1.05;
+  }
+}
+.on .kaffe {
+  animation: stir 7s linear infinite;
+}
+.kk .due {
+  left: 50%;
+  top: 0;
+  translate: calc(var(--u)*37 - 50%) calc(var(--u)*20);
+  z-index: 9;
+  background: #ffd84d;
+  color: #27183f;
+  border-radius: 99px;
+  font-size: calc(var(--u)*4);
+  line-height: 1.25;
+  padding: calc(var(--u)*.3) calc(var(--u)*2);
+  box-shadow: 0 1px 4px #0004;
+  font-variant-numeric: tabular-nums;
+  transition: opacity .25s,background .3s,color .3s;
+  pointer-events: none;
+}
+.kk .due.pop {
+  animation: k-pop .5s var(--spring);
+}
+.kk .due.late {
+  background: #c5281a;
+  color: #fff;
+}
+.kk:is(.plating,.served,.reading) .due {
+  opacity: 0;
+}
+.kk .oven .deg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffe9c9;
+  font-size: calc(var(--u)*17);
+  font-weight: 800;
+}
+.kk .oven .deg:empty {
+  display: none;
+}
+.tb .kk .top .whole.dyed {
+  background: var(--dye);
+  color: #fff;
+}
+.kk .sidep .art {
+  inset: auto;
+  left: calc(var(--u)*-15);
+  top: calc(var(--u)*-15);
+  width: calc(var(--u)*30);
+  height: calc(var(--u)*30);
+  opacity: 0;
+}
+.kk .sidep.ready .art {
+  opacity: 1;
+}
+.kk .sidep .shape::before {
+  display: none;
+}
+.kk .three.v-bowl .shape {
+  background: #b9e2a1;
+}
+.kk .three.v-dish .shape {
+  background: #8f97a8;
+}
+.kk .three.v-dish .shape::before {
+  background: #6d7587;
+}
+.kk .all .face {
+  --v: calc(var(--u)*.82);
+  position: relative;
+  height: calc(var(--u)*88);
+  margin: calc(var(--u)*2) 0;
+}
+.kk .all .dial {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  --u: var(--v);
+}
+.kk .all .dial::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: #f7b9a7;
+}
+.kk .all em {
+  font-style: normal;
+  font-weight: 700;
+  color: #27183f;
+  margin-right: calc(var(--u)*1.6);
+}
+.kk .all u {
+  display: inline-block;
+  width: calc(var(--u)*2.6);
+  height: calc(var(--u)*2.6);
+  border-radius: 50%;
+  margin-right: calc(var(--u)*1);
+}
+.tb .kk .all .free {
+  opacity: .75;
+}
+.kk .all .free b {
+  font-weight: 600;
+}
+
+/* what to do, and the whole recipe behind it */
+.kk .told {
+  left: calc(var(--u)*4);
+  right: calc(var(--u)*4);
+  top: calc(var(--u)*4);
+}
+.kk .top {
+  display: flex;
+  gap: calc(var(--u)*2);
+  margin: 0 calc(var(--u)*22) 0 0;
+  max-width: none;
+}
+.kk .told h3 {
+  font-size: calc(var(--u)*8.2);
+  line-height: 1.08;
+  text-wrap: pretty;
+  margin-top: calc(var(--u)*1.8);
+}
+.kk .told h3::before {
+  content: '';
+  float: right;
+  width: calc(var(--u)*20);
+  height: calc(var(--u)*7);
+}
+.kk .told h3.s {
+  font-size: calc(var(--u)*6.6);
+}
+.kk .told h3.xs {
+  font-size: calc(var(--u)*5.3);
+}
+.kk .told .how {
+  font-size: calc(var(--u)*4.2);
+  line-height: 1.25;
+}
+.tb .kk .top button {
+  min-height: calc(var(--u)*11);
+  padding: 0 calc(var(--u)*4);
+  background: #fff;
+  border-radius: 99px;
+  font-size: calc(var(--u)*3.9);
+  white-space: nowrap;
+}
+.tb .kk .top .whole {
+  background: #ffffff80;
+}
+.kk .under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u)*.6) calc(var(--u)*2);
+  margin-top: calc(var(--u)*.7);
+}
+.kk .jobs {
+  display: flex;
+  gap: calc(var(--u)*1.6);
+}
+.kk .jobs:empty {
+  display: none;
+}
+.kk .jobs span {
+  background: #27183f;
+  color: #fff;
+  border-radius: 99px;
+  padding: calc(var(--u)*.7) calc(var(--u)*3);
+  font-size: calc(var(--u)*3.7);
+}
+.kk .all {
+  inset: 0;
+  background: #fff8f3;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  padding: calc(var(--u)*20) calc(var(--u)*4) calc(var(--u)*8);
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 calc(var(--u)*8);
+  transition: .3s var(--out);
+}
+.kk.reading .all {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+}
+.kk.reading .told {
+  z-index: 11;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(var(--u)*4) calc(var(--u)*4) calc(var(--u)*3);
+  background: linear-gradient(#fff8f3 78%,#fff8f300);
+}
+.kk.reading .quit {
+  box-shadow: 0 1px 6px #0002;
+}
+.kk.reading .told > :not(.top),
+.kk.reading .whole,
+.kk.reading > .btns {
+  visibility: hidden;
+}
+.kk.reading .v-plate {
+  visibility: hidden;
+}
+.kk .all h3 {
+  font-size: calc(var(--u)*7.4);
+  line-height: 1.1;
+}
+.kk .all h4 {
+  margin: calc(var(--u)*5) 0 calc(var(--u)*1);
+  font-size: calc(var(--u)*4.6);
+  color: #c5281a;
+}
+.tb .kk .all button {
+  display: grid;
+  grid-template-columns: calc(var(--u)*16) 1fr;
+  column-gap: calc(var(--u)*2);
+  width: 100%;
+  text-align: left;
+  padding: calc(var(--u)*1.8);
+  border-radius: calc(var(--u)*3);
+  align-items: center;
+}
+.kk .all button.now {
+  background: #ffd84d;
+}
+.kk .all span {
+  grid-row: span 2;
+  display: flex;
+  justify-content: center;
+}
+.kk .all span img {
+  width: calc(var(--u)*8.5);
+}
+.kk .all b {
+  font-size: calc(var(--u)*4.2);
+  line-height: 1.2;
+}
+.kk .all button i {
+  font-size: calc(var(--u)*3.6);
+  font-weight: 500;
+  line-height: 1.25;
+  color: #6a5b6e;
+}
+.kk > .btns {
+  left: calc(var(--u)*4);
+  right: calc(var(--u)*4);
+  bottom: calc(var(--u)*4);
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.tb .kk > .btns .main {
+  background: #ffd84d;
+  color: #27183f;
+  font-size: calc(var(--u)*5);
+}
+.tb .kk > .btns button {
+  min-height: calc(var(--u)*13);
+}
+.kk > .btns button:disabled {
+  opacity: .45;
+}
+.kk.served .btns button:not(.main),
+.kk.served .whole {
+  display: none;
+}
+.kk.served .v-plate .shape {
+  animation: glow 1.1s var(--out);
+}
+@keyframes glow {
+  40% {
+    box-shadow: 0 0 0 calc(var(--u)*3) #ffd84d;
+  }
+}
+.tb .plate.riding {
+  position: absolute;
+  z-index: 60;
+  transition: none;
+  transform: none;
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb *,
+  .tb *::before,
+  .tb *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* long names on small plates */
+.tb .picks .pick b {
+  font-size: calc(var(--u)*3.4);
+  padding: calc(var(--u)*.2) calc(var(--u)*.8);
+}
+.tb .offer b {
+  font-size: calc(var(--u)*3.3);
+  padding: 0 calc(var(--u)*1.1);
+}
+.tb .offer b.long {
+  font-size: calc(var(--u)*2.8);
+}
+.kk .told h3.xxs {
+  font-size: calc(var(--u)*4.4);
+  line-height: 1.16;
+}
+
+/* ── The bar at the foot of every page: the counter, with the table, a line to Tore and the drawer ── */
+.kitchen-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 10px calc(env(safe-area-inset-bottom)*.75 + 7px);
+  background: #17644d;
+  box-shadow: inset 0 5px 0 #2b8568;
+  color: #fff;
+  transition: translate .4s cubic-bezier(.2,.9,.2,1), visibility 0s;
+}
+.kitchen-bar[data-at-table] {
+  background: none;
+  box-shadow: none;
+}
+html[data-kitchen-busy] .kitchen-bar {
+  translate: 0 110%;
+  visibility: hidden;
+  transition: translate .3s cubic-bezier(.4,0,.8,.4), visibility 0s .3s;
+}
+.bar-thing {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 66px;
+  flex: none;
+  border-radius: 14px;
+}
+.bar-thing .tab-label {
+  font-family: var(--font-hand);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.bar-thing svg {
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.bar-thing[aria-current] svg, .bar-thing[aria-expanded="true"] svg {
+  transform: scale(1.08) translateY(-2px);
+}
+.bar-tell {
+  flex: 1;
+  min-width: 0;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 6px 0 20px;
+  border-radius: 99px;
+  background: #fff;
+  color: #6d5f78;
+  font: 600 16px/1 var(--font-hand);
+}
+.bar-tell input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #27183f;
+  font: 600 16px/1 var(--font-hand);
+  outline: none;
+}
+.bar-tell input::placeholder {
+  color: #6d5f78;
+  opacity: 1;
+}
+.bar-tell:focus-within {
+  box-shadow: 0 0 0 3px #ffd84d;
+}
+.bar-tell button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffd84d;
+  color: #27183f;
+  transition: scale .25s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+}
+.bar-tell input:placeholder-shown + button {
+  scale: .5;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Beside the sidebar only the line to Tore is left, and only at the table. */
+@media (min-width: 64rem) {
+  .kitchen-bar {
+    display: none;
+  }
+  .kitchen-bar[data-at-table] {
+    display: flex;
+    left: 248px;
+  }
+  .kitchen-bar .bar-thing {
+    display: none;
+  }
+  #kitchen {
+    left: 248px;
+  }
+}
+
+/* The drawer: pulled out over the page, a thing in every compartment */
+.kitchen-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  visibility: hidden;
+  transition: visibility 0s .3s;
+}
+.kitchen-drawer[data-open] {
+  visibility: visible;
+  transition: none;
+}
+.drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: #27183f73;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.kitchen-drawer[data-open] .drawer-scrim {
+  opacity: 1;
+}
+.kitchen-drawer nav {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: 560px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+  padding: 0 12px calc(env(safe-area-inset-bottom) + 14px);
+  background: #8a4d28;
+  border-radius: 20px 20px 0 0;
+  translate: 0 102%;
+  transition: translate .3s cubic-bezier(.4,0,.8,.4);
+}
+.kitchen-drawer[data-open] nav {
+  translate: 0 0;
+  transition: translate .5s linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.0,1.02,1.03 24.3%,1.034,1.03 32.8%,1.012 39.6%,1.0 50%,1);
+}
+.kitchen-drawer nav::after {
+  content: '';
+  position: absolute;
+  inset: 98% 0 -60px;
+  background: #8a4d28;
+}
+.drawer-front {
+  grid-column: 1/-1;
+  height: 46px;
+  margin: 0 -12px 4px;
+  background: linear-gradient(#c98450 0 5px,#b06a3c 5px calc(100% - 6px),#7d4522 0);
+  border-radius: 20px 20px 0 0;
+  display: grid;
+  place-items: center;
+}
+.drawer-front span {
+  width: 58px;
+  height: 15px;
+  border-radius: 99px;
+  background: linear-gradient(#ffe480 0 5px,#ffd84d 5px 10px,#dba728 0);
+  box-shadow: 0 3px 0 #7d452280;
+}
+.kitchen-drawer nav a {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 7px;
+  padding: 12px 2px 10px;
+  border-radius: 14px;
+  background: #6e3b1c;
+  box-shadow: inset 0 4px 0 #5a2e14;
+  color: #fff;
+  font: 700 12px/1.1 var(--font-hand);
+  text-align: center;
+}
+.kitchen-drawer nav a[aria-current] {
+  background: #ffd84d;
+  box-shadow: none;
+  color: #27183f;
+}
+.kitchen-drawer nav a svg {
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.kitchen-drawer nav a:active svg {
+  transform: rotate(-6deg) scale(1.08);
+}
+.menu-place {
+  min-height: 42px;
+  font: 700 16px/1.2 var(--font-hand);
+  padding-inline: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-bar, .kitchen-drawer nav, .kitchen-drawer[data-open] nav {
+    transition-duration: .01ms;
+  }
+}

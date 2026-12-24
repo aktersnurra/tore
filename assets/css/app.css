@@ -2,6 +2,7 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
+@import "./kitchen.css";
 @source "../css";
 @source "../js";
 @source "../../lib/tore_web";
@@ -23,53 +24,60 @@
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
+/* The wall at a page's head reaches past the page (.place). */
+main { overflow-x: clip; }
+
 /* ---------------------------------------------------------------------- */
-/* Design tokens: "Papper". See docs/specs/ui.md §4.                       */
-/* Ink on white, like a page. The main action is ink; colour comes from   */
-/* photographs and from tags that mean something. Screens use these       */
-/* tokens only, never raw colours.                                        */
+/* Design tokens: "Köket". See docs/specs/ui.md §4.                        */
+/* The kitchen's own colours: aubergine ink, the blue of the plates, the   */
+/* green counter, the coral wall and the yellow of what's lit. Screens     */
+/* use these tokens only, never raw colours.                              */
 /* ---------------------------------------------------------------------- */
 
 :root {
+  /* Type: headings are written by hand, everything you read is plain. */
+  --font-hand: "Shantell Sans", "Familjen Grotesk", system-ui, sans-serif;
+  --font-plain: "Familjen Grotesk", system-ui, -apple-system, sans-serif;
+
   /* Colour */
-  --bg: #FFFFFF;            /* the page */
-  --surface: #F7F7F5;       /* sheets, inputs, grouped rows */
-  --sunken: #EFEEEB;        /* quiet buttons, hover */
-  --text: #2E2C29;          /* ink */
-  --muted: #75726D;
-  --subtle: #C9C7C3;        /* rings and lines only, too faint for text */
-  --border: #E8E7E4;
-  --hairline: #EFEEEB;
-  --accent: #2E2C29;        /* the main action is ink */
-  --accent-hover: #000000;
-  --accent-soft: #EFEEEB;
-  --accent-ink: #2E2C29;
+  --bg: #FFF8F3;            /* the page */
+  --surface: #FFFFFF;       /* sheets, inputs, grouped rows */
+  --sunken: #E9EEFB;        /* quiet buttons, hover */
+  --text: #27183F;          /* ink */
+  --muted: #6D5F78;
+  --subtle: #CDBFD0;        /* rings and lines only, too faint for text */
+  --border: #EBDAD6;
+  --hairline: #F4E6DF;
+  --accent: #27183F;        /* the main action is ink */
+  --accent-hover: #3B2760;
+  --accent-soft: #E9EEFB;
+  --accent-ink: #27183F;
   --on-accent: #FFFFFF;     /* type set on the main action */
-  --done: #3F7F5B;          /* in the basket, cooked, in stock */
-  --warn: #8A5D12;
-  --warn-soft: #FBF3DB;
-  --danger: #B8403A;        /* only for what can be lost */
-  --danger-soft: #FDEBEC;
+  --done: #17644D;          /* in the basket, cooked, in stock */
+  --warn: #875200;
+  --warn-soft: #FFEFB8;
+  --danger: #C5281A;        /* only for what can be lost */
+  --danger-soft: #FFE0D8;
 
   /* Tags: a tint and its ink. Each colour means one thing (ui.md §4.3). */
-  --tag-orange: #FAEBDD;  --tag-orange-ink: #8C4A1A;   /* dinner */
-  --tag-yellow: #FBF3DB;  --tag-yellow-ink: #7A5A12;   /* baking */
-  --tag-green: #EDF3EC;   --tag-green-ink: #346648;    /* sauces & sides, done */
-  --tag-blue: #E7F3F8;    --tag-blue-ink: #1F5E85;     /* assemblies, the week */
-  --tag-red: #FDEBEC;     --tag-red-ink: #9F2F2D;      /* tonight, missing */
-  --tag-purple: #F4EFF8;  --tag-purple-ink: #6A4396;   /* leftovers */
-  --tag-grey: #F1F1EF;    --tag-grey-ink: #5F5D58;     /* quiet */
+  --tag-orange: #FFDCC4;  --tag-orange-ink: #8F3D0C;   /* dinner */
+  --tag-yellow: #FFE68A;  --tag-yellow-ink: #614600;   /* baking */
+  --tag-green: #CBEBDC;   --tag-green-ink: #12523F;    /* sauces & sides, done */
+  --tag-blue: #D8E2FC;    --tag-blue-ink: #1D3F99;     /* assemblies, the week */
+  --tag-red: #FFD2C8;     --tag-red-ink: #A82310;      /* tonight, missing */
+  --tag-purple: #E8DBF6;  --tag-purple-ink: #573089;   /* leftovers */
+  --tag-grey: #EFE5EE;    --tag-grey-ink: #5F5067;     /* quiet */
 
   /* Radius: small and even, like paper */
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 10px;
-  --r-xl: 14px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 16px;
+  --r-xl: 22px;
   --r-pill: 9999px;
 
   /* Shadow: cards sit on hairlines, only things that float get a shadow */
-  --shadow-card: 0 0 0 1px rgba(15, 15, 15, 0.06), 0 2px 4px rgba(15, 15, 15, 0.04);
-  --shadow-pop: 0 12px 32px -8px rgba(15, 15, 15, 0.18), 0 2px 6px rgba(15, 15, 15, 0.06);
+  --shadow-card: 0 1px 0 #E0C9C1, 0 3px 10px rgba(122, 43, 26, 0.07);
+  --shadow-pop: 0 14px 36px -8px rgba(39, 24, 63, 0.32), 0 2px 6px rgba(39, 24, 63, 0.10);
 
   /* Type scale */
   --t-display: 34px;
@@ -90,81 +98,81 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* The budget chart: one sage hue; a week over budget says so with its red number. */
-  --c-past: #CFDCD3;
-  --c-now: #4F7A5E;
-  --c-exp: #E4ECE6;
-  --c-over-ink: #BE4F47;    /* 4.8:1 on the page: it is a number people read */
+  --c-past: #C3D1F4;
+  --c-now: #2C5BD0;
+  --c-exp: #E4EAF9;
+  --c-over-ink: #B3260F;    /* 4.8:1 on the page: it is a number people read */
   color-scheme: light;
 }
 
-/* Dark, for a phone set to dark: neutral graphite, the photographs carry the colour. */
+/* Dark, for a phone set to dark: aubergine, and the main action is the lit yellow. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #191919;
-    --surface: #232322;
-    --sunken: #2C2C2B;
-    --text: #ECEBE9;
-    --muted: #9B9A97;
-    --subtle: #5E5D5B;
-    --border: #2F2F2E;
-    --hairline: #262625;
-    --accent: #ECEBE9;
-    --accent-hover: #FFFFFF;
-    --accent-soft: #2C2C2B;
-    --accent-ink: #ECEBE9;
-    --on-accent: #191919;
-    --done: #6FB38A;
-    --warn: #E0B062;
-    --warn-soft: #3A3020;
-    --danger: #E26B63;
-    --danger-soft: #3E2423;
-    --tag-orange: #3D2A1C;  --tag-orange-ink: #E6A26E;
-    --tag-yellow: #3A3020;  --tag-yellow-ink: #E0BE6A;
-    --tag-green: #233329;   --tag-green-ink: #79B98F;
-    --tag-blue: #1E3140;    --tag-blue-ink: #6FB0DB;
-    --tag-red: #3E2423;     --tag-red-ink: #E9837D;
-    --tag-purple: #322A3D;  --tag-purple-ink: #B697DE;
-    --tag-grey: #2C2C2B;    --tag-grey-ink: #A8A6A1;
-    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --bg: #1D1229;
+    --surface: #2A1D39;
+    --sunken: #37284A;
+    --text: #FBF1EA;
+    --muted: #B8A7C2;
+    --subtle: #6C597B;
+    --border: #3C2C4F;
+    --hairline: #322441;
+    --accent: #FFD84D;
+    --accent-hover: #FFE480;
+    --accent-soft: #37284A;
+    --accent-ink: #FBF1EA;
+    --on-accent: #27183F;
+    --done: #6CC6A4;
+    --warn: #F2C155;
+    --warn-soft: #43331A;
+    --danger: #FF8672;
+    --danger-soft: #4A2028;
+    --tag-orange: #4E2C1D;  --tag-orange-ink: #FFB187;
+    --tag-yellow: #4A3A12;  --tag-yellow-ink: #FFD84D;
+    --tag-green: #173F35;   --tag-green-ink: #84D7B7;
+    --tag-blue: #223463;    --tag-blue-ink: #A3BCFF;
+    --tag-red: #52222A;     --tag-red-ink: #FF9C8A;
+    --tag-purple: #402A5E;  --tag-purple-ink: #CFB0F5;
+    --tag-grey: #37284A;    --tag-grey-ink: #C0B0CA;
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.05);
     --shadow-pop: 0 16px 40px -8px rgba(0, 0, 0, 0.7);
-    --c-past: #3A4A40;
-    --c-now: #7FAE8E;
-    --c-exp: #2C3830;
-    --c-over-ink: #E9837D;
+    --c-past: #3D4C7E;
+    --c-now: #7F9FF5;
+    --c-exp: #2D2547;
+    --c-over-ink: #FF9C8A;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --c-past: #3A4A40;
-  --c-now: #7FAE8E;
-  --c-exp: #2C3830;
-  --c-over-ink: #E9837D;
-  --bg: #191919;
-  --surface: #232322;
-  --sunken: #2C2C2B;
-  --text: #ECEBE9;
-  --muted: #9B9A97;
-  --subtle: #5E5D5B;
-  --border: #2F2F2E;
-  --hairline: #262625;
-  --accent: #ECEBE9;
-  --accent-hover: #FFFFFF;
-  --accent-soft: #2C2C2B;
-  --accent-ink: #ECEBE9;
-  --on-accent: #191919;
-  --done: #6FB38A;
-  --warn: #E0B062;
-  --warn-soft: #3A3020;
-  --danger: #E26B63;
-  --danger-soft: #3E2423;
-  --tag-orange: #3D2A1C;  --tag-orange-ink: #E6A26E;
-  --tag-yellow: #3A3020;  --tag-yellow-ink: #E0BE6A;
-  --tag-green: #233329;   --tag-green-ink: #79B98F;
-  --tag-blue: #1E3140;    --tag-blue-ink: #6FB0DB;
-  --tag-red: #3E2423;     --tag-red-ink: #E9837D;
-  --tag-purple: #322A3D;  --tag-purple-ink: #B697DE;
-  --tag-grey: #2C2C2B;    --tag-grey-ink: #A8A6A1;
-  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --c-past: #3D4C7E;
+  --c-now: #7F9FF5;
+  --c-exp: #2D2547;
+  --c-over-ink: #FF9C8A;
+  --bg: #1D1229;
+  --surface: #2A1D39;
+  --sunken: #37284A;
+  --text: #FBF1EA;
+  --muted: #B8A7C2;
+  --subtle: #6C597B;
+  --border: #3C2C4F;
+  --hairline: #322441;
+  --accent: #FFD84D;
+  --accent-hover: #FFE480;
+  --accent-soft: #37284A;
+  --accent-ink: #FBF1EA;
+  --on-accent: #27183F;
+  --done: #6CC6A4;
+  --warn: #F2C155;
+  --warn-soft: #43331A;
+  --danger: #FF8672;
+  --danger-soft: #4A2028;
+  --tag-orange: #4E2C1D;  --tag-orange-ink: #FFB187;
+  --tag-yellow: #4A3A12;  --tag-yellow-ink: #FFD84D;
+  --tag-green: #173F35;   --tag-green-ink: #84D7B7;
+  --tag-blue: #223463;    --tag-blue-ink: #A3BCFF;
+  --tag-red: #52222A;     --tag-red-ink: #FF9C8A;
+  --tag-purple: #402A5E;  --tag-purple-ink: #CFB0F5;
+  --tag-grey: #37284A;    --tag-grey-ink: #C0B0CA;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.05);
   --shadow-pop: 0 16px 40px -8px rgba(0, 0, 0, 0.7);
   color-scheme: dark;
 }
@@ -176,7 +184,7 @@ html, body {
   overscroll-behavior: none;
   background: var(--bg);
   color: var(--text);
-  font: 400 var(--t-body)/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font: 450 var(--t-body)/1.45 var(--font-plain);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
@@ -333,13 +341,74 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 }
 
 @layer components {
+/* ── A page's head (ToreWeb.Things.place): the wall, the name on it, its thing on the edge ── */
+.place {
+  --wall: #f7b9a7; --on: #27183f; --edge: #fff; --under: #e0917c;
+  position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  min-height: calc(env(safe-area-inset-top) + 136px); margin-top: -1rem; padding-top: calc(env(safe-area-inset-top) + 1.25rem);
+  color: var(--on);
+}
+.place::before, .place::after { content: ""; position: absolute; z-index: -1; left: 50%; width: 200vw; margin-left: -100vw; }
+.place::before { inset-block: 0 0; background: var(--wall); }
+.place::after { bottom: -7px; height: 12px; background: linear-gradient(var(--edge) 0 7px, var(--under) 7px); }
+.place-words { padding-bottom: 22px; min-width: 0; }
+.place-words :is(p, a) { color: inherit; }
+.place-words p { font-size: 15px; font-weight: 500; line-height: 1.35; margin-top: 3px; text-wrap: balance; }
+.place-thing { width: 92px; height: 92px; flex: none; margin-bottom: 4px; transform-origin: 50% 100%; animation: thing-in 520ms var(--ease-spring) backwards; }
+@keyframes thing-in { from { transform: scaleY(0.7) translateY(-14px); opacity: 0; } }
+.place-corner { position: absolute; right: -8px; top: calc(env(safe-area-inset-top) + 4px); z-index: 2; }
+.place:has(.place-corner) { min-height: calc(env(safe-area-inset-top) + 150px); }
+.place .icon-btn { color: inherit; }
+.place .icon-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.place-plan { --wall: #2c5bd0; --on: #fff; --under: #1d3f99; }
+.place-plan::after { height: 15px; bottom: -11px; background: linear-gradient(90deg, #2c5bd08c 50%, #0000 50%) 0 0/14px 14px, linear-gradient(#2c5bd08c 50%, #0000 50%) 0 0/14px 14px, #fff; }
+.place-shop { --wall: #17644d; --on: #fff; --edge: #2b8568; --under: #0f4636; }
+.place-home { --wall: #9a5930; --on: #fff; --edge: #d99a63; --under: #6e3b1c; }
+.place-budget { --wall: #ffd84d; --edge: #fff3bd; --under: #dba728; }
+.place-deals { --wall: #c5281a; --on: #fff; --edge: #ff8b70; --under: #8d1a0c; }
+.place-settings, .place-chats { --wall: #d9cdf0; --under: #b3a0d6; }
+@media (min-width: 768px) { .place { margin-top: -1.5rem; } .place-thing { width: 112px; height: 112px; } }
+
+/* ── A dish on its plate (ToreWeb.Look.plate), the same as on the table ── */
+.dish-plate {
+  position: relative; display: inline-grid; place-items: center; flex: none; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff 0 70%, #e4e9f5 72%, #fff 75% 88%, #2c5bd0 90% 96%, #fff 97.5%);
+  box-shadow: 0 0.04em 0.12em #14255c40, 0 2px 5px #14255c33;
+}
+.dish-plate > img { width: 100%; height: 100%; }
+.dish-plate > img.is-photo { width: 78%; height: 78%; border-radius: 50%; object-fit: cover; }
+.dish-plate > span { width: 44%; height: 44%; }
+.dish-plate .ink-orange { color: #8f3d0c; } .dish-plate .ink-yellow { color: #7a5800; }
+.dish-plate .ink-green { color: #12523f; } .dish-plate .ink-blue { color: #1d3f99; }
+.dish-plate.is-empty { opacity: 0.35; }
+.dish-name { font: 700 15.5px/1.2 var(--font-hand); color: var(--text); text-wrap: balance; }
+
+/* The tablecloth, under a plate. */
+.on-cloth {
+  --wall: #7f9be4; --c: 30px;
+  background: linear-gradient(90deg, #2c5bd08c 50%, #0000 50%) 50% 0/var(--c) var(--c), linear-gradient(#2c5bd08c 50%, #0000 50%) 50% 0/var(--c) var(--c), #fff;
+}
+.recipe-cloth {
+  position: relative; display: grid; place-items: center;
+  padding: calc(env(safe-area-inset-top) + 44px) 0 34px;
+  box-shadow: 0 6px 0 #1d3f99;
+}
+.recipe-photo {
+  position: absolute; right: 14px; bottom: -16px; width: 96px; aspect-ratio: 1; object-fit: cover; rotate: 5deg;
+  border: 5px solid #fff; border-bottom-width: 14px; border-radius: 4px; box-shadow: 0 4px 14px #14255c59;
+}
+.on-cloth-btn {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+  background: #fff; color: #27183f; box-shadow: 0 2px 6px #14255c40;
+}
+
 /* ── Type ─────────────────────────────────────────────────────────────────
    Bold and tight at the top, calm below. Three sizes do most of the work. */
-.t-display { font-size: 34px; line-height: 1.04; font-weight: 750; letter-spacing: -0.032em; text-wrap: balance; }
-.t-title   { font-size: 28px; line-height: 1.1;  font-weight: 700; letter-spacing: -0.026em; text-wrap: balance; }
-.t-head    { font-size: 20px; line-height: 1.2;  font-weight: 650; letter-spacing: -0.015em; }
-/* A recipe's name in its hero, like Andy Cooks': capitals, heavy, a little tighter */
-.t-hero    { font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -0.012em; text-transform: uppercase; text-wrap: balance; }
+.t-display { font: 700 32px/1.08 var(--font-hand); letter-spacing: -0.005em; text-wrap: balance; }
+.t-title   { font: 700 26px/1.14 var(--font-hand); letter-spacing: 0; text-wrap: balance; }
+.t-head    { font: 700 20px/1.2 var(--font-hand); letter-spacing: 0; }
+/* A recipe's name in its hero */
+.t-hero    { font: 700 32px/1.08 var(--font-hand); text-wrap: balance; }
 @media (min-width: 1024px) { .t-hero { font-size: 40px; } }
 .t-eyebrow { font-size: 13px; line-height: 1.3;  font-weight: 600; color: var(--muted); }
 
@@ -353,20 +422,20 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .press-soft:active { transform: scale(0.985); }
 
 /* ── Pills: the actions under a dish. One lamp per screen. ────────────────── */
-/* Buttons are soft rectangles, like Notion's: quiet by default, ink for the one main action. */
+/* Buttons are pills, written by hand: quiet by default, ink for the one main action. */
 .pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
-  height: 36px; padding-inline: 12px; border-radius: var(--r-md);
+  height: 38px; padding-inline: 15px; border-radius: var(--r-pill);
   background: var(--sunken); color: var(--text);
-  font-size: 14px; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap;
+  font: 700 14.5px/1 var(--font-hand); white-space: nowrap;
 }
 .pill [class*="ph-"] { width: 16px; height: 16px; }
 .pill-lamp { background: var(--accent); color: var(--on-accent); }
 
 /* ── Tags: a small tinted label. The colour says what it is (ui.md §4.3). ── */
 .tag {
-  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding-inline: 7px;
-  border-radius: 4px; font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding-inline: 10px;
+  border-radius: var(--r-pill); font: 700 13px/1 var(--font-hand); white-space: nowrap;
   background: var(--tag-grey); color: var(--tag-grey-ink);
 }
 .tag [class*="ph-"] { width: 13px; height: 13px; }

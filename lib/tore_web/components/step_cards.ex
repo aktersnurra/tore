@@ -130,7 +130,7 @@ defmodule ToreWeb.StepCards do
           </span>
           <span
             class="mt-3 block font-bold text-[color:var(--text)]"
-            style="font-size: 30px; line-height: 1.2; letter-spacing: -0.022em; text-wrap: pretty;"
+            style="font: 700 30px/1.2 var(--font-hand); text-wrap: pretty;"
           >
             {@card.text}
           </span>

@@ -96,15 +96,9 @@ defmodule ToreWeb.PrepLive do
       current_user={@current_user}
     >
       <.page max_width={:md}>
-        <header class="flex items-end justify-between gap-4 pt-2">
-          <h1 class="font-bold text-[var(--text)]" style="font-size: var(--t-h1); line-height: 1.15;">
-            {gettext("Prep Guide")}
-          </h1>
-          <p class="num text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-            {ToreWeb.Dates.range(@week_start, Date.add(@week_start, 6))}
-          </p>
-        </header>
-        <div class="rim mt-4 mb-5" aria-hidden="true"></div>
+        <.place thing={:plan} title={gettext("Prep Guide")}>
+          <p class="num">{ToreWeb.Dates.range(@week_start, Date.add(@week_start, 6))}</p>
+        </.place>
 
         <StepCards.deck
           :if={@step}
@@ -116,10 +110,10 @@ defmodule ToreWeb.PrepLive do
           close_to={~p"/prep"}
         />
 
-        <.card padded={false}>
+        <div class="mt-9 overflow-hidden rounded-[var(--r-lg)] bg-[var(--surface)]">
           <%= cond do %>
             <% @generating -> %>
-              <div class="px-6 py-14 flex flex-col items-center text-center border-t border-[color:var(--hairline)]">
+              <div class="px-6 py-14 flex flex-col items-center text-center">
                 <div class="size-8 animate-spin rounded-full border-2 border-[color:var(--accent)] border-t-transparent mb-4">
                 </div>
                 <p class="text-[color:var(--muted)]" style="font-size: var(--t-meta);">
@@ -127,15 +121,15 @@ defmodule ToreWeb.PrepLive do
                 </p>
               </div>
             <% @guide -> %>
-              <div class="px-6 pt-3 border-t border-[color:var(--hairline)]">
-                <div class="flex items-baseline justify-between pb-4 border-b border-[color:var(--hairline)]">
-                  <h2 class="font-semibold" style="font-size: var(--t-h2);">
+              <div class="px-6 pt-6">
+                <div class="flex items-baseline justify-between gap-3 pb-4 border-b border-[color:var(--hairline)]">
+                  <h2 class="t-head">
                     {gettext("Sunday Prep Plan")}
                   </h2>
                   <div class="flex items-center gap-3">
                     <span
                       :if={@total_min > 0}
-                      class="text-[color:var(--muted)]"
+                      class="whitespace-nowrap text-[color:var(--muted)]"
                       style="font-size: var(--t-meta);"
                     >
                       {gettext("%{duration} total", duration: format_duration(@total_min))}
@@ -238,11 +232,11 @@ defmodule ToreWeb.PrepLive do
                 </div>
               </div>
             <% true -> %>
-              <div class="px-6 py-14 flex flex-col items-center text-center border-t border-[color:var(--hairline)]">
+              <div class="px-6 py-14 flex flex-col items-center text-center">
                 <div class="mb-5">
                   <.icon name="custom-prep" class="size-24" />
                 </div>
-                <h3 class="font-semibold text-[var(--text)]" style="font-size: var(--t-h2);">
+                <h3 class="t-head">
                   {gettext("No guide yet")}
                 </h3>
                 <p class="mt-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
@@ -255,7 +249,7 @@ defmodule ToreWeb.PrepLive do
                 </div>
               </div>
           <% end %>
-        </.card>
+        </div>
       </.page>
     </Layouts.app>
     """

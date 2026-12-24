@@ -244,4 +244,32 @@ defmodule ToreWeb.RecipeImageControllerTest do
     |> Ecto.Changeset.change(image_path: key)
     |> Tore.Repo.update()
   end
+
+  describe "a recipe's drawing" do
+    @svg ~s(<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"></svg>)
+
+    test "is an SVG to look at only: opened on its own it can run nothing", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, recipe} = Tore.Recipes.create(home_scope(), %{title: "Gryta", drawing: @svg})
+      conn = get(authed(conn, user), ToreWeb.RecipeImage.drawing(recipe))
+
+      assert response(conn, 200) == @svg
+      assert ["image/svg+xml" <> _] = get_resp_header(conn, "content-type")
+      assert get_resp_header(conn, "content-security-policy") == ["default-src 'none'; sandbox"]
+      assert ["private, max-age=31536000, immutable"] = get_resp_header(conn, "cache-control")
+    end
+
+    test "is asked for again when the link's version is an old one", %{conn: conn, user: user} do
+      {:ok, recipe} = Tore.Recipes.create(home_scope(), %{title: "Gryta", drawing: @svg})
+      conn = get(authed(conn, user), "/images/drawings/#{recipe.id}?v=old")
+      assert get_resp_header(conn, "cache-control") == ["private, no-cache"]
+    end
+
+    test "is a 404 without one", %{conn: conn, user: user} do
+      {:ok, recipe} = Tore.Recipes.create(home_scope(), %{title: "Gryta"})
+      assert conn |> authed(user) |> get("/images/drawings/#{recipe.id}") |> response(404)
+    end
+  end
 end

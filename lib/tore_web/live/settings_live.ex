@@ -312,12 +312,10 @@ defmodule ToreWeb.SettingsLive do
       <.page max_width={:md}>
         <%!-- The list --%>
         <div :if={!@section} id="settings-list" class="settle">
-          <.page_icon
-            icon="ph-gear-six-duotone"
-            tint="grey"
-            class="mt-4 size-14 rounded-[var(--r-xl)]"
-          />
-          <h1 class="t-display mt-3 mb-6">{gettext("Settings")}</h1>
+          <.place thing={:settings} title={gettext("Settings")}>
+            <p>{@household.name}</p>
+          </.place>
+          <div class="h-7"></div>
 
           <.group label={gettext("Household")}>
             <.setting section="name" label={gettext("Name")} value={@household.name} />

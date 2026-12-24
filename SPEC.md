@@ -39,6 +39,7 @@
 - **2026-12-01:** A receipt ticks off what it bought (§5). pi logs it, then `check_off`s each list item a line is or stands in for, which reverses 2026-11-06's receipts-never-touch-the-list: pi matches against the list, so a misread line ticks nothing. `check_off` by a name on the list ticks that item though another name holds it (mjölk, with kokosmjölk on the list).
 - **2026-12-08:** A week planned by the `plan_week` job says so on Plan, with Ångra. Runs keep the pi session that made them (`runs.session`); `Tore.WeekAhead.planned/3` finds the job's dinners that still stand from today on, and Ångra reverts those runs. A day changed since stays, and so does the list the job made.
 - **2026-12-11:** Tore planning the coming week is a household setting, on by default (`households.plans_week`, a switch in Settings' Tore group). Off, `Tore.WeekAhead` skips the household; Plan's button and the chat still plan when asked.
+- **2026-12-25 (not merged):** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
 
 ---
 
@@ -920,43 +921,46 @@ is the latest applied `:home_pick_run` (`Tore.Home`):
 
 A stored pick is narrowed when it is read. A household that can't use pi now gets the fixed rule, not its last pick.
 
-### The tab bar (every main screen)
+### The counter and the drawer (every main screen)
 
-`ToreWeb.TabBarLive`, a sticky LiveView at the bottom of every main screen: Today, Plan, Tore,
-Shop and Recipes. Tore, in the middle, opens Capture over the current screen; Capture's Close
-returns there, query string and all. Prep counts as Plan, and a recipe's pages as Recipes.
-Cook mode has no bar.
+`ToreWeb.TabBarLive`, a sticky LiveView at the bottom of every main screen: the table (`/today`), a line
+to Tore, and the drawer with every other page. At the table the line is a field, and what's typed goes
+to the scene; elsewhere it opens Capture over the current screen, whose Close returns there, query
+string and all. Prep counts as Plan, and a recipe's pages as Recipes. The drawer opens in the
+browser, without the server.
 
-Every tab starts with the same top bar (`<.top_bar>`): the sidebar icon opens the menu, and
-the right holds the page's own actions behind ⋯ (`<.page_menu>`). The menu is a drawer that
-`TabBarLive` reads when it opens: the rest of this week, starred recipes
-(`Tore.Recipes.list_favorites/1`), the collections with counts (each opens
-`/recipes?type=…`), the household's members, diet, budget and settings, and Ask Tore.
+From 1024 px the counter is a sidebar: the same places, then the rest of this week, starred recipes
+(`Tore.Recipes.list_favorites/1`) and the collections with counts (each opens `/recipes?type=…`),
+read again on every move.
 
-### Today (`/today`)
+A page starts with its wall (`<.place>`, `ToreWeb.Things`), which holds the title and the page's own
+actions behind ⋯ (`<.page_menu>`).
 
-- Tonight's dinner, as its recipe page: cover, icon, title, properties (the day, collection,
-  time, servings, what's missing at home with Put on the list), Cook now and Something else,
-  then the ingredients. A night marked as eating out says so instead of showing a dinner.
-- A lunch planned for the day is one property line, opening its recipe.
-- Once tonight's dinner is cooked (Done in cook mode), or from 21:00 (`:evening_over`), Today is
-  tomorrow's page instead, with a line that tonight's was cooked. Open the recipe and Something
-  else; no Cook now.
-- The home pick's note, when there is one and the page doesn't already say it.
-- Cook now, when something is missing, opens the sheet before cooking (below).
-- ⋯: Open the recipe, Ask about tonight, No dinner tonight (tomorrow).
-- Long-press on tonight for its object sheet.
+### Bordet (`/today`)
+
+`ToreWeb.KitchenLive` with the scene in `assets/js/kitchen/`; how it works is in
+`docs/specs/kitchen.md`.
+
+- Seven plates, tonight first, or tomorrow from 21:00 (`:evening_over`). A night marked as eating
+  out says so.
+- Leaning in over a plate shows what it takes and what isn't at home, with Put on the list, Cook,
+  Something else, Eat out and Clear. Dragging a plate swaps two days. All with Ångra.
+- The shelf is the pantry, the bag this week's list, the book every recipe, and the frying pan finds
+  dishes that use what's put in it (`Tore.Kitchen.made_of/3`, no model).
+- The home pick's note is said in the bubble, when there is one.
+- Cooking: `/recipes/:id/cook` opens the table with that dish laid. The dinner is kept on the phone
+  while it cooks.
 
 ### Before cooking, and Done
 
-- **Before cooking** (`ToreWeb.BeforeCooking`, from Cook now on Today or a recipe): what Tore
+- **Before cooking** (`ToreWeb.BeforeCooking`, from Cook now on a recipe): what Tore
   can't find at home, each to tick as had (free), and one field for what you'd use instead.
   Check asks pi once for all the rest, in the person's chat; pi answers with `suggest_swaps`,
   which saves nothing, and the sheet reads the swaps from its result (`Tore.Recipes.Swaps`): a
   swap per missing thing, from what was typed first, then the pantry, never anything else, with
   how to use it; or that nothing fits, with Put on the list. Cook with these carries the swaps to cook mode in
   `?swaps=`. Nothing is saved: one red onion today says nothing about next week.
-- **Done** (cook mode's last card) marks the recipe cooked and the pantry rows the dinner took as
+- **Done** (the dinner served at the stove, or the step cards' last card) marks the recipe cooked and the pantry rows the dinner took as
   missing, the swaps' in place of what they stood for (`Tore.Pantry.use_up/2`). Dry goods,
   spices and condiments outlast a dinner and stay. A missing row isn't at home until it's bought
   again. Done shows what's gone, with Undo.
@@ -1042,6 +1046,7 @@ plans must remove these explicitly — they are not deprecated, they are gone.
 | `/costs` in main nav, later `/settings/costs` | Spending under the shopping list (2026-11-15) |
 | The run review page (`/review`, `/runs/:id`) | Recipes save straight away with undo (2026-11-15) |
 | The chat bar and ≡ menu | The tab bar, with Tore in the middle (2026-11-15) |
+| Today (`home_live.ex`), the five tabs and the menu drawer | Bordet, the counter and the drawer (2026-12-25) |
 | Capture's router, `PlannerAgent` and the planner command bar | pi, through `/mcp`; the chat and the screens' sheets ask it (2026-11-19) |
 | Tore's own model client (`Tore.LLM.OpenAI`) | pi; OpenRouter draws recipe pictures only (2026-11-19) |
 | `Tore.LLM`, its one-shots and `Tore.LLM.Prompts` | pi through `/mcp`: the chat or a background job (2026-11-19) |
@@ -1073,6 +1078,9 @@ lib/tore/
   auth/
     oidc.ex                  # Pocket ID: authorization code flow with PKCE, over oidcc
   recipes.ex                 # catalog; finish (the finish_recipe job), draw_picture, cook_steps
+  recipes/moves.ex           # a recipe as moves for the stove: pi's, checked, or read from its steps
+  recipes/drawing.ex         # checks the SVG pi draws of a dish
+  kitchen.ex                 # what Bordet shows, as plain maps
   recipes/                   # schemas
   deals.ex                   # owns add_store/scrape_all/scrape_url
   deals/
@@ -1131,8 +1139,9 @@ lib/tore/
 lib/tore_web/controllers/home_controller.ex   # GET /: redirects to the stored pick's screen
 
 lib/tore_web/live/
-  home_live.ex               # /today: tonight
-  tab_bar_live.ex            # sticky: Today, Plan, Tore, Shop, Recipes, on every main screen
+  kitchen_live.ex            # /today and /recipes/:id/cook: Bordet; the scene is assets/js/kitchen/
+  cook_live.ex               # /recipes/:id/cards: the steps as plain cards
+  tab_bar_live.ex            # sticky: the table, a line to Tore and the drawer; a sidebar on a laptop
   planner_live.ex            # the week; a day's sheet and "Plan the open days" ask the chat
   capture_live.ex            # the chat: the person's pi session, receipts with Undo, the quick swaps
   shop_live.ex               # check → :pantry_belief_update_run; spending under the list
@@ -1149,6 +1158,7 @@ lib/tore_web/controllers/
   dev_session_controller.ex  # /dev/login, dev only
 lib/tore_web/user_session.ex # starts and ends a session
 lib/tore_web/components/pi_reply.ex # a screen's sheet asks the chat; pi's reply in a note
+lib/tore_web/components/things.ex   # the wall at a page's head and the thing standing on it
 ```
 
 ```
@@ -1182,7 +1192,7 @@ and paid by their plan; no MCP tool calls a model, so a household nobody sponsor
   `delete_recipe`, `delete_receipt`, `set_budget`, `set_basics`, `update_recipe`, `draw_recipe_picture`
   (an image call, gated). `put_together` makes a meal from recipe ids (missing parts are written with
   `save_recipe` first); it writes directly, like `mark_cooked`, and `delete_recipe` takes it away. For the jobs:
-  `list_ingredients`, `learn_ingredients`, `match_products` (offers and receipt lines to ingredients,
+  `save_moves` and `draw_dish` (a recipe for the stove and the plate, written straight on it), `list_ingredients`, `learn_ingredients`, `match_products` (offers and receipt lines to ingredients,
   `Tore.Prices.Products.put/3`), `set_price_guesses`, `save_prep_guide` and `set_home_pick`. `save_recipe` and
   `log_receipt`
   submit Claude's reading as the run's proposal, so the same verifiers decide. Each write answers with

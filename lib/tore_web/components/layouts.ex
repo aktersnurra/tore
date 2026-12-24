@@ -25,14 +25,23 @@ defmodule ToreWeb.Layouts do
       {render_slot(@inner_block)}
     </main>
 
-    {@socket &&
-      live_render(@socket, ToreWeb.TabBarLive,
-        id: "tab-bar-live",
-        sticky: true,
-        session: %{"user_id" => @current_user.id}
-      )}
+    <.tab_bar :if={@socket} socket={@socket} current_user={@current_user} />
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  attr :socket, :any, required: true
+  attr :current_user, :map, required: true
+
+  @doc "The bar and drawer on a phone, the sidebar on a wide screen (`ToreWeb.TabBarLive`)."
+  def tab_bar(assigns) do
+    ~H"""
+    {live_render(@socket, ToreWeb.TabBarLive,
+      id: "tab-bar-live",
+      sticky: true,
+      session: %{"user_id" => @current_user.id}
+    )}
     """
   end
 

@@ -9,9 +9,7 @@ defmodule ToreWeb.DishChoices do
   use Gettext, backend: ToreWeb.Gettext
 
   import ToreWeb.CoreComponents, only: [icon: 1]
-  import ToreWeb.Look, only: [blank_cover: 1]
-
-  alias ToreWeb.RecipeImage
+  import ToreWeb.Look, only: [plate: 1]
 
   attr :choices, :list, required: true, doc: "[%{recipe: recipe, reasons: [String.t()]}]"
   attr :event, :string, required: true
@@ -44,17 +42,7 @@ defmodule ToreWeb.DishChoices do
             @selected_id == choice.recipe.id && "bg-[var(--sunken)]"
           ]}
         >
-          <span class="relative size-20 shrink-0 overflow-hidden rounded-[var(--r-lg)] bg-[var(--sunken)]">
-            <img
-              :if={choice.recipe.image_path}
-              src={RecipeImage.path(choice.recipe, 256)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              class="absolute inset-0 size-full object-cover"
-            />
-            <.blank_cover :if={!choice.recipe.image_path} dish={choice.recipe} icon_class="size-9" />
-          </span>
+          <.plate dish={choice.recipe} class="size-20" />
           <span class="min-w-0 flex-1">
             <span
               class="line-clamp-2 block font-semibold text-[color:var(--text)]"

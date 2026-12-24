@@ -1,5 +1,6 @@
 defmodule ToreWeb.RecipeLive do
   use ToreWeb, :live_view
+  alias Tore.Pantry.Icons
   alias Tore.Recipes
 
   @sorts [:recently_added, :last_used, :alphabetical]
@@ -518,18 +519,13 @@ defmodule ToreWeb.RecipeLive do
       current_user={@current_user}
     >
       <.page max_width={:xl}>
-        <.top_bar />
         <div class="mb-5">
-          <header class="pt-1">
-            <.page_icon icon="ph-book-open-duotone" tint="grey" />
-            <h1 class="t-display mt-3">{gettext("Recipes")}</h1>
-            <p class="num mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
-              {recipe_count_label(@recipes)}
-            </p>
-          </header>
+          <.place thing={:recipes} title={gettext("Recipes")}>
+            <p class="num">{recipe_count_label(@recipes)}</p>
+          </.place>
 
           <%!-- The toolbar: the two views, then search, filters and New --%>
-          <div class="mt-4 flex items-center gap-1 border-b border-[color:var(--hairline)] pb-1.5">
+          <div class="mt-6 flex items-center gap-1 pb-1.5">
             <div class="flex gap-1" role="tablist">
               <button
                 :for={
@@ -662,7 +658,7 @@ defmodule ToreWeb.RecipeLive do
         </p>
 
         <div :if={@recipes == []} class="pt-4">
-          <p class="font-semibold text-[var(--text)]" style="font-size: var(--t-h2);">
+          <p class="t-head">
             {gettext("No recipes here")}
           </p>
           <p class="mt-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
@@ -689,11 +685,11 @@ defmodule ToreWeb.RecipeLive do
             <span class="num text-[13px] text-[color:var(--muted)]">{length(recipes)}</span>
           </div>
 
-          <%!-- Gallery: two to a row, 4:5 pictures, the name on the picture. On a laptop the
-             pointer on a tile shows its quick actions, in the order of its page's buttons. --%>
+          <%!-- Gallery: the dishes on their plates, the name under each. On a laptop the pointer on
+             a plate shows its quick actions, in the order of its page's buttons. --%>
           <ul
             :if={@view == :gallery}
-            class="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            class="grid grid-cols-2 gap-x-4 gap-y-6 pt-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
           >
             <li
               :for={{recipe, i} <- Enum.with_index(recipes)}
@@ -703,60 +699,30 @@ defmodule ToreWeb.RecipeLive do
               <.link
                 patch={~p"/recipes?#{[id: recipe.id]}"}
                 data-dish={recipe.id}
-                class="press-soft group relative block aspect-[4/5] w-full overflow-hidden rounded-[var(--r-lg)] text-left [clip-path:inset(0_round_var(--r-lg))]"
+                class="press-soft group block text-center"
               >
-                <%!-- clip-path, not only overflow: the browser leaves the picture's corners
-                   square while its zoom animates, and rounds them only once it stops. --%>
-                <.blank_cover :if={!recipe.image_path} dish={recipe} />
-                <img
-                  :if={recipe.image_path}
-                  src={RecipeImage.path(recipe, 720)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  class="absolute inset-0 size-full rounded-[inherit] object-cover transition-transform duration-500 ease-[var(--ease-out)] group-hover:scale-[1.03]"
+                <.plate
+                  dish={recipe}
+                  width={720}
+                  class="w-full transition-transform duration-500 ease-[var(--ease-spring)] group-hover:rotate-6"
                   style={
                     if @selected == nil and @opened == recipe.id,
                       do: "view-transition-name: dish-#{recipe.id}"
                   }
                 />
-                <span
-                  :if={recipe.image_path}
-                  class="photo-shade absolute inset-0"
-                  aria-hidden="true"
-                >
+                <span class="dish-name mt-2.5 line-clamp-2">
+                  <.icon
+                    :if={recipe.favorite}
+                    name="ph-star-fill"
+                    class="-mt-0.5 mr-0.5 size-3.5 text-[color:var(--tag-yellow-ink)]"
+                  />
+                  {recipe.title}
                 </span>
-                <span class={[
-                  "absolute inset-x-0 bottom-0 block p-3",
-                  recipe.image_path && "on-photo-text"
-                ]}>
-                  <span
-                    class={[
-                      "line-clamp-2 block font-semibold",
-                      !recipe.image_path && "text-[color:var(--text)]"
-                    ]}
-                    style="font-size: 14.5px; line-height: 1.25;"
-                  >
-                    <.icon
-                      :if={recipe.favorite}
-                      name="ph-star-fill"
-                      class={[
-                        "-mt-0.5 mr-0.5 size-3.5",
-                        !recipe.image_path && "text-[color:var(--tag-yellow-ink)]"
-                      ]}
-                    />
-                    {recipe.title}
-                  </span>
-                  <span
-                    :if={recipe_meta(recipe) != ""}
-                    class={[
-                      "num mt-0.5 block truncate",
-                      if(recipe.image_path, do: "opacity-85", else: "text-[color:var(--muted)]")
-                    ]}
-                    style="font-size: 12.5px;"
-                  >
-                    {recipe_meta(recipe)}
-                  </span>
+                <span
+                  :if={recipe_meta(recipe) != ""}
+                  class="num mt-0.5 block truncate text-[13px] text-[color:var(--muted)]"
+                >
+                  {recipe_meta(recipe)}
                 </span>
               </.link>
               <div
@@ -819,17 +785,7 @@ defmodule ToreWeb.RecipeLive do
                 data-dish={recipe.id}
                 class="row-hover press-soft -mx-2 flex items-center gap-3 rounded-[var(--r-md)] px-2 py-2"
               >
-                <span class="relative size-11 shrink-0 overflow-hidden rounded-[var(--r-md)]">
-                  <.blank_cover :if={!recipe.image_path} dish={recipe} icon_class="size-6" />
-                  <img
-                    :if={recipe.image_path}
-                    src={RecipeImage.path(recipe, 256)}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    class="size-full object-cover"
-                  />
-                </span>
+                <.plate dish={recipe} class="size-14" />
                 <span class="min-w-0 flex-1">
                   <span
                     class="block truncate font-semibold text-[color:var(--text)]"
@@ -909,13 +865,13 @@ defmodule ToreWeb.RecipeLive do
     <article>
       <%!-- On a laptop each part is Plan's width (56rem of content, 59rem with its padding), as
          Today and Hemma are, so the day-to-day screens feel like one. --%>
-      <%!-- Back and ⋯ on the page, above the hero --%>
-      <div class="flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:mx-auto lg:max-w-[59rem] lg:px-6 lg:pt-5">
+      <%!-- Back and ⋯ on the cloth, above the plate --%>
+      <div class="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:mx-auto lg:max-w-[59rem] lg:px-6 lg:pt-5">
         <.link
           patch={~p"/recipes"}
           aria-label={gettext("Back")}
           data-role="recipe-close"
-          class="icon-btn press"
+          class="on-cloth-btn press"
         >
           <.icon name="ph-caret-left" class="size-5" />
         </.link>
@@ -925,7 +881,7 @@ defmodule ToreWeb.RecipeLive do
             phx-click="toggle_recipe_menu"
             aria-label={gettext("More")}
             aria-expanded={to_string(@show_recipe_menu)}
-            class="icon-btn press"
+            class="on-cloth-btn press"
           >
             <.icon name="ph-dots-three" class="size-5" />
           </button>
@@ -958,6 +914,17 @@ defmodule ToreWeb.RecipeLive do
               <.icon name="ph-pencil-simple" class="size-4 text-[color:var(--muted)]" />
               {gettext("Edit")}
             </button>
+            <.link
+              navigate={
+                ~p"/recipes/#{@selected.id}/cards?#{[servings: @servings, from: "/recipes?id=#{@selected.id}"]}"
+              }
+              data-role="step-cards"
+              class="flex w-full items-center gap-3 px-4 py-3 text-left text-[color:var(--text)] hover:bg-[var(--border)]"
+              style="font-size: 15px;"
+            >
+              <.icon name="ph-list-bullets" class="size-4 text-[color:var(--muted)]" />
+              {gettext("The steps as cards")}
+            </.link>
             <button
               type="button"
               phx-click="make_image"
@@ -980,23 +947,28 @@ defmodule ToreWeb.RecipeLive do
         </div>
       </div>
 
-      <%!-- The hero, like Andy Cooks': the words on the left, the dish on the right. On a phone the
-           dish comes first. --%>
+      <%!-- The hero: the dish on its plate on the cloth, and its photograph leaning by it when
+           there is one. The words follow; on a laptop they stand to the left. --%>
       <section
         data-role="hero"
-        class="px-5 pt-2 lg:grid lg:mx-auto lg:max-w-[59rem] lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-6 lg:pt-4"
+        class="px-5 lg:grid lg:mx-auto lg:max-w-[59rem] lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-6 lg:pt-20"
       >
-        <div class="reveal relative aspect-[5/4] w-full overflow-hidden rounded-[var(--r-lg)] bg-[var(--sunken)] lg:order-2">
-          <.blank_cover :if={!@selected.image_path} dish={@selected} icon_class="size-20" />
-          <img
-            :if={@selected.image_path}
-            src={RecipeImage.path(@selected, 720)}
-            srcset={RecipeImage.srcset(@selected)}
-            sizes="(min-width: 1024px) 28rem, 100vw"
-            alt=""
-            fetchpriority="high"
-            class="absolute inset-0 size-full rounded-[inherit] object-cover"
+        <div
+          class="on-cloth recipe-cloth reveal -mx-5 lg:order-2 lg:mx-0 lg:rounded-[var(--r-xl)]"
+          data-wall
+        >
+          <.plate
+            dish={@selected}
+            width={720}
+            class="w-[min(68vw,272px)] lg:w-[304px]"
             style={"view-transition-name: dish-#{@selected.id}"}
+          />
+          <img
+            :if={@selected.drawing && @selected.image_path}
+            src={RecipeImage.path(@selected, 256)}
+            alt=""
+            class="recipe-photo"
+            data-role="recipe-photo"
           />
         </div>
 
@@ -1389,8 +1361,15 @@ defmodule ToreWeb.RecipeLive do
 
   defp ingredient_line(assigns) do
     ~H"""
-    <li class="flex items-baseline justify-between gap-4 py-3.5">
-      <span class="text-[color:var(--text)]" style="font-size: 16px;">
+    <li class="flex min-h-[52px] items-center gap-3 py-1.5">
+      <img
+        src={
+          ~p"/images/food/#{Icons.file(Icons.shown(@ri.ingredient.icon, @ri.ingredient.category))}"
+        }
+        alt=""
+        class="size-8 shrink-0"
+      />
+      <span class="min-w-0 flex-1 text-[color:var(--text)]" style="font-size: 16px;">
         {@ri.ingredient.name}
       </span>
       <span
@@ -1458,7 +1437,7 @@ defmodule ToreWeb.RecipeLive do
     ~H"""
     <div>
       <div class="flex items-center justify-between">
-        <h2 class="font-semibold tracking-tight text-[var(--text)]" style="font-size: var(--t-h1);">
+        <h2 class="t-title">
           {gettext("New recipe")}
         </h2>
         <button
@@ -1520,7 +1499,7 @@ defmodule ToreWeb.RecipeLive do
     ~H"""
     <div>
       <div class="flex items-center justify-between">
-        <h2 class="font-semibold tracking-tight text-[var(--text)]" style="font-size: var(--t-h1);">
+        <h2 class="t-title">
           {gettext("Put together")}
         </h2>
         <button
@@ -1617,7 +1596,7 @@ defmodule ToreWeb.RecipeLive do
     ~H"""
     <div>
       <div class="flex items-center justify-between mb-5">
-        <h2 class="font-semibold tracking-tight text-[var(--text)]" style="font-size: var(--t-h1);">
+        <h2 class="t-title">
           {if @selected, do: gettext("Edit recipe"), else: gettext("New recipe")}
         </h2>
         <button

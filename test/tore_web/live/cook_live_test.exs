@@ -44,7 +44,7 @@ defmodule ToreWeb.CookLiveTest do
   end
 
   test "opens on what to take out, then steps through the recipe", %{conn: conn, recipe: recipe} do
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards")
 
     assert eventually(view, "Ta fram det här")
     assert render(view) =~ "2 klyftor Vitlök"
@@ -53,7 +53,11 @@ defmodule ToreWeb.CookLiveTest do
     html = view |> element(~s([data-role="step-card"])) |> render_click()
     assert html =~ "Skiva vitlöken"
     assert html =~ "Mise en place"
-    assert_patch(view, ~p"/recipes/#{recipe.id}/cook?#{[from: "/recipes", servings: 4, step: 2]}")
+
+    assert_patch(
+      view,
+      ~p"/recipes/#{recipe.id}/cards?#{[from: "/recipes", servings: 4, step: 2]}"
+    )
 
     html = view |> element(~s([data-role="step-card"])) |> render_click()
     assert html =~ "Fräs vitlöken i oljan"
@@ -91,7 +95,7 @@ defmodule ToreWeb.CookLiveTest do
 
     {:ok, _} = Recipes.update(home_scope(), meal, %{steps: Jason.encode!(steps)})
 
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{meal.id}/cook")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{meal.id}/cards")
 
     assert eventually(view, "1 av 3")
     assert render(view) =~ "2 klyftor Vitlök"
@@ -104,7 +108,7 @@ defmodule ToreWeb.CookLiveTest do
     recipe: recipe
   } do
     swaps = %{"0" => %{"for" => "vitlök", "use" => "vitlökspulver", "note" => "1 tsk."}}
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook?#{[swaps: swaps]}")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards?#{[swaps: swaps]}")
 
     assert eventually(view, "2 klyftor vitlökspulver i stället för vitlök · 1 tsk.")
 
@@ -115,7 +119,7 @@ defmodule ToreWeb.CookLiveTest do
 
     assert_patch(
       view,
-      ~p"/recipes/#{recipe.id}/cook?#{[step: 2, from: "/recipes", servings: 4, swaps: swaps]}"
+      ~p"/recipes/#{recipe.id}/cards?#{[step: 2, from: "/recipes", servings: 4, swaps: swaps]}"
     )
   end
 
@@ -124,7 +128,7 @@ defmodule ToreWeb.CookLiveTest do
     recipe: recipe
   } do
     {:ok, _} = Tore.Pantry.add_item(home_scope(), %{name: "vitlök"})
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook?step=3")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards?step=3")
     assert eventually(view, "Fräs vitlöken i oljan")
 
     html = view |> element(~s([data-role="done"])) |> render_click()
@@ -178,7 +182,7 @@ defmodule ToreWeb.CookLiveTest do
     {:ok, _} = Tore.Pantry.add_item(home_scope(), %{name: "vitlök"})
 
     # Cooked for two: half the recipe.
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{dish.id}/cook?step=2&servings=2")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{dish.id}/cards?step=2&servings=2")
     assert eventually(view, "Koka spaghettin med vitlöken")
     html = view |> element(~s([data-role="done"])) |> render_click()
 
@@ -190,14 +194,14 @@ defmodule ToreWeb.CookLiveTest do
   end
 
   test "a reload lands on the same card", %{conn: conn, recipe: recipe} do
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook?step=3")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards?step=3")
 
     assert eventually(view, "Fräs vitlöken i oljan")
     assert render(view) =~ "3 av 3"
   end
 
   test "every step is one tap away, and tapping one goes there", %{conn: conn, recipe: recipe} do
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards")
     assert eventually(view, "Ta fram det här")
 
     refute has_element?(view, "#cook-mode-overview")
@@ -211,7 +215,7 @@ defmodule ToreWeb.CookLiveTest do
   end
 
   test "the cross goes back to where cooking started", %{conn: conn, recipe: recipe} do
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook?from=/today")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards?from=/today")
     assert eventually(view, "Ta fram det här")
 
     assert has_element?(view, ~s(#cook-mode a[href="/today"]))
@@ -221,7 +225,7 @@ defmodule ToreWeb.CookLiveTest do
     # No pi in this test, so nothing can write them.
     {:ok, recipe} = Recipes.create(home_scope(), %{title: "Soppa", recipe_type: :meal})
 
-    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook")
+    {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards")
 
     assert eventually(view, "Det gick inte att skriva stegen")
     assert render(view) =~ "Receptet är oförändrat"
@@ -235,7 +239,7 @@ defmodule ToreWeb.CookLiveTest do
       {:ok, recipe} =
         Recipes.create(home_scope(), %{title: "Soppa", recipe_type: :meal, instructions: "Koka."})
 
-      {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cook")
+      {:ok, view, _html} = live(conn, ~p"/recipes/#{recipe.id}/cards")
       assert render(view) =~ "Skriver stegen"
 
       assert Enum.any?(
@@ -255,7 +259,7 @@ defmodule ToreWeb.CookLiveTest do
     other = scope_fixture(household_fixture())
     {:ok, recipe} = Recipes.create(other, %{title: "Hemlig", recipe_type: :meal})
 
-    assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/recipes/#{recipe.id}/cook") end
+    assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/recipes/#{recipe.id}/cards") end
   end
 
   describe "timers" do
@@ -263,7 +267,7 @@ defmodule ToreWeb.CookLiveTest do
       conn: conn,
       recipe: recipe
     } do
-      {:ok, view, _} = live(conn, ~p"/recipes/#{recipe.id}/cook?step=3")
+      {:ok, view, _} = live(conn, ~p"/recipes/#{recipe.id}/cards?step=3")
       assert eventually(view, "Fräs vitlöken")
 
       before = System.system_time(:millisecond)
@@ -285,7 +289,7 @@ defmodule ToreWeb.CookLiveTest do
     end
 
     test "a step without minutes has no timer", %{conn: conn, recipe: recipe} do
-      {:ok, view, _} = live(conn, ~p"/recipes/#{recipe.id}/cook?step=2")
+      {:ok, view, _} = live(conn, ~p"/recipes/#{recipe.id}/cards?step=2")
       assert eventually(view, "Skiva vitlöken")
       refute has_element?(view, ~s([data-role="start-timer"]))
     end
@@ -301,7 +305,7 @@ defmodule ToreWeb.CookLiveTest do
         ingredients: [%{name: "Linser", quantity: "400", unit: "g"}]
       })
 
-    {:ok, view, _} = live(conn, ~p"/recipes/#{recipe.id}/cook?servings=6")
+    {:ok, view, _} = live(conn, ~p"/recipes/#{recipe.id}/cards?servings=6")
     assert eventually(view, "600 g Linser")
   end
 end

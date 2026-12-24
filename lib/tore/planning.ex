@@ -108,6 +108,32 @@ defmodule Tore.Planning do
     end
   end
 
+  @doc """
+  Two days change dinners, whatever each holds (a dish, eating out, nothing), also across weeks:
+  the kitchen's table shows the next seven days, which are often two weeks' plans. A day's pin goes
+  with its dinner.
+  """
+  @spec swap_days(Scope.t(), Date.t(), Date.t()) :: :ok
+  def swap_days(%Scope{}, %Date{} = day, day), do: :ok
+
+  def swap_days(%Scope{} = scope, %Date{} = a, %Date{} = b) do
+    [{plan_a, key_a, held_a}, {plan_b, key_b, held_b}] =
+      for date <- [a, b] do
+        plan_id = Streams.plan(scope, Streams.monday(date))
+        key = Streams.slot_key(date)
+        {:ok, state} = load_plan(scope, plan_id)
+        {plan_id, key, slots_before(state, [key])[key]}
+      end
+
+    {:ok, :ok} =
+      Repo.transaction(fn ->
+        :ok = restore_slots(scope, plan_a, %{key_a => held_b})
+        :ok = restore_slots(scope, plan_b, %{key_b => held_a})
+      end)
+
+    announce(scope)
+  end
+
   @doc "Persist already-decided plan events in one append. Empty list is a no-op."
   @spec apply_events(Scope.t(), String.t(), [Tore.Planning.Events.t()]) :: :ok | {:error, term()}
   def apply_events(%Scope{}, _plan_id, []), do: :ok

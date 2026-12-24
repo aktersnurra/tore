@@ -37,6 +37,27 @@ defmodule ToreWeb.RecipeImageController do
     end
   end
 
+  @doc """
+  A recipe's drawing (`Tore.Recipes.Drawing`), behind login. A model wrote the SVG, so it's sent
+  to be looked at only: opened on its own it can run and load nothing.
+  """
+  def drawing(conn, %{"id" => id} = params) do
+    case Recipes.get!(conn.assigns.current_scope, id).drawing do
+      svg when is_binary(svg) ->
+        current? = params["v"] == RecipeImage.version(svg)
+
+        conn
+        |> put_resp_header("cache-control", if(current?, do: @forever, else: @revalidate))
+        |> put_resp_header("x-content-type-options", "nosniff")
+        |> put_resp_header("content-security-policy", "default-src 'none'; sandbox")
+        |> put_resp_content_type("image/svg+xml")
+        |> send_resp(200, svg)
+
+      nil ->
+        send_resp(conn, 404, "")
+    end
+  end
+
   defp serve(conn, key, width, current?) do
     etag = ~s("#{RecipeImage.version(key)}#{width && "-#{width}"}")
 

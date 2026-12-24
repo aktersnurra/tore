@@ -1,0 +1,430 @@
+defmodule Tore.Kitchen do
+  @moduledoc """
+  What the kitchen on screen (Bordet, `ToreWeb.KitchenLive`) shows, read from the plan, the pantry,
+  the week's list and the recipes: seven plates on a table, the shelf, the bag and the dishes with
+  how they are cooked. Plain maps for JSON; `assets/js/kitchen/table.js` lays them out.
+
+  Nothing here is stored. The table is another view of the same plan as Plan, the shelf of the same
+  pantry as Hemma, and the bag of the same list as Shop.
+  """
+
+  use Gettext, backend: ToreWeb.Gettext
+
+  import Ecto.Query, only: [from: 2]
+
+  alias Tore.{Pantry, Planning, Recipes, Repo, Scope, Shop, Streams}
+  alias Tore.Pantry.{Icons, Lasts, PantryItem}
+  alias Tore.Planning.State
+  alias Tore.Recipes.{Ingredient, Moves, Recipe}
+
+  @days 7
+
+  @typedoc "A swap settled before cooking: `use` stands in for `for` (`ToreWeb.BeforeCooking`)."
+  @type swap :: %{for: String.t(), use: String.t(), note: String.t() | nil}
+
+  # What goes with dinner that every kitchen can make. How they're cooked is in
+  # `assets/js/kitchen/sides.js`; what they take is here, to say what isn't at home and to use it up.
+  @sides %{
+    "pressgurka" => ["gurka", "ättika", "socker", "persilja"],
+    "gronsallad" => ["sallad", "gurka", "tomat"],
+    "vitloksbrod" => ["baguette", "smör", "vitlök", "persilja"],
+    "morotter" => ["morot", "honung"],
+    "kokris" => ["ris"],
+    "smulpaj" => ["äpple", "havregryn", "vetemjöl", "socker", "smör"]
+  }
+
+  @doc "The simple side dishes, each with what it takes."
+  @spec sides() :: %{String.t() => [String.t()]}
+  def sides, do: @sides
+
+  @doc """
+  The first plate's day: today, and tomorrow once the evening is over (`:evening_over`, 21:00),
+  since that is what can still be sorted out.
+  """
+  @spec first_day() :: Date.t()
+  def first_day do
+    now = Tore.Clock.now()
+    today = NaiveDateTime.to_date(now)
+
+    if now.hour >= Application.get_env(:tore, :evening_over, 21),
+      do: Date.add(today, 1),
+      else: today
+  end
+
+  @doc "The table, the shelf, the bag and what the sides lack, with the dishes on the table."
+  @spec scene(Scope.t()) :: {scene :: map(), dishes :: [map()]}
+  def scene(%Scope{} = scope) do
+    dates = Enum.map(0..(@days - 1), &Date.add(first_day(), &1))
+    slots = slots(scope, dates)
+
+    recipes =
+      for {_date, %{dinner: slot, lunch: lunch}} <- slots,
+          %{recipe_id: id} when not is_nil(id) <- [slot, lunch],
+          uniq: true,
+          do: id
+
+    recipes = scope |> Recipes.get_many(recipes) |> Map.new(&{&1.id, &1})
+    kept = Pantry.list_kept(scope)
+    bag = bag(scope)
+    days = Enum.map(dates, &day(&1, slots[&1], recipes))
+
+    dishes =
+      for {date, day} <- Enum.zip(dates, days),
+          day.dish,
+          slot = slots[date].dinner,
+          uniq: true,
+          do: dish(scope, recipes[slot.recipe_id], slot.servings, bag: bag)
+
+    {%{
+       days: days,
+       shelf: shelf(kept),
+       bag: bag,
+       sides: sides_missing(scope)
+     }, dishes}
+  end
+
+  @doc """
+  Has Jev pick pictures for what `dishes` (from `scene/1`) take that has none, in the background:
+  they arrive as a change of the pantry.
+  """
+  @spec ask_pictures(Scope.t(), [map()]) :: :ok
+  def ask_pictures(%Scope{} = scope, dishes) do
+    recipes = Recipes.get_many(scope, Enum.map(dishes, & &1.recipe))
+
+    Lasts.icons_later(
+      scope,
+      for(recipe <- recipes, ri <- recipe.recipe_ingredients, uniq: true, do: ri.ingredient_id)
+    )
+  end
+
+  # The dinner and lunch of each date, from the one or two weeks' plans they're in.
+  defp slots(scope, dates) do
+    plans =
+      for monday <- dates |> Enum.map(&Streams.monday/1) |> Enum.uniq(), into: %{} do
+        {:ok, state} = Planning.load_plan(scope, Streams.plan(scope, monday))
+        {monday, state}
+      end
+
+    Map.new(dates, fn date ->
+      slots = plans[Streams.monday(date)].slots
+
+      {date,
+       %{
+         dinner: slots[Streams.slot_key(date)],
+         lunch: slots[Streams.slot_key(date, :lunch)]
+       }}
+    end)
+  end
+
+  defp day(date, %{dinner: slot, lunch: lunch}, recipes) do
+    recipe = slot && !slot.skipped && slot.recipe_id && recipes[slot.recipe_id]
+    today = Tore.Clock.today()
+
+    %{
+      key: Date.to_iso8601(date),
+      flag: flag(date, today),
+      name: name(date, today),
+      long: ToreWeb.Dates.long(date),
+      dish: if(recipe, do: key(recipe, slot.servings)),
+      out: State.eating_out?(slot),
+      off: !!(slot && slot.skipped && not State.eating_out?(slot)),
+      done: !!recipe && date == today && cooked_on?(recipe, today),
+      lunch: lunch && !lunch.skipped && recipes[lunch.recipe_id] && recipes[lunch.recipe_id].title
+    }
+  end
+
+  defp cooked_on?(%Recipe{last_used_at: nil}, _date), do: false
+  defp cooked_on?(%Recipe{last_used_at: at}, date), do: Tore.Clock.date_of(at) == date
+
+  defp flag(date, today) do
+    case Date.diff(date, today) do
+      0 -> gettext("Tonight")
+      1 -> gettext("Tomorrow")
+      _ -> date |> ToreWeb.Dates.weekday() |> String.slice(0, 3)
+    end
+  end
+
+  # The day in the middle of a sentence: "i kväll", "i morgon", "på lördag".
+  defp name(date, today) do
+    case Date.diff(date, today) do
+      0 -> gettext("tonight")
+      1 -> gettext("tomorrow")
+      _ -> gettext("on %{day}", day: ToreWeb.Dates.weekday_in_sentence(date))
+    end
+  end
+
+  # ── Dishes ────────────────────────────────────────────────────────────────
+
+  @doc "A dish's name on the table: the recipe for so many, since the amounts differ."
+  @spec key(Recipe.t(), pos_integer() | nil) :: String.t()
+  def key(%Recipe{id: id} = recipe, servings), do: "r#{id}x#{servings || servings(recipe)}"
+
+  @doc "The recipe and servings a dish's name stands for; `:error` for anything else."
+  @spec from_key(term()) :: {:ok, integer(), pos_integer()} | :error
+  def from_key("r" <> rest) do
+    with [id, servings] <- String.split(rest, "x"),
+         {id, ""} <- Integer.parse(id),
+         {servings, ""} when servings in 1..24 <- Integer.parse(servings) do
+      {:ok, id, servings}
+    else
+      _ -> :error
+    end
+  end
+
+  def from_key(_key), do: :error
+
+  @doc "How many a recipe is for when nobody has said."
+  @spec servings(Recipe.t()) :: pos_integer()
+  def servings(%Recipe{base_servings: servings}), do: servings || 4
+
+  @doc """
+  A recipe as the table and the stove read it: what it takes and whether it's at home, how it looks,
+  and its moves. `swaps:` puts other things in place of some; `bag:` is the list, when it's read.
+  """
+  @spec dish(Scope.t(), Recipe.t(), pos_integer() | nil, keyword()) :: map()
+  def dish(%Scope{} = scope, %Recipe{} = recipe, servings, opts \\ []) do
+    servings = servings || servings(recipe)
+    swaps = Keyword.get(opts, :swaps, [])
+
+    listed =
+      for item <- Keyword.get_lazy(opts, :bag, fn -> bag(scope) end),
+          do: Ingredient.to_key(item.name)
+
+    home = Pantry.at_home(scope, names(recipe))
+    unsure = Map.new(home.unsure, &{&1.name, &1.id})
+
+    recipe
+    |> face(servings)
+    |> Map.merge(%{
+      parts:
+        for ri <- recipe.recipe_ingredients do
+          name = ri.ingredient.name
+          swap = Enum.find(swaps, &same?(&1.for, name))
+
+          state =
+            cond do
+              swap -> "home"
+              name in home.missing and Ingredient.to_key(name) in listed -> "listed"
+              name in home.missing -> "missing"
+              Map.has_key?(unsure, name) -> "unsure"
+              true -> "home"
+            end
+
+          [
+            icon(ri),
+            amount(ri, recipe, servings),
+            if(swap, do: swap.use, else: name),
+            state,
+            unsure[name]
+          ]
+        end,
+      moves: recipe |> Moves.for_recipe(servings) |> swapped(swaps)
+    })
+  end
+
+  @doc "A recipe as a plate on the rack: what it's called and how it looks, and not how it's made."
+  @spec face(Recipe.t(), pos_integer() | nil) :: map()
+  def face(%Recipe{} = recipe, servings \\ nil) do
+    %{
+      id: key(recipe, servings),
+      recipe: recipe.id,
+      name: recipe.title,
+      min: (recipe.prep_time_minutes || 0) + (recipe.cook_time_minutes || 0),
+      servings: servings || servings(recipe),
+      side: recipe.recipe_type == :component,
+      type: recipe.recipe_type,
+      star: recipe.favorite,
+      art: art(recipe),
+      draw: recipe.drawing,
+      own: is_binary(recipe.moves)
+    }
+  end
+
+  @doc "Every recipe as a plate, starred first."
+  @spec rack(Scope.t()) :: [map()]
+  def rack(%Scope{} = scope) do
+    ids = scope |> Recipes.list(sort: :alphabetical) |> Enum.map(& &1.id)
+
+    scope
+    |> Recipes.get_many(ids)
+    |> Enum.sort_by(&{!&1.favorite, String.downcase(&1.title)})
+    |> Enum.map(&face/1)
+  end
+
+  # What a plate without a drawing is made of: what the dish is, before what it's cooked with.
+  @basics ~w(water salt olive_oil butter sugar flour jar vinegar garlic lemon lime wine)
+
+  defp art(recipe) do
+    icons = recipe.recipe_ingredients |> Enum.map(&icon/1) |> Enum.uniq()
+    {basics, food} = Enum.split_with(icons, &(&1 in @basics))
+    Enum.take(food ++ basics, 3)
+  end
+
+  defp icon(ri), do: Icons.shown(ri.ingredient.icon, ri.ingredient.category)
+
+  defp amount(ri, recipe, servings) do
+    quantity = Recipes.scale_quantity(ri.quantity, recipe.base_servings, servings)
+    Shop.amount_label(%{quantity: quantity, unit: ri.unit}) || ""
+  end
+
+  defp swapped(parts, []), do: parts
+
+  defp swapped(parts, swaps) do
+    for part <- parts do
+      Map.update!(part, "steps", fn steps ->
+        for step <- steps,
+            do: Map.update!(step, "text", &Enum.reduce(swaps, &1, fn s, t -> swap_text(s, t) end))
+      end)
+    end
+  end
+
+  @doc """
+  A step's words with the swap in place: the whole word goes, so "vitlöken" becomes
+  "vitlökspulver" and not "vitlökspulveren".
+  """
+  @spec swap_text(swap(), String.t() | nil) :: String.t() | nil
+  def swap_text(swap, text) when is_binary(text),
+    do: Regex.replace(~r/(?<!\p{L})#{Regex.escape(swap.for)}\p{L}*/iu, text, fn _ -> swap.use end)
+
+  def swap_text(_swap, text), do: text
+
+  @doc "What cooking `recipe` takes, with a swap's food in place of what it stands for."
+  @spec uses(Recipe.t(), pos_integer(), [swap()], [String.t()]) :: [Pantry.use()]
+  def uses(recipe, servings, swaps, sides) do
+    own =
+      for use <- Recipes.uses(recipe, servings) do
+        case Enum.find(swaps, &same?(&1.for, use.name)) do
+          nil -> use
+          # A swap's amount is words, so it counts as used up.
+          swap -> %{name: swap.use, quantity: nil, unit: nil}
+        end
+      end
+
+    own ++
+      for side <- sides,
+          name <- Map.get(@sides, side, []),
+          do: %{name: name, quantity: nil, unit: nil}
+  end
+
+  defp same?(a, b), do: String.downcase(a) == String.downcase(b)
+
+  # ── The shelf ─────────────────────────────────────────────────────────────
+
+  # Everything at home. What goes off soonest lies first, then what Tore isn't sure is left, then
+  # what was seen last; the scene has room for the first few and keeps the rest in the cupboard.
+  defp shelf(kept) do
+    now = DateTime.utc_now()
+    today = Tore.Clock.today()
+
+    kept
+    |> Enum.map(&{&1, PantryItem.effective_belief(&1, now, today)})
+    |> Enum.reject(fn {_item, belief} -> belief == :missing end)
+    |> Enum.sort_by(fn {item, belief} -> rank(item, belief, today) end)
+    |> Enum.map(fn {item, belief} ->
+      %{
+        id: item.id,
+        name: item.name,
+        icon: Icons.shown(item.ingredient && item.ingredient.icon, PantryItem.section(item)),
+        amount: Shop.amount_label(item) || "",
+        place: PantryItem.kept_in(item),
+        soon: soon(item.expires_at, today),
+        unsure: belief == :uncertain
+      }
+    end)
+  end
+
+  defp rank(item, belief, today) do
+    days = if item.expires_at, do: Date.diff(item.expires_at, today), else: 1_000
+
+    {
+      if(days <= 3, do: days, else: 4),
+      if(PantryItem.kept_in(item) in ~w(fridge produce), do: 0, else: 1),
+      if(belief == :uncertain, do: 0, else: 1),
+      -DateTime.to_unix(item.last_seen_at || ~U[2000-01-01 00:00:00Z]),
+      item.id
+    }
+  end
+
+  defp soon(nil, _today), do: nil
+
+  defp soon(date, today) do
+    case Date.diff(date, today) do
+      days when days < 0 -> gettext("past its date")
+      0 -> gettext("today")
+      1 -> gettext("tomorrow")
+      days when days <= 3 -> gettext("%{count} days left", count: days)
+      _ -> nil
+    end
+  end
+
+  # ── The bag ───────────────────────────────────────────────────────────────
+
+  # This week's list, still to buy, in the order the household walks its store.
+  defp bag(scope) do
+    {:ok, %{items: items}} = Shop.load_list(scope, list_id(scope))
+    left = for {id, item} <- items, !item.checked, do: Map.put(item, :id, id)
+    icons = icons(scope, Enum.map(left, & &1.name))
+
+    for {_section, items} <- Shop.by_section(left, Shop.Walk.order(scope)), item <- items do
+      %{
+        id: item.id,
+        name: item.name,
+        icon:
+          icons[Ingredient.to_key(item.name)] || Icons.for_category(to_string(item[:section])),
+        amount: Shop.amount_label(item) || ""
+      }
+    end
+  end
+
+  # The pictures of what the household has bought or cooked with before, by key.
+  defp icons(scope, names) do
+    keys = Enum.map(names, &Ingredient.to_key/1)
+
+    from(i in Ingredient, where: i.key in ^keys, select: {i.key, i.icon, i.category})
+    |> Repo.all(Scope.repo_opts(scope))
+    |> Map.new(fn {key, icon, category} -> {key, Icons.shown(icon, category)} end)
+  end
+
+  @doc "The list the bag is: this week's, as on Shop."
+  @spec list_id(Scope.t()) :: String.t()
+  def list_id(%Scope{} = scope), do: Streams.shop_list(scope, Streams.monday(Tore.Clock.today()))
+
+  defp sides_missing(scope) do
+    %{missing: missing} =
+      Pantry.at_home(scope, @sides |> Map.values() |> List.flatten() |> Enum.uniq())
+
+    Map.new(@sides, fn {side, takes} -> {side, Enum.filter(takes, &(&1 in missing))} end)
+  end
+
+  # ── The frying pan: what can be made of this ──────────────────────────────
+
+  @doc """
+  Dishes that use what was put in the pan (pantry rows by id), the ones using most of it first and
+  among those the ones with least to buy. Ranked, with no model.
+  """
+  @spec made_of(Scope.t(), [integer()], pos_integer()) :: [Recipe.t()]
+  def made_of(%Scope{} = scope, item_ids, limit \\ 3) do
+    wanted =
+      for %{id: id, name: name} <- Pantry.list_kept(scope),
+          id in item_ids,
+          do: Ingredient.to_key(name)
+
+    ids = scope |> Recipes.list(sort: :alphabetical, type: :meal) |> Enum.map(& &1.id)
+    recipes = for recipe <- Recipes.get_many(scope, ids), do: {recipe, names(recipe)}
+
+    %{missing: missing} =
+      Pantry.at_home(scope, recipes |> Enum.flat_map(&elem(&1, 1)) |> Enum.uniq())
+
+    recipes
+    |> Enum.map(fn {recipe, names} ->
+      keys = Enum.map(names, &Ingredient.to_key/1)
+      {recipe, Enum.count(wanted, &(&1 in keys)), Enum.count(names, &(&1 in missing))}
+    end)
+    |> Enum.filter(fn {_recipe, used, _missing} -> used > 0 end)
+    |> Enum.sort_by(fn {recipe, used, missing} -> {-used, missing, recipe.title} end)
+    |> Enum.take(limit)
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  defp names(recipe), do: Enum.map(recipe.recipe_ingredients, & &1.ingredient.name)
+end

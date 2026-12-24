@@ -3,7 +3,7 @@ defmodule Tore.Recipes do
 
   require Logger
   alias Tore.{Repo, Scope}
-  alias Tore.Recipes.{Recipe, Ingredient, RecipeIngredient, RecipePart, Tag}
+  alias Tore.Recipes.{Drawing, Ingredient, Moves, Recipe, RecipeIngredient, RecipePart, Tag}
 
   @image_gen Application.compile_env(:tore, :image_gen_client)
   @http Application.compile_env(:tore, :http_client)
@@ -224,14 +224,14 @@ defmodule Tore.Recipes do
     end)
   end
 
-  # A part changed, so the meals that have it need their cooking order written again.
+  # A part changed, so the meals that have it need their cooking order and moves written again.
   defp clear_orders_with(scope, part_id) do
     meal_ids = Repo.all(from(p in RecipePart, where: p.part_id == ^part_id, select: p.recipe_id))
 
     if meal_ids != [] do
       Repo.update_all(
         from(r in Recipe, where: r.id in ^meal_ids),
-        [set: [steps: nil]],
+        [set: [steps: nil, moves: nil]],
         Scope.repo_opts(scope)
       )
     end
@@ -377,8 +377,8 @@ defmodule Tore.Recipes do
     do: recipe |> Recipe.decode_steps() |> Enum.sort_by(& &1["order"])
 
   @doc """
-  Has pi finish a recipe in the background (`harness/tasks/finish_recipe.md`): write its cook
-  steps when it has none, and draw its picture when it has none. `details` says what else, such
+  Has pi finish a recipe in the background (`harness/tasks/finish_recipe.md`): write the cook
+  steps and moves and draw the picture and dish it doesn't have. `details` says what else, such
   as "Its instructions were changed by hand." The changes arrive as `{:recipe_changed, id}`.
   """
   @spec finish(Scope.t(), integer(), String.t() | nil) :: :ok
@@ -398,6 +398,57 @@ defmodule Tore.Recipes do
     end
 
     :ok
+  end
+
+  @doc """
+  Has pi write the moves and draw the dish of every recipe that lacks either, one at a time, for
+  every household: those from before the kitchen could cook them. Each is a paid pi job out of the
+  household's month, so this is run by hand on the server
+  (`bin/tore eval "Tore.Recipes.finish_missing_moves()"`), never by the app. Stopped halfway, it
+  goes on with the rest the next time.
+  """
+  @spec finish_missing_moves() :: :ok
+  def finish_missing_moves do
+    lacking = from(r in Recipe, where: is_nil(r.moves) or is_nil(r.drawing))
+
+    for id <- Tore.Household.list_ids(),
+        scope = Scope.for_household(id),
+        recipe <- Repo.all(lacking, Scope.repo_opts(scope)) do
+      Tore.Agent.run(scope, "finish_recipe", nil, "Recipe #{recipe.id}.")
+    end
+
+    :ok
+  end
+
+  @doc """
+  Saves how the kitchen on screen cooks the recipe, as pi wrote it (`Moves.validate/1`). Moves and
+  drawing follow from the recipe and can be written again, so saving them has no undo.
+  """
+  @spec put_moves(Scope.t(), integer(), term()) :: :ok | {:error, String.t()}
+  def put_moves(%Scope{} = scope, recipe_id, parts) do
+    with {:ok, parts} <- Moves.validate(parts),
+         do: put_derived(scope, recipe_id, moves: Jason.encode!(parts))
+  end
+
+  @doc "Saves the recipe's dish as pi drew it (`Drawing.validate/1`)."
+  @spec put_drawing(Scope.t(), integer(), String.t()) :: :ok | {:error, String.t()}
+  def put_drawing(%Scope{} = scope, recipe_id, svg) do
+    with {:ok, svg} <- Drawing.validate(svg),
+         do: put_derived(scope, recipe_id, drawing: svg)
+  end
+
+  # Straight on the row: `update/3` would clear the cooking order of the meals it's a part of.
+  defp put_derived(scope, recipe_id, fields) do
+    query = from(r in Recipe, where: r.id == ^recipe_id)
+
+    case Repo.update_all(query, [set: fields], Scope.repo_opts(scope)) do
+      {1, _} ->
+        Phoenix.PubSub.broadcast(Tore.PubSub, topic(scope), {:recipe_changed, recipe_id})
+        :ok
+
+      {0, _} ->
+        {:error, "no recipe #{recipe_id} in this household"}
+    end
   end
 
   @doc """
@@ -510,7 +561,8 @@ defmodule Tore.Recipes do
 
   @doc """
   The recipe as it is now, as JSON, for undo to put back with `restore/3`: its fields, picture,
-  tags and ingredients.
+  tags and ingredients. Not its moves, which go when what they describe changes, by an undo too,
+  nor its drawing, which stays through both.
   """
   @spec snapshot(Recipe.t()) :: map()
   def snapshot(%Recipe{} = recipe) do
@@ -701,10 +753,32 @@ defmodule Tore.Recipes do
   defp maybe_update_ingredients(_scope, recipe, nil), do: {:ok, recipe}
 
   defp maybe_update_ingredients(scope, recipe, ingredients) do
+    before = ingredient_rows(recipe)
     Repo.delete_all(from ri in RecipeIngredient, where: ri.recipe_id == ^recipe.id)
     # insert_ingredients uses Repo.insert! — raises on failure, transaction rolls back
     insert_ingredients(scope, recipe, ingredients)
-    {:ok, recipe}
+
+    # Moves name the ingredients and their amounts, so they go when those change (as with the
+    # steps, `Recipe.changeset/2`). The same ones sent back, as every edit does, change nothing.
+    if ingredient_rows(recipe) == before,
+      do: {:ok, recipe},
+      else:
+        recipe
+        |> Ecto.Changeset.change()
+        |> Ecto.Changeset.force_change(:moves, nil)
+        |> Repo.update()
+  end
+
+  defp ingredient_rows(recipe) do
+    from(ri in RecipeIngredient,
+      where: ri.recipe_id == ^recipe.id,
+      order_by: ri.id,
+      select: {ri.ingredient_id, ri.quantity, ri.unit, ri.notes}
+    )
+    |> Repo.all()
+    |> Enum.map(fn {id, quantity, unit, notes} ->
+      {id, quantity && Decimal.normalize(quantity), unit, notes}
+    end)
   end
 
   @doc """

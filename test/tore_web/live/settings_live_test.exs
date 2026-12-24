@@ -340,10 +340,7 @@ defmodule ToreWeb.SettingsLiveTest do
        %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
 
-    assert has_element?(
-             view,
-             "#settings-list > .ph-gear-six-duotone, #settings-list [class*=ph-gear-six-duotone]"
-           )
+    assert has_element?(view, ~s(#settings-list .place [data-thing="settings"]))
 
     assert has_element?(view, ~s(a[href="/settings/memory"] .ph-brain-duotone))
 

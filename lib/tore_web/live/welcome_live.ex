@@ -25,10 +25,8 @@ defmodule ToreWeb.WelcomeLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <.page max_width={:md}>
+        <.place thing={:table} title={gettext("Welcome to Tore")} />
         <.card>
-          <h1 class="font-semibold text-[var(--text)] mb-2" style="font-size: var(--t-h1);">
-            {gettext("Welcome to Tore")}
-          </h1>
           <p class="text-[color:var(--muted)] mb-5" style="font-size: var(--t-body);">
             {gettext(
               "Pick the language your household keeps its recipes, lists and receipts in. It can't be changed later."

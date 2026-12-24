@@ -84,7 +84,7 @@ defmodule Tore.Recipes.PartsTest do
              )
   end
 
-  test "changing a part clears the cooking order of meals that have it", %{
+  test "changing a part clears the cooking order and moves of meals that have it", %{
     bearnaise: bearnaise,
     entrecote: entrecote
   } do
@@ -97,13 +97,18 @@ defmodule Tore.Recipes.PartsTest do
 
     {:ok, _} = Recipes.update(home_scope(), meal, %{steps: Jason.encode!([%{"order" => 1}])})
 
+    :ok =
+      Recipes.put_moves(home_scope(), meal.id, [
+        %{"steps" => [%{"do" => "show", "text" => "Värm ugnen."}]}
+      ])
+
     {:ok, _} =
       Recipes.update(home_scope(), Recipes.get!(home_scope(), bearnaise.id), %{
         ingredients: [%{name: "Smör", quantity: Decimal.new(250), unit: "g"}]
       })
 
     meal = Recipes.get!(home_scope(), meal.id)
-    assert meal.steps == nil
+    assert {meal.steps, meal.moves} == {nil, nil}
     assert {"Smör", "290", "g"} in amounts(meal)
   end
 

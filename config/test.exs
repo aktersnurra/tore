@@ -6,7 +6,7 @@ import Config
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
 config :tore, Tore.Repo,
-  database: Path.expand("../tore_test.db", __DIR__),
+  database: Path.expand("../tore_test#{System.get_env("MIX_TEST_PARTITION")}.db", __DIR__),
   pool_size: 1,
   pool: Ecto.Adapters.SQL.Sandbox,
   # SQLite has a single write lock, and the sandbox holds a transaction open for
@@ -71,6 +71,4 @@ config :tore, :draw_missing_pictures, false
 
 # Today switches to tomorrow at 21:00; in tests only when a test says so, whatever the hour.
 config :tore, :evening_over, 24
-# Cooking could start any time, so tests show when dinner will be ready whatever the hour.
-config :tore, :cooking_from_hour, 0
 config :tore, :learn, :off

@@ -35,7 +35,7 @@ defmodule Tore.MixProject do
   def application do
     [
       mod: {Tore.Application, []},
-      extra_applications: [:logger, :runtime_tools]
+      extra_applications: [:logger, :runtime_tools, :xmerl]
     ]
   end
 

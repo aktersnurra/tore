@@ -112,6 +112,8 @@ defmodule Tore.Mcp.ReadToolsTest do
              "base_servings" => 4,
              "prep_time_minutes" => 10,
              "has_picture" => false,
+             "has_moves" => false,
+             "has_drawing" => false,
              "ingredients" => [%{"item" => "Ost", "unit" => "st"}],
              "steps" => [%{"action" => "Koka pastan."}, %{"action" => "Riv osten."}]
            } = ok(home_scope(), "get_recipe", %{"recipe_id" => pasta.id})

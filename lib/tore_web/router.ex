@@ -69,6 +69,7 @@ defmodule ToreWeb.Router do
     pipe_through [:browser, :require_auth]
 
     get "/images/recipes/:id", RecipeImageController, :show
+    get "/images/drawings/:id", RecipeImageController, :drawing
     get "/", HomeController, :show
 
     live_session :welcome, on_mount: [{ToreWeb.Live.Auth, :require_authenticated}] do
@@ -80,10 +81,11 @@ defmodule ToreWeb.Router do
         {ToreWeb.Live.Auth, :require_authenticated},
         {ToreWeb.Live.Auth, :require_language}
       ] do
-      live "/today", HomeLive
+      live "/today", KitchenLive
       live "/plan", PlannerLive
       live "/recipes", RecipeLive
-      live "/recipes/:id/cook", CookLive
+      live "/recipes/:id/cook", KitchenLive, :cook
+      live "/recipes/:id/cards", CookLive
       live "/shop", ShopLive
       live "/pantry", PantryLive
       live "/budget", BudgetLive

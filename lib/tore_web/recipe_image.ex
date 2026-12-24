@@ -40,6 +40,14 @@ defmodule ToreWeb.RecipeImage do
   def srcset(recipe),
     do: Enum.map_join([720, 1440], ", ", &"#{__MODULE__.path(recipe, &1)} #{&1}w")
 
+  @doc """
+  Where the recipe's drawing is served (`Tore.Recipes.Drawing`), nil without one. The version in
+  the link is the drawing's own, so a new drawing is a new URL.
+  """
+  @spec drawing(%{id: integer(), drawing: String.t() | nil}) :: String.t() | nil
+  def drawing(%{drawing: nil}), do: nil
+  def drawing(%{id: id, drawing: svg}), do: ~p"/images/drawings/#{id}?#{[v: version(svg)]}"
+
   @doc "The storage key a signed URL's parts name, when the signature is Tore's."
   @spec verify(String.t(), String.t()) :: {:ok, String.t()} | :error
   def verify(signature, encoded_key) when is_binary(signature) and is_binary(encoded_key) do

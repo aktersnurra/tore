@@ -1,0 +1,286 @@
+defmodule ToreWeb.KitchenLiveTest do
+  use ToreWeb.ConnCase, async: false
+  import Phoenix.LiveViewTest
+  import Mox
+  import Tore.FakePi
+
+  alias Tore.{Kitchen, Pantry, Planning, Recipes, Streams}
+
+  setup :verify_on_exit!
+  setup :set_mox_from_context
+
+  setup do
+    user = user_fixture(name: "Gustaf")
+    conn = build_conn() |> Plug.Test.init_test_session(%{user_id: user.id})
+    %{conn: conn, user: user}
+  end
+
+  defp dish(title, things \\ [], attrs \\ %{}) do
+    {:ok, recipe} =
+      Recipes.create(
+        home_scope(),
+        Map.merge(
+          %{
+            title: title,
+            recipe_type: :meal,
+            base_servings: 4,
+            cook_time_minutes: 30,
+            ingredients: for(name <- things, do: %{name: name, quantity: nil, unit: nil})
+          },
+          attrs
+        )
+      )
+
+    recipe
+  end
+
+  defp plan(recipe, date) do
+    {:ok, _} =
+      Planning.assign_recipe(home_scope(), plan_id(date), Streams.slot_key(date), recipe.id, 4)
+
+    recipe
+  end
+
+  defp plan_id(date), do: Streams.plan(home_scope(), Streams.monday(date))
+  defp day(n), do: Date.add(Kitchen.first_day(), n)
+  defp iso(n), do: n |> day() |> Date.to_iso8601()
+
+  # What the page hands the scene.
+  defp data(view, name) do
+    [json] =
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("#kitchen")
+      |> LazyHTML.attribute("data-#{name}")
+
+    Jason.decode!(json)
+  end
+
+  defp plates(view), do: view |> data("scene") |> Map.fetch!("days") |> Enum.map(& &1["dish"])
+
+  defp send_event(view, event, params),
+    do: view |> element("#kitchen") |> render_hook(event, params)
+
+  test "sets the week on the table", %{conn: conn} do
+    soup = plan(dish("Soppa"), day(0))
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    assert [key, nil, nil, nil, nil, nil, nil] = plates(view)
+    assert key == "r#{soup.id}x4"
+    assert [%{"id" => ^key, "name" => "Soppa", "min" => 30}] = data(view, "dishes")
+  end
+
+  test "two plates change places, and Ångra puts them back", %{conn: conn} do
+    soup = plan(dish("Soppa"), day(0))
+    stew = plan(dish("Gryta"), day(3))
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "swap", %{a: iso(0), b: iso(3)})
+    assert ["r#{stew.id}x4", nil, nil, "r#{soup.id}x4", nil, nil, nil] == plates(view)
+
+    send_event(view, "undo", %{})
+    assert ["r#{soup.id}x4", nil, nil, "r#{stew.id}x4", nil, nil, nil] == plates(view)
+  end
+
+  test "a plate moved elsewhere moves here too", %{conn: conn} do
+    soup = plan(dish("Soppa"), day(0))
+    {:ok, view, _html} = live(conn, ~p"/today")
+    :ok = Planning.swap_days(home_scope(), day(0), day(1))
+    assert [nil, "r#{soup.id}x4", nil, nil, nil, nil, nil] == plates(view)
+  end
+
+  test "a dish is put on a day, taken off, and the day set to eating out", %{conn: conn} do
+    soup = dish("Soppa")
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "serve", %{day: iso(2), dish: "r#{soup.id}x6"})
+    assert Enum.at(plates(view), 2) == "r#{soup.id}x6"
+
+    send_event(view, "clear", %{day: iso(2), out: true})
+    assert %{"out" => true, "dish" => nil} = data(view, "scene")["days"] |> Enum.at(2)
+
+    send_event(view, "undo", %{})
+    assert Enum.at(plates(view), 2) == "r#{soup.id}x6"
+  end
+
+  test "offers other dishes for a day, without the ones on the table", %{conn: conn} do
+    plan(dish("Soppa"), day(0))
+    stew = dish("Gryta")
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "choices", %{day: iso(0)})
+    assert_reply(view, %{dishes: [key]})
+    assert key == "r#{stew.id}x4"
+    # With what it takes and how it's made, so it can be laid out at once.
+    assert Enum.any?(data(view, "dishes"), &(&1["id"] == key and is_list(&1["moves"])))
+  end
+
+  test "the pan finds dishes for what's put in it", %{conn: conn} do
+    {:ok, salmon} = Pantry.add_item(home_scope(), %{name: "lax", provenance: "manual"})
+    dish("Tacos", ["nötfärs"])
+    pasta = dish("Laxpasta", ["lax", "pasta"])
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "pan", %{items: [salmon.id]})
+    assert_reply(view, %{dishes: [key]})
+    assert key == "r#{pasta.id}x4"
+  end
+
+  test "the rack holds every recipe, starred first", %{conn: conn} do
+    dish("Ärtsoppa")
+    dish("Gryta")
+    star = dish("Wok")
+    Recipes.set_favorite(home_scope(), star.id, true)
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "rack", %{})
+    assert_reply(view, %{dishes: dishes})
+    assert ["Wok", "Gryta", "Ärtsoppa"] = Enum.map(dishes, & &1.name)
+  end
+
+  describe "the bag" do
+    test "something in the basket is put away at home, and taken back again", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/today")
+      send_event(view, "add_line", %{line: "3 dl grädde"})
+      assert [%{"id" => id, "name" => "grädde", "amount" => "3 dl"}] = data(view, "scene")["bag"]
+
+      send_event(view, "tick", %{id: id})
+      assert data(view, "scene")["bag"] == []
+      assert %{missing: []} = Pantry.at_home(home_scope(), ["grädde"])
+
+      send_event(view, "tick", %{id: id})
+      assert [%{"name" => "grädde"}] = data(view, "scene")["bag"]
+      assert %{missing: ["grädde"]} = Pantry.at_home(home_scope(), ["grädde"])
+    end
+
+    test "what a dish lacks goes on the list once", %{conn: conn} do
+      plan(dish("Gryta", ["lök", "grädde"]), day(0))
+      {:ok, view, _html} = live(conn, ~p"/today")
+      assert [_, _] = for([_, _, name, "missing", _] <- parts(view), do: name)
+
+      send_event(view, "add_items", %{names: ["lök", "grädde"]})
+      send_event(view, "add_items", %{names: ["lök", "grädde"]})
+
+      assert ["grädde", "lök"] =
+               data(view, "scene")["bag"] |> Enum.map(& &1["name"]) |> Enum.sort()
+
+      assert [_, _] = for([_, _, name, "listed", _] <- parts(view), do: name)
+    end
+  end
+
+  defp parts(view), do: view |> data("dishes") |> hd() |> Map.fetch!("parts")
+
+  test "something missing was at home after all", %{conn: conn} do
+    plan(dish("Gryta", ["lök"]), day(0))
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "have", %{name: "lök"})
+    assert [[_, _, "lök", "home", nil]] = parts(view)
+    send_event(view, "undo", %{})
+    assert [[_, _, "lök", "missing", nil]] = parts(view)
+  end
+
+  test "something Tore isn't sure of is still there, or gone", %{conn: conn} do
+    {:ok, item} =
+      Pantry.add_item(home_scope(), %{name: "lök", provenance: "manual", belief: "uncertain"})
+
+    plan(dish("Gryta", ["lök"]), day(0))
+    {:ok, view, _html} = live(conn, ~p"/today")
+    assert [[_, _, "lök", "unsure", id]] = parts(view)
+    assert id == item.id
+
+    send_event(view, "still_there", %{id: id})
+    assert [[_, _, "lök", "home", nil]] = parts(view)
+
+    send_event(view, "gone", %{id: id})
+    assert [[_, _, "lök", "missing", nil]] = parts(view)
+  end
+
+  describe "cooking" do
+    test "a served dinner marks the dish cooked and empties the shelf; Ångra undoes both", %{
+      conn: conn
+    } do
+      {:ok, _} = Pantry.add_item(home_scope(), %{name: "lax", provenance: "manual"})
+      {:ok, _} = Pantry.add_item(home_scope(), %{name: "gurka", provenance: "manual"})
+      salmon = plan(dish("Lax", ["lax"]), day(0))
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "cooked", %{dish: "r#{salmon.id}x4", sides: ["pressgurka"]})
+      assert_reply(view, %{gone: gone})
+      assert Enum.sort(gone) == ["gurka", "lax"]
+      assert Recipes.get!(home_scope(), salmon.id).last_used_at
+      assert data(view, "scene")["shelf"] == []
+
+      send_event(view, "undo", %{})
+      assert Recipes.get!(home_scope(), salmon.id).last_used_at == nil
+      assert length(data(view, "scene")["shelf"]) == 2
+    end
+
+    test "a recipe's Laga lays it on the table, for the servings asked and with its swaps", %{
+      conn: conn
+    } do
+      stew = dish("Gryta", ["vitlök"], %{instructions: "Finhacka vitlöken."})
+
+      {:ok, view, _html} =
+        live(
+          conn,
+          ~p"/recipes/#{stew.id}/cook?#{[servings: 2, from: "/recipes", swaps: %{"0" => %{for: "vitlök", use: "vitlökspulver"}}]}"
+        )
+
+      assert %{"dish" => key, "from" => "/recipes"} = data(view, "lay")
+      assert key == "r#{stew.id}x2"
+
+      assert %{"moves" => [%{"steps" => [step]}]} =
+               data(view, "dishes") |> Enum.find(&(&1["id"] == key))
+
+      assert step["text"] == "Finhacka vitlökspulver."
+    end
+
+    test "it doesn't send you to another site afterwards", %{conn: conn} do
+      stew = dish("Gryta")
+      {:ok, view, _html} = live(conn, ~p"/recipes/#{stew.id}/cook?from=https://example.com")
+      assert %{"from" => "/today"} = data(view, "lay")
+    end
+  end
+
+  describe "Tore" do
+    setup :fake_pi
+
+    test "what's said goes to pi with the table, and the answer comes back", ctx do
+      System.put_env("FAKE_PI_REPLY", "Då äter ni ute på fredag.")
+      soup = plan(dish("Soppa"), day(0))
+      {:ok, view, _html} = live(ctx.conn, ~p"/today")
+
+      send_event(view, "tell", %{text: "Vi äter ute på fredag"})
+
+      wait_for(fn ->
+        data(view, "said") ==
+          %{"text" => "Då äter ni ute på fredag.", "working" => nil, "note" => nil}
+      end)
+
+      asked = ctx.pi_log |> pi_records() |> inspect(limit: :infinity, printable_limit: :infinity)
+      assert asked =~ "recipe #{soup.id}"
+      assert asked =~ "Vi äter ute på fredag"
+    end
+
+    test "what went wrong is said at the table, until it's put away", ctx do
+      Application.put_env(
+        :tore,
+        :pi,
+        Keyword.put(Application.get_env(:tore, :pi), :command, ["false"])
+      )
+
+      {:ok, view, _html} = live(ctx.conn, ~p"/today")
+      send_event(view, "tell", %{text: "Lägg till mjölk"})
+
+      wait_for(fn ->
+        match?(%{"note" => "Tore kunde inte" <> _, "working" => nil}, data(view, "said"))
+      end)
+
+      refute has_element?(view, "#flash-error")
+      send_event(view, "dismiss_pi_reply", %{})
+      assert data(view, "said")["note"] == nil
+    end
+  end
+end

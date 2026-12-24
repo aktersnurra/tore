@@ -170,15 +170,16 @@ defmodule ToreWeb.DealsLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
-        <.top_bar title={gettext("Offers")} />
+        <.place thing={:deals} title={gettext("Offers")}>
+          <p>{week_line(@week)}</p>
+        </.place>
 
-        <header class="pt-2">
-          <p class="t-eyebrow">{week_line(@week)}</p>
-          <h1 data-role="headline" class="t-title mt-1">{headline(@page)}</h1>
+        <header class="mt-8">
+          <h2 data-role="headline" class="t-title">{headline(@page)}</h2>
           <p
             :if={sub = sub_line(@page)}
             class="mt-1 text-[color:var(--muted)]"
-            style="font-size: 14px;"
+            style="font-size: 15px;"
           >
             {sub}
           </p>

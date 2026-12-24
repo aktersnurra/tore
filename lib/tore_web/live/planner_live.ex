@@ -424,7 +424,15 @@ defmodule ToreWeb.PlannerLive do
       current_user={@current_user}
     >
       <.page max_width={:lg}>
-        <.top_bar>
+        <%!-- The page: the week, the way to the next one, and one line with the dates and the money --%>
+        <.place
+          thing={:plan}
+          title={
+            if @view == :month,
+              do: ToreWeb.Dates.month_year(@month),
+              else: gettext("Week %{week}", week: @week_number)
+          }
+        >
           <:actions>
             <.page_menu id="plan-menu">
               <.menu_item
@@ -437,19 +445,8 @@ defmodule ToreWeb.PlannerLive do
               </.menu_item>
             </.page_menu>
           </:actions>
-        </.top_bar>
-
-        <%!-- The page: its icon, the week, and one line with the dates and the money --%>
-        <header class="pt-1">
-          <.page_icon icon="ph-calendar-blank-duotone" tint="blue" />
-          <div class="mt-3 flex items-center justify-between gap-3">
-            <h1 :if={@view == :week} class="t-display num">
-              {gettext("Week %{week}", week: @week_number)}
-            </h1>
-            <h1 :if={@view == :month} class="t-display num">
-              {ToreWeb.Dates.month_year(@month)}
-            </h1>
-            <div class="-mr-2 flex shrink-0 items-center">
+          <:beside>
+            <div class="flex shrink-0 items-center">
               <button
                 type="button"
                 phx-click={if @view == :month, do: "prev_month", else: "prev_week"}
@@ -469,11 +466,10 @@ defmodule ToreWeb.PlannerLive do
                 <.icon name="ph-caret-right" class="size-5" />
               </button>
             </div>
-          </div>
+          </:beside>
           <p
             :if={@view == :month}
-            class="num mt-1 text-[color:var(--muted)]"
-            style="font-size: 15px;"
+            class="num"
           >
             {ngettext(
               "%{count} dinner planned",
@@ -481,7 +477,7 @@ defmodule ToreWeb.PlannerLive do
               planned_in(@month_weeks)
             )}
           </p>
-          <p :if={@view == :week} class="num mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
+          <p :if={@view == :week} class="num">
             {ToreWeb.Dates.range(@week_start, @week_end)}<span
               :if={@verdict}
               id={"week-verdict-#{@week_start}-#{@verdict.spent}-#{@verdict.budget}"}
@@ -489,7 +485,7 @@ defmodule ToreWeb.PlannerLive do
               class={[
                 "settle",
                 @verdict.budget && Decimal.gt?(@verdict.spent, @verdict.budget) &&
-                  "font-semibold text-[color:var(--warn)]"
+                  "font-bold underline decoration-[#ffd84d] decoration-2 underline-offset-4"
               ]}
             > · {verdict_line(@verdict)}</span>
             <.link
@@ -500,16 +496,20 @@ defmodule ToreWeb.PlannerLive do
               <span
                 id={"week-estimate-#{@week_start}-#{@budget.expected}-#{@budget.budget}"}
                 data-role="week-estimate"
-                class={["settle", @budget.over && "font-semibold text-[color:var(--warn)]"]}
+                class={[
+                  "settle",
+                  @budget.over &&
+                    "font-bold underline decoration-[#ffd84d] decoration-2 underline-offset-4"
+                ]}
               >
                 · {estimate_line(@budget)}
               </span>
             </.link>
           </p>
-        </header>
+        </.place>
 
         <%!-- The two views, then planning what's still open --%>
-        <div class="mt-4 flex items-center gap-1 border-b border-[color:var(--hairline)] pb-1.5">
+        <div class="mt-7 flex items-center gap-1 pb-1.5">
           <div class="flex gap-1" role="tablist">
             <button
               :for={
@@ -745,17 +745,7 @@ defmodule ToreWeb.PlannerLive do
 
         <%= if @recipe do %>
           <span class="flex min-w-0 items-center gap-3">
-            <span class="relative size-11 shrink-0 overflow-hidden rounded-[var(--r-md)]">
-              <img
-                :if={@recipe.image_path}
-                src={RecipeImage.path(@recipe, 256)}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                class="size-full object-cover"
-              />
-              <.blank_cover :if={!@recipe.image_path} dish={@recipe} icon_class="size-6" />
-            </span>
+            <.plate dish={@recipe} class="size-14" />
             <span class="min-w-0">
               <%!-- The name opens the recipe; the rest of the row opens the day. --%>
               <button
@@ -887,22 +877,9 @@ defmodule ToreWeb.PlannerLive do
       ]}>
         {@day.date.day}
       </span>
-      <span class="relative block aspect-square w-full overflow-hidden rounded-[var(--r-sm)] bg-[var(--sunken)]">
-        <img
-          :if={@recipe && @recipe.image_path}
-          src={RecipeImage.path(@recipe, 256)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          class="absolute inset-0 size-full object-cover"
-        />
-        <.blank_cover
-          :if={@recipe && !@recipe.image_path}
-          dish={@recipe}
-          icon_class="size-[55%]"
-        />
-        <span class="sr-only">{@recipe && @recipe.title}</span>
-      </span>
+      <.plate :if={@recipe} dish={@recipe} class="w-full" />
+      <span :if={!@recipe} class="dish-plate is-empty w-full"></span>
+      <span class="sr-only">{@recipe && @recipe.title}</span>
     </button>
     """
   end
@@ -986,7 +963,7 @@ defmodule ToreWeb.PlannerLive do
           <%!-- FRONT PANEL --%>
           <div class="slot-panel slot-panel-front overflow-hidden rounded-[var(--r-xl)]">
             <header class="flex items-center justify-between px-6 py-4 border-b border-[color:var(--hairline)]">
-              <h2 class="font-semibold text-[var(--text)]" style="font-size: var(--t-h2);">
+              <h2 class="t-head">
                 {slot_label(@slot_action.slot_key)}
               </h2>
               <button
@@ -999,20 +976,11 @@ defmodule ToreWeb.PlannerLive do
             </header>
 
             <%= if @selected_recipe do %>
-              <div class="relative aspect-[16/9] w-full">
-                <img
-                  :if={@selected_recipe.image_path}
-                  src={RecipeImage.path(@selected_recipe, 720)}
-                  srcset={RecipeImage.srcset(@selected_recipe)}
-                  sizes="(min-width: 768px) 28rem, calc(100vw - 2rem)"
-                  alt=""
-                  decoding="async"
-                  class="h-full w-full object-cover"
-                />
-                <.blank_cover :if={!@selected_recipe.image_path} dish={@selected_recipe} />
+              <div class="on-cloth flex justify-center py-5">
+                <.plate dish={@selected_recipe} class="size-44" width={720} />
               </div>
               <div class="px-6 pt-4">
-                <p class="font-semibold text-[var(--text)]" style="font-size: var(--t-h2);">
+                <p class="t-head">
                   {@selected_recipe.title}
                 </p>
                 <div :if={@selected_recipe.tags != []} class="flex flex-wrap gap-1.5 mt-2">
@@ -1050,10 +1018,7 @@ defmodule ToreWeb.PlannerLive do
                   >
                     <.icon name="ph-minus" class="size-4" />
                   </button>
-                  <span
-                    class="w-6 text-center font-semibold tabular-nums"
-                    style="font-size: var(--t-h2);"
-                  >
+                  <span class="t-head w-6 text-center tabular-nums">
                     {@slot_action.servings}
                   </span>
                   <button
@@ -1248,7 +1213,7 @@ defmodule ToreWeb.PlannerLive do
               >
                 <.icon name="ph-caret-left" class="size-5" />
               </button>
-              <h2 class="font-semibold text-[var(--text)]" style="font-size: var(--t-h2);">
+              <h2 class="t-head">
                 {gettext("Choose a recipe")}
               </h2>
             </header>
@@ -1336,17 +1301,7 @@ defmodule ToreWeb.PlannerLive do
           !@selected && "border-[color:var(--border)] hover:border-[color:var(--subtle)]"
         ]}
       >
-        <div class="relative size-12 shrink-0 overflow-hidden rounded-[var(--r-md)]">
-          <img
-            :if={@recipe.image_path}
-            src={RecipeImage.path(@recipe, 256)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            class="h-full w-full object-cover"
-          />
-          <.blank_cover :if={!@recipe.image_path} dish={@recipe} icon_class="size-6" />
-        </div>
+        <.plate dish={@recipe} class="size-14" />
         <div class="flex-1 min-w-0">
           <p class="font-semibold text-[var(--text)] truncate" style="font-size: var(--t-body);">
             {@recipe.title}

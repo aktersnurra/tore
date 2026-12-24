@@ -117,6 +117,78 @@ defmodule Tore.RecipesTest do
     end
   end
 
+  describe "put_moves/3 and put_drawing/3" do
+    @moves [%{"steps" => [%{"do" => "show", "text" => "Koka."}]}]
+    @drawing ~s|<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><circle r="9"/><circle r="8"/><circle r="7"/></svg>|
+
+    setup do
+      {:ok, recipe} =
+        Recipes.create(
+          home_scope(),
+          recipe_attrs(%{
+            instructions: "Koka.",
+            tags: ["snabbt"],
+            ingredients: [%{name: "Lök", quantity: Decimal.new(500), unit: "g"}]
+          })
+        )
+
+      :ok = Recipes.put_moves(home_scope(), recipe.id, @moves)
+      :ok = Recipes.put_drawing(home_scope(), recipe.id, @drawing)
+      # `recipe` was read before both, as a page that was open then has it.
+      %{recipe: recipe}
+    end
+
+    defp kept(recipe) do
+      now = Recipes.get!(home_scope(), recipe.id)
+      {now.moves != nil, now.drawing != nil}
+    end
+
+    test "both stay when what they describe does, the ingredients sent back whole too", %{
+      recipe: recipe
+    } do
+      {:ok, _} =
+        Recipes.update(home_scope(), recipe, %{
+          title: "Löksoppa",
+          instructions: "Koka.",
+          tags: [],
+          ingredients: [%{name: "Lök", quantity: 500.0, unit: "g"}]
+        })
+
+      assert kept(recipe) == {true, true}
+    end
+
+    test "changed steps, instructions or ingredients take the moves, not the drawing", %{
+      recipe: recipe
+    } do
+      for change <- [
+            %{steps: Jason.encode!([%{"order" => 1, "action" => "Stek."}])},
+            %{instructions: "Stek."},
+            %{ingredients: [%{name: "Lök", quantity: 600, unit: "g"}]},
+            %{ingredients: [%{name: "Morot", quantity: 600, unit: "g"}]}
+          ] do
+        :ok = Recipes.put_moves(home_scope(), recipe.id, @moves)
+        {:ok, _} = Recipes.update(home_scope(), recipe, change)
+        assert kept(recipe) == {false, true}, inspect(change)
+      end
+    end
+
+    test "an undo that puts other steps back takes them too, and one of a picture doesn't", %{
+      recipe: recipe
+    } do
+      undo = fn before -> Recipes.restore(home_scope(), recipe.id, before) end
+      before = recipe |> Recipes.snapshot() |> Jason.encode!() |> Jason.decode!()
+
+      {:ok, _} = Recipes.update(home_scope(), recipe, %{image_path: "new.jpg"})
+      :ok = undo.(before)
+      assert kept(recipe) == {true, true}
+
+      {:ok, _} = Recipes.update(home_scope(), recipe, %{instructions: "Stek."})
+      :ok = Recipes.put_moves(home_scope(), recipe.id, @moves)
+      :ok = undo.(before)
+      assert kept(recipe) == {false, true}
+    end
+  end
+
   describe "scale_quantity/3" do
     test "scales to the servings, whole numbers from 10, one decimal below" do
       assert Recipes.scale_quantity(Decimal.new(200), 4, 6) == Decimal.new(300)
@@ -143,6 +215,21 @@ defmodule Tore.RecipesTest do
 
       for recipe <- [a, b],
           do: assert(Enum.any?(prompts, &(&1 =~ "Recipe #{recipe.id}. Draw its picture again.")))
+    end
+
+    test "finish_missing_moves has pi finish only the recipes without moves or drawing", %{
+      pi_log: log
+    } do
+      {:ok, bare} = Recipes.create(home_scope(), recipe_attrs(%{title: "A"}))
+
+      {:ok, done} =
+        Recipes.create(home_scope(), recipe_attrs(%{title: "B", moves: "[]", drawing: "<svg/>"}))
+
+      assert :ok = Recipes.finish_missing_moves()
+
+      prompts = for %{"type" => "prompt", "message" => m} <- pi_records(log), do: m
+      assert Enum.any?(prompts, &(&1 =~ "Recipe #{bare.id}."))
+      refute Enum.any?(prompts, &(&1 =~ "Recipe #{done.id}."))
     end
 
     test "draw_missing_pictures has pi draw only the recipes without one, and only where it's on",

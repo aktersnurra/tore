@@ -7,6 +7,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Bordet: the app as one kitchen (2026-12-25, not merged)
+
+- `/today` is a kitchen seen from above that never scrolls: seven plates on a table, the shelf with what's at home, the shopping bag, the recipe book, a frying pan that finds dishes for what's put in it, and a stove. Drag a plate to swap two days; Ångra is in the speech bubble. `docs/specs/kitchen.md`.
+- A dinner is cooked at the stove, one acted-out step at a time, with only the gear the step needs. Food goes from raw to burnt on a scale tied to the clock; dragging the plate to how yours looks moves the clock and is remembered on the phone. Dinner and sides are timed backwards from when you eat.
+- Recipes got `moves` (steps the stove can act out) and `drawing` (the dish as SVG), both nullable (new migration). pi writes them in `finish_recipe` with `save_moves` and `draw_dish`. A recipe without moves has them read from its step text, with no model. `Tore.Recipes.finish_missing_moves/0`, run by hand, does the recipes from before; it costs a pi job each.
+- The five tabs and the menu are now a counter with the table, a line to Tore and a wooden drawer with every other page. The laptop's sidebar has the same places.
+- New look on every page (tokens "Köket"): each starts with a coloured wall and its thing, dishes lie on plates, a recipe opens on the tablecloth, and its ingredients have pictures. Two typefaces, from Google Fonts for now.
+- The step cards moved from `/recipes/:id/cook` to `/recipes/:id/cards`, in the recipe's ⋯. HomeLive is gone.
+- Each part of a partitioned test run has its own database (`MIX_TEST_PARTITION`).
+
 ### A setting for Tore planning the week (2026-12-11)
 
 - Settings → Tore has "Plan the coming week", a switch on the list, on by default (`households.plans_week`, new column). Off, the Friday-to-Sunday `plan_week` job skips the household; Plan's "Plan the open days" and the chat still plan when asked.

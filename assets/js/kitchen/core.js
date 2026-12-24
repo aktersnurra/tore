@@ -1,0 +1,230 @@
+/* What every part of the kitchen shares: making elements, food pictures, the dishes on the table and how each is
+   cooked (`T.dishes`, `T.scores`, filled from the page by table.js), and the clock. */
+export const T = {
+  dishes: {}, // what is on the table or can be put there, by the name the server gave it
+  scores: {}, // how each is cooked: parts, and in each part a list of moves
+  sv: {
+    chicken: "kyckling",
+    rice: "ris",
+    onion: "lök",
+    garlic: "vitlök",
+    cream: "grädde",
+    beef: "nötkött",
+    potato: "potatis",
+    tomato: "tomat",
+    butter: "smör",
+    egg: "ägg",
+    salmon: "lax",
+    pasta: "pasta",
+    noodles: "nudlar",
+    spinach: "spenat",
+    lemon: "citron",
+    lentil: "linser",
+    tin: "kokosmjölk",
+    carrot: "morot",
+    ginger: "ingefära",
+    cilantro: "koriander",
+    tortilla: "tortilla",
+    avocado: "avokado",
+    corn: "majs",
+    chili: "chili",
+    milk: "mjölk",
+    jar: "lingon",
+    flour: "mjöl",
+    bacon: "bacon",
+    shrimp: "räkor",
+    bell_pepper: "paprika",
+    lime: "lime",
+    mushroom: "svamp",
+    cheese: "ost",
+    yogurt: "yoghurt",
+    bread: "bröd",
+    banana: "banan",
+    salt: "salt",
+    coffee: "kaffe",
+    cucumber: "gurka",
+    apple: "äpple",
+    parsley: "persilja",
+    meatball: "köttbullar",
+    soup: "soppa",
+    pancake: "pannkaka",
+    strawberry: "jordgubbar",
+    broccoli: "broccoli",
+    basil: "basilika",
+    fish: "fisk",
+    sausage: "korv",
+    pizza: "pizza",
+    bean: "bönor",
+    zucchini: "zucchini",
+    wine: "vin",
+    cake: "tårta",
+    almond: "mandel",
+    baguette: "baguette",
+    beer: "öl",
+    blueberry: "blåbär",
+    candy: "godis",
+    chickpea: "kikärtor",
+    chocolate: "choklad",
+    cookie: "kaka",
+    crispbread: "knäckebröd",
+    croissant: "croissant",
+    dumpling: "dumplings",
+    fries: "pommes",
+    frozen: "frysvara",
+    grape: "vindruvor",
+    ham: "skinka",
+    honey: "honung",
+    ice_cream: "glass",
+    juice: "juice",
+    kale: "grönkål",
+    lamb: "lamm",
+    lettuce: "sallad",
+    maple_syrup: "lönnsirap",
+    mayonnaise: "majonnäs",
+    mint: "mynta",
+    oats: "havre",
+    olive: "oliver",
+    olive_oil: "olivolja",
+    orange: "apelsin",
+    oregano: "oregano",
+    peanut: "jordnötter",
+    pork: "fläskkött",
+    quinoa: "quinoa",
+    rosemary: "rosmarin",
+    soda: "läsk",
+    squid: "bläckfisk",
+    sugar: "socker",
+    tea: "te",
+    thyme: "timjan",
+    tofu: "tofu",
+    tuna: "tonfisk",
+    turkey: "kalkon",
+    vinegar: "vinäger",
+    walnut: "valnötter",
+    water: "vatten",
+    watermelon: "vattenmelon",
+  },
+  still: matchMedia("(prefers-reduced-motion: reduce)"),
+  long: (min) =>
+    min < 60 ? `${min} minuter` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`,
+  wait: (ms) => new Promise((r) => setTimeout(r, T.still.matches ? Math.min(ms, 60) : ms)),
+  cap: (s) => s.charAt(0).toUpperCase() + s.slice(1),
+
+  // How fast the kitchen clock goes: 1 is the clock on the wall. `?fast=60` runs a dinner in a minute, to look at it.
+  rate: Math.max(1, +new URLSearchParams(location.search).get("fast") || 1),
+  // Minutes into the day, now.
+  get today() {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  },
+
+  // Small things kept on this phone.
+  kept(name) {
+    try {
+      return JSON.parse(localStorage.getItem("tore:" + name));
+    } catch {
+      return null;
+    }
+  },
+  keep(name, value) {
+    try {
+      value === null
+        ? localStorage.removeItem("tore:" + name)
+        : localStorage.setItem("tore:" + name, JSON.stringify(value));
+    } catch {}
+  },
+
+  // The dinner on the stove, kept so that it is still there after a reload or a look at the shopping list.
+  stove: {
+    day: null,
+    save(s) {
+      if (s.ids.every((id) => T.dishes[id])) {
+        T.keep("cooking", {
+          ...s,
+          day: T.stove.day,
+          saved: Date.now(),
+          raw: s.ids.map((id) => T.dishes[id].raw || ""),
+        });
+      }
+    },
+    clear: () => T.keep("cooking", null),
+    // Six hours later nobody is coming back to it.
+    read() {
+      const s = T.kept("cooking");
+      return s && Date.now() - s.saved < 6 * 3600e3 ? s : null;
+    },
+  },
+
+  // The kitchen timer: two soft strokes on a bell, and a buzz. A browser lets a page sound once it has been touched.
+  ring() {
+    navigator.vibrate?.([160, 90, 160]);
+    try {
+      const a = T.bell ||= new AudioContext(), t0 = a.currentTime + .02;
+      a.resume();
+      for (const [at, f] of [[0, 1318.5], [.24, 1046.5]]) {
+        for (const [k, v, len] of [[1, .22, 1.5], [2.76, .07, .7], [5.4, .03, .35]]) {
+          const o = a.createOscillator(), g = a.createGain();
+          o.frequency.value = f * k;
+          g.gain.setValueAtTime(0, t0 + at);
+          g.gain.linearRampToValueAtTime(v, t0 + at + .006);
+          g.gain.exponentialRampToValueAtTime(.0001, t0 + at + len);
+          o.connect(g).connect(a.destination);
+          o.start(t0 + at);
+          o.stop(t0 + at + len + .05);
+        }
+      }
+    } catch {}
+  },
+
+  // el('button.a.b', {onclick, style}, child, 'text')
+  el(sel, props = {}, ...kids) {
+    const [tag, ...cls] = sel.split("."), n = document.createElement(tag || "div");
+    if (cls.length) n.className = cls.join(" ");
+    if (tag === "button") n.type = "button";
+    for (const [k, v] of Object.entries(props)) {
+      if (k.startsWith("on")) n[k] = v;
+      else if (k === "style") { for (const [p, x] of Object.entries(v)) n.style.setProperty(p, x); }
+      else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v);
+    }
+    n.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+    return n;
+  },
+  src: (key) => `/images/food/${FOOD[key] ? key : "jar"}.svg`,
+  food: (key, cls = "") => {
+    const i = T.el("img", { src: T.src(key), alt: "", draggable: "false" });
+    i.className = cls;
+    i.dataset.k = key;
+    return i;
+  },
+  // The picture of a dish: its drawing, or parts from the library until there is one.
+  art: (d) => {
+    const i = T.el("img", {
+      src: d.src ||= T.dishSrc(d.draw || (d.sketch ||= T.sketch(d))),
+      alt: "",
+      draggable: "false",
+    });
+    return T.el("span.art", { "aria-hidden": "true" }, i);
+  },
+
+  // Everything is laid out in one unit, so the kitchen keeps its proportions on any screen.
+  // `fn` gets the scene's size in that unit.
+  unit(root, fn) {
+    const set = () => {
+      const W = root.offsetWidth, H = root.offsetHeight;
+      if (!W || !H) return;
+      const u = Math.min(W / 100, H / 205), wide = W / H > 1.05;
+      const v = wide ? Math.min(H / 128, W / 190) : u;
+      root.style.setProperty("--k", u + "px"); // the stove keeps its own proportions
+      root.classList.toggle("wide", wide);
+      root.style.setProperty("--u", v + "px");
+      fn(W / v, H / v, wide);
+    };
+    const ro = new ResizeObserver(set);
+    ro.observe(root);
+    set();
+    return () => ro.disconnect();
+  },
+};
+
+/* The foods there are pictures of (`Tore.Pantry.Icons`), as keys. */
+export const FOOD = Object.fromEntries(Object.keys(T.sv).map((k) => [k, true]));

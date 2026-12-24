@@ -1,0 +1,223 @@
+defmodule Tore.KitchenTest do
+  use Tore.DataCase, async: false
+
+  alias Tore.{Kitchen, Pantry, Planning, Recipes, Shop, Streams}
+
+  setup do
+    Gettext.put_locale(ToreWeb.Gettext, "sv")
+    :ok
+  end
+
+  defp dish(title, things, attrs \\ %{}) do
+    {:ok, recipe} =
+      Recipes.create(
+        home_scope(),
+        Map.merge(
+          %{
+            title: title,
+            recipe_type: :meal,
+            base_servings: 4,
+            cook_time_minutes: 30,
+            ingredients:
+              for(
+                {name, quantity, unit} <- things,
+                do: %{name: name, quantity: quantity, unit: unit}
+              )
+          },
+          attrs
+        )
+      )
+
+    Recipes.get!(home_scope(), recipe.id)
+  end
+
+  defp plan(recipe, date, servings \\ 4) do
+    {:ok, _} =
+      Planning.assign_recipe(
+        home_scope(),
+        Streams.plan(home_scope(), Streams.monday(date)),
+        Streams.slot_key(date),
+        recipe.id,
+        servings
+      )
+  end
+
+  defp stock(name, attrs \\ %{}) do
+    {:ok, item} =
+      Pantry.add_item(home_scope(), Map.merge(%{name: name, provenance: "manual"}, attrs))
+
+    item
+  end
+
+  describe "scene/1" do
+    test "the next seven days, whichever week's plan they're in" do
+      first = Kitchen.first_day()
+      last = Date.add(first, 6)
+      soup = dish("Soppa", [{"lök", 2, "st"}])
+      plan(soup, first)
+      plan(soup, last, 6)
+
+      {scene, dishes} = Kitchen.scene(home_scope())
+
+      assert Enum.map(scene.days, & &1.key) ==
+               Enum.map(0..6, &(first |> Date.add(&1) |> Date.to_iso8601()))
+
+      assert hd(scene.days).dish == "r#{soup.id}x4"
+      assert List.last(scene.days).dish == "r#{soup.id}x6"
+      assert Enum.map(dishes, & &1.id) == ["r#{soup.id}x4", "r#{soup.id}x6"]
+    end
+
+    test "a day eating out, a day off and an open day are told apart" do
+      first = Kitchen.first_day()
+      out = Date.add(first, 1)
+      off = Date.add(first, 2)
+
+      {:ok, _} =
+        Planning.eat_out(
+          home_scope(),
+          Streams.plan(home_scope(), Streams.monday(out)),
+          Streams.slot_key(out),
+          %{}
+        )
+
+      plan(dish("Soppa", []), off)
+
+      {:ok, _} =
+        Planning.skip_meal(
+          home_scope(),
+          Streams.plan(home_scope(), Streams.monday(off)),
+          Streams.slot_key(off)
+        )
+
+      {%{days: [open, out, off | _]}, _} = Kitchen.scene(home_scope())
+      assert %{dish: nil, out: false, off: false} = open
+      assert %{dish: nil, out: true, off: false} = out
+      assert %{dish: nil, out: false, off: true} = off
+    end
+
+    test "what goes off soonest lies first on the shelf, and says so" do
+      today = Tore.Clock.today()
+      stock("ris")
+      stock("mjölk", %{expires_at: Date.add(today, 1)})
+      stock("lax", %{expires_at: today})
+
+      {%{shelf: shelf}, _} = Kitchen.scene(home_scope())
+      assert ["lax", "mjölk", "ris"] = Enum.map(shelf, & &1.name)
+      assert ["idag", "i morgon", nil] = Enum.map(shelf, & &1.soon)
+    end
+
+    test "the bag is this week's list, without what's in the basket" do
+      list = Kitchen.list_id(home_scope())
+      {:ok, _} = Shop.add_item(home_scope(), list, "grädde", Decimal.new(3), "dl", 1)
+      {:ok, _} = Shop.add_item(home_scope(), list, "lök", nil, nil, 1)
+      {:ok, _} = Shop.buy(home_scope(), list, "lök", 1)
+
+      {%{bag: bag}, _} = Kitchen.scene(home_scope())
+      assert [%{name: "grädde", amount: "3 dl"}] = bag
+    end
+  end
+
+  describe "dish/4" do
+    test "says of each thing whether it's at home, on the list, or missing" do
+      stew = dish("Gryta", [{"lök", 2, "st"}, {"grädde", 3, "dl"}, {"ris", 4, "dl"}])
+      stock("lök")
+      {:ok, _} = Shop.add_item(home_scope(), Kitchen.list_id(home_scope()), "grädde", nil, nil, 1)
+
+      assert [
+               [_, "2 st", "lök", "home", nil],
+               [_, "3 dl", "grädde", "listed", nil],
+               [_, "4 dl", "ris", "missing", nil]
+             ] =
+               Kitchen.dish(home_scope(), stew, 4).parts
+    end
+
+    test "amounts are for the servings, and so is the name" do
+      stew = dish("Gryta", [{"grädde", 3, "dl"}])
+      assert %{id: id, parts: [[_, "6 dl" | _]]} = Kitchen.dish(home_scope(), stew, 8)
+      assert Kitchen.from_key(id) == {:ok, stew.id, 8}
+    end
+
+    test "a swap goes by its own name, in the list and in the words" do
+      stew =
+        dish("Gryta", [{"vitlök", 2, "klyftor"}], %{instructions: "Finhacka vitlöken."})
+
+      swaps = [%{for: "vitlök", use: "vitlökspulver", note: nil}]
+
+      assert %{parts: [[_, _, "vitlökspulver", "home", _]], moves: [%{"steps" => [step]}]} =
+               Kitchen.dish(home_scope(), stew, 4, swaps: swaps)
+
+      assert step["text"] == "Finhacka vitlökspulver."
+    end
+  end
+
+  test "from_key/1 takes only a dish's name" do
+    for wrong <- ["", "r", "r1", "r1x0", "r1x99", "rax2", "pressgurka", nil, 3],
+        do: assert(Kitchen.from_key(wrong) == :error)
+  end
+
+  test "made_of/3: most used first, then least to buy" do
+    salmon = stock("lax")
+    spinach = stock("spenat")
+    stock("pasta")
+    both = dish("Lax med spenat", [{"lax", 600, "g"}, {"spenat", 200, "g"}, {"citron", 1, "st"}])
+    one = dish("Laxpasta", [{"lax", 400, "g"}, {"pasta", 400, "g"}])
+    more = dish("Laxsoppa", [{"lax", 400, "g"}, {"fänkål", 1, "st"}])
+    dish("Tacos", [{"nötfärs", 500, "g"}])
+
+    assert Kitchen.made_of(home_scope(), [salmon.id, spinach.id]) |> Enum.map(& &1.id) ==
+             [both.id, one.id, more.id]
+  end
+
+  test "uses/4 takes the sides' things too, and a swap's instead of what it stood for" do
+    stew = dish("Gryta", [{"grädde", 3, "dl"}])
+    swaps = [%{for: "grädde", use: "crème fraiche", note: nil}]
+
+    assert stew |> Kitchen.uses(4, swaps, ["morotter"]) |> Enum.map(& &1.name) ==
+             ["crème fraiche", "morot", "honung"]
+  end
+
+  describe "Planning.swap_days/3" do
+    test "swaps across weeks, eating out and all" do
+      # Sunday and Monday, so always two weeks' plans.
+      sunday = Date.add(Streams.monday(Tore.Clock.today()), 6)
+      monday = Date.add(sunday, 1)
+      soup = dish("Soppa", [])
+      plan(soup, sunday, 3)
+
+      {:ok, _} =
+        Planning.eat_out(
+          home_scope(),
+          Streams.plan(home_scope(), monday),
+          Streams.slot_key(monday),
+          %{
+            place: "Pizzerian"
+          }
+        )
+
+      :ok = Planning.swap_days(home_scope(), sunday, monday)
+
+      {:ok, this} =
+        Planning.load_plan(home_scope(), Streams.plan(home_scope(), Streams.monday(sunday)))
+
+      {:ok, next} = Planning.load_plan(home_scope(), Streams.plan(home_scope(), monday))
+      assert %{reason: "eating_out", place: "Pizzerian"} = this.slots[Streams.slot_key(sunday)]
+      assert %{recipe_id: id, servings: 3, skipped: false} = next.slots[Streams.slot_key(monday)]
+      assert id == soup.id
+    end
+
+    test "a dish moved to an empty day leaves its own day empty, and back again is as before" do
+      monday = Streams.monday(Tore.Clock.today())
+      tuesday = Date.add(monday, 1)
+      plan(dish("Soppa", []), monday)
+      {:ok, before} = Planning.load_plan(home_scope(), Streams.plan(home_scope(), monday))
+
+      :ok = Planning.swap_days(home_scope(), monday, tuesday)
+      {:ok, moved} = Planning.load_plan(home_scope(), Streams.plan(home_scope(), monday))
+      assert Map.keys(moved.slots) == [Streams.slot_key(tuesday)]
+
+      :ok = Planning.swap_days(home_scope(), tuesday, monday)
+      {:ok, back} = Planning.load_plan(home_scope(), Streams.plan(home_scope(), monday))
+      assert back.slots == before.slots
+    end
+  end
+end

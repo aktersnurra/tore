@@ -248,18 +248,12 @@ defmodule ToreWeb.PantryLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:lg}>
-        <.top_bar />
-
-        <header class="pt-1">
-          <.page_icon icon="ph-house-simple-duotone" tint="orange" />
-          <h1 class="t-display mt-3">{gettext("At home")}</h1>
-          <p class="num mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
-            {count_line(@kept, @soon)}
-          </p>
-        </header>
+        <.place thing={:home} title={gettext("At home")}>
+          <p class="num">{count_line(@kept, @soon)}</p>
+        </.place>
 
         <%!-- One line, like Shop's: "2 l mjölk" is two litres of milk --%>
-        <div class="sticky top-0 z-10 -mx-4 mt-3 bg-[var(--bg)] px-4">
+        <div class="sticky top-0 z-10 -mx-4 mt-3 bg-[var(--bg)] px-4 pt-4">
           <form
             id="put-away"
             phx-submit="put_away"

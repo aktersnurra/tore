@@ -1,0 +1,342 @@
+import { T } from "./core";
+
+/* Pictures of food. pi draws a dish as SVG, made of named parts (harness/tasks/draw_dish.md); the kitchen reads it, keeps
+   the parts and uses them again. Nothing a model writes reaches the page as it is: it is read into a dead document and
+   written out again from a short list of shapes and numbers. */
+{
+  const TAGS = ["g", "path", "circle", "ellipse", "rect", "use", "polygon", "line"],
+    NAME = /^[a-z][a-z0-9-]{0,30}$/,
+    HEAT = /^(#[0-9a-f]{6}|\.)( (#[0-9a-f]{6}|\.|-)){2}( (meat|fish|veg|potato|dough|cheese|egg))?$/,
+    N = /^-?\d*\.?\d+$/;
+  const CHECK = {
+    d: (v) => /^[\d\s.,eE+\-MmLlHhVvCcSsQqTtAaZz]+$/.test(v),
+    points: (v) => /^[\d\s.,\-]+$/.test(v),
+    transform: (v) => /^((translate|rotate|scale|skewX|skewY)\([\d\s.,\-]+\)[\s,]*)+$/.test(v.trim()),
+    fill: (v) => /^(#[0-9a-f]{3,8}|none)$/i.test(v),
+    stroke: (v) => /^(#[0-9a-f]{3,8}|none)$/i.test(v),
+    "stroke-linecap": (v) => /^(round|butt|square)$/.test(v),
+    "stroke-linejoin": (v) => /^(round|bevel|miter)$/.test(v),
+    "stroke-dasharray": (v) => /^[\d\s.,]+$/.test(v),
+    href: (v) => v[0] === "#" && NAME.test(v.slice(1)),
+    id: (v) => NAME.test(v),
+  };
+  for (
+    const k of [
+      "cx",
+      "cy",
+      "r",
+      "rx",
+      "ry",
+      "x",
+      "y",
+      "x1",
+      "y1",
+      "x2",
+      "y2",
+      "width",
+      "height",
+      "stroke-width",
+      "opacity",
+      "fill-opacity",
+      "stroke-opacity",
+    ]
+  ) CHECK[k] = (v) => N.test(v);
+  const write = (n, deep = 0) => {
+    const tag = n.localName;
+    if (!TAGS.includes(tag) || deep > 8) return "";
+    let a = "";
+    for (const { name, value } of n.attributes) {
+      const k = name === "xlink:href" ? "href" : name, v = value.trim();
+      if (CHECK[k] && CHECK[k](v)) a += ` ${k}="${v}"`;
+    }
+    const kids = [...n.children].map((c) => write(c, deep + 1)).join("");
+    return kids ? `<${tag}${a}>${kids}</${tag}>` : `<${tag}${a}/>`;
+  };
+  const uses = (s) => [...s.matchAll(/href="#([a-z0-9-]+)"/g)].map((m) => m[1]);
+
+  T.heatOf = T.heatOf || {}; // part → its colours raw, cooked and browned, when Claude wrote them
+  T.parts = T.parts || {}; // the library: name → what it looks like, round its own middle
+  // Also reads a drawing that isn't finished, so it can be shown while it is written.
+  T.readDrawing = (text) => {
+    const from = String(text).indexOf("<svg");
+    if (from < 0) return null;
+    const svg = new DOMParser().parseFromString(String(text).slice(from, from + 60000), "text/html")
+      .querySelector("svg");
+    if (!svg) return null;
+    const parts = {}, layers = [], heat = {};
+    for (const n of svg.children) {
+      if (n.localName === "defs" || n.localName === "symbol") {
+        for (const p of n.children) {
+          const id = p.getAttribute("id") || "";
+          if (NAME.test(id)) {
+            const m = write(p).replace(` id="${id}"`, "");
+            if (m) parts[id] = m;
+            const h = (p.getAttribute("data-heat") || "").trim().toLowerCase();
+            if (m && HEAT.test(h)) {
+              heat[id] = h;
+            }
+          }
+        }
+      } else {
+        const m = write(n);
+        if (m) layers.push(m);
+      }
+    }
+    return { parts, heat, layers: layers.slice(0, 160) };
+  };
+  // The parts a piece of drawing needs, and the parts those need.
+  const defs = (markup, own) => {
+    const got = {}, want = uses(markup);
+    while (want.length) {
+      const id = want.pop(), m = own[id] || T.parts[id];
+      if (!m || got[id]) continue;
+      got[id] = 1;
+      want.push(...uses(m).filter((u) => u !== id));
+    }
+    return Object.keys(got).map((id) => `<g id="${id}">${own[id] || T.parts[id]}</g>`).join("");
+  };
+  const pic = (markup, own = {}, box = "-100 -100 200 200") =>
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><defs>${
+        defs(markup, own)
+      }</defs>${markup}</svg>`,
+    );
+  const kept = new Map(),
+    keep = (k, fn) => {
+      if (!kept.has(k)) kept.set(k, fn());
+      return kept.get(k);
+    };
+
+  T.drawings = T.drawings || {}; // dish → { parts of its own, layers }
+  T.dishSrc = (d) => pic(d.layers.join(""), d.parts);
+  // In a handful of layers, back to front, for a plate that is laid in front of you.
+  T.dishLayers = (d, most = 9) => {
+    const n = Math.min(most, d.layers.length), out = [];
+    for (let i = 0; i < n; i++) {
+      out.push(
+        pic(
+          d.layers.slice(Math.round(i * d.layers.length / n), Math.round((i + 1) * d.layers.length / n)).join(
+            "",
+          ),
+          d.parts,
+        ),
+      );
+    }
+    return out;
+  };
+  T.newParts = (d) => Object.keys(d.parts).filter((id) => !T.parts[id]);
+  T.keepParts = (d) => {
+    const fresh = T.newParts(d);
+    for (const id of fresh) {
+      T.parts[id] = d.parts[id];
+      if (d.heat && d.heat[id]) T.heatOf[id] = d.heat[id];
+    }
+    return fresh;
+  };
+
+  // A part on its own, cut out as tightly as it is drawn.
+  let ruler;
+  const NS = "http://www.w3.org/2000/svg";
+  T.pic = pic;
+  T.partIn = (id, markup) => {
+    const r = T.part(id).size / 2;
+    return pic(markup, {}, `${-r} ${-r} ${2 * r} ${2 * r}`);
+  }; // the same cut-out in other colours
+  T.part = (id) =>
+    keep("part " + id, () => {
+      if (!T.parts[id]) return null;
+      if (!ruler) {
+        ruler = document.createElementNS(NS, "svg");
+        ruler.setAttribute("style", "position:absolute;width:0;height:0;left:-99px;visibility:hidden");
+        document.body.append(ruler);
+      }
+      const doc = new DOMParser().parseFromString(
+        `<svg xmlns="${NS}"><defs>${defs(T.parts[id], {})}</defs><g>${T.parts[id]}</g></svg>`,
+        "image/svg+xml",
+      ).documentElement;
+      ruler.replaceChildren(...[...doc.childNodes].map((n) => document.importNode(n, true)));
+      const b = ruler.lastElementChild.getBBox(),
+        r = Math.max(Math.abs(b.x), Math.abs(b.y), Math.abs(b.x + b.width), Math.abs(b.y + b.height)) + 1 +
+          Math.max(0, ...[...T.parts[id].matchAll(/stroke-width="([\d.]+)"/g)].map((m) => m[1] / 2));
+      return { src: pic(T.parts[id], {}, `${-r} ${-r} ${2 * r} ${2 * r}`), size: 2 * r };
+    });
+
+  /* ---- what a food becomes under the knife, and what it is when it goes in whole ---- */
+  const CUT = {
+    chicken: ["chicken-piece"],
+    turkey: ["chicken-piece"],
+    beef: ["beef-chunk"],
+    lamb: ["beef-chunk"],
+    pork: ["pork-piece"],
+    salmon: ["salmon-piece"],
+    fish: ["fish-piece"],
+    tuna: ["tuna-piece"],
+    bacon: ["bacon-strip"],
+    ham: ["ham-strip"],
+    sausage: ["sausage-slice"],
+    tofu: ["tofu-cube"],
+    squid: ["squid-ring"],
+    shrimp: ["shrimp"],
+    meatball: ["meatball"],
+    onion: ["onion-ring", "onion-dice", "onion-dice"],
+    garlic: ["garlic-slice"],
+    ginger: ["ginger-slice"],
+    carrot: ["carrot-slice"],
+    potato: ["roast-potato"],
+    tomato: ["tomato-wedge"],
+    bell_pepper: ["pepper-strip", "pepper-dice"],
+    mushroom: ["mushroom"],
+    spinach: ["spinach-leaf"],
+    lettuce: ["lettuce-leaf"],
+    kale: ["kale-leaf"],
+    cucumber: ["cucumber-slice"],
+    zucchini: ["zucchini-slice"],
+    broccoli: ["broccoli-floret"],
+    corn: ["corn-kernels"],
+    avocado: ["avocado-slice"],
+    chili: ["chili-ring"],
+    bean: ["green-bean"],
+    chickpea: ["chickpea"],
+    olive: ["olive-slice"],
+    lemon: ["lemon-slice"],
+    lime: ["lime-wedge"],
+    orange: ["orange-slice"],
+    apple: ["apple-slice"],
+    banana: ["banana-slice"],
+    strawberry: ["strawberry-half"],
+    blueberry: ["blueberry"],
+    grape: ["grape"],
+    almond: ["almond"],
+    walnut: ["walnut-half"],
+    peanut: ["peanut"],
+    chocolate: ["chocolate-piece"],
+    parsley: ["parsley-leaf"],
+    cilantro: ["coriander-leaf"],
+    basil: ["basil-leaf"],
+    mint: ["mint-leaf"],
+    thyme: ["thyme-sprig"],
+    rosemary: ["rosemary-sprig"],
+    oregano: ["parsley-leaf"],
+    cheese: ["cheese-cube"],
+    bread: ["bread-piece"],
+    baguette: ["baguette-slice"],
+    crispbread: ["cracker"],
+    cookie: ["cookie"],
+    tortilla: ["tortilla"],
+    pasta: ["pasta-ribbon"],
+    noodles: ["noodle-nest"],
+    dumpling: ["dumpling"],
+    fries: ["french-fry"],
+    pancake: ["pancake"],
+    egg: ["boiled-egg-half"],
+    butter: ["butter-knob"],
+  };
+  const WHOLE = {
+    salmon: ["salmon-fillet", 1, 20],
+    fish: ["fish-piece", 3, 11],
+    chicken: ["chicken-piece", 6, 10],
+    turkey: ["chicken-piece", 6, 10],
+    pork: ["pork-piece", 5, 10],
+    lamb: ["beef-chunk", 5, 10],
+    beef: ["entrecote-steak", 1, 23],
+    tofu: ["tofu-cube", 6, 8.5],
+    shrimp: ["shrimp", 7, 10.5],
+    squid: ["squid-ring", 7, 8],
+    meatball: ["meatball", 8, 9],
+    sausage: ["sausage-slice", 7, 8],
+    bacon: ["bacon-strip", 6, 10],
+    potato: ["potato", 7, 9.5],
+    spinach: ["spinach-leaf", 9, 10],
+    noodles: ["noodle-nest", 3, 14],
+    pasta: ["pasta-ribbon", 6, 10],
+    tortilla: ["tortilla", 3, 15],
+    dumpling: ["dumpling", 6, 10],
+    mushroom: ["mushroom", 7, 8.5],
+    broccoli: ["broccoli-floret", 6, 9],
+    bean: ["green-bean", 9, 9],
+    fries: ["french-fry", 10, 9],
+    pancake: ["pancake", 1, 22],
+    onion: ["pearl-onion", 6, 8.5],
+    butter: ["butter-knob", 1, 13],
+    lettuce: ["lettuce-leaf", 6, 11],
+    kale: ["kale-leaf", 7, 10],
+  };
+  const mince = (k, words) =>
+      ["beef", "pork", "lamb", "chicken", "turkey"].includes(k) && /färs|taco/i.test(words),
+    steak = /entrec|biff|steak|oxfil|kotlett/i;
+  const have = (id) => T.parts[id] ? id : null;
+  T.cut = (k, words, i = 0) => {
+    if (mince(k, words)) return have("mince-crumb");
+    const c = CUT[k];
+    return c ? have(c[i % c.length]) || have(c[0]) : null;
+  };
+  T.whole = (k, words) => {
+    const w = mince(k, words)
+      ? ["mince-crumb", 14, 6.5]
+      : /bitar|tärna/i.test(words) && CUT[k] && !["shrimp", "meatball"].includes(k)
+      ? [CUT[k][0], 7, 9]
+      : k === "beef" && !steak.test(words)
+      ? ["beef-chunk", 7, 10]
+      : WHOLE[k] || (CUT[k] && k !== "egg" ? [CUT[k][0], 5, 8.5] : null);
+    return w && have(w[0]) ? { part: w[0], n: w[1], w: w[2] } : null;
+  };
+
+  // No drawing yet: a plate put together from the library, so it is never blank and never a stack of stickers.
+  const BED = {
+    rice: "#fffaf0",
+    quinoa: "#efdcae",
+    potato: "#ffe9a6",
+    cream: "#f6cf7c",
+    tin: "#f0b45a",
+    soup: "#e0922f",
+    lentil: "#d8862f",
+    noodles: "#ffd75e",
+    pasta: "#ffd98a",
+    milk: "#fff3d6",
+    yogurt: "#fff3d6",
+    cheese: "#ffd75e",
+    flour: "#f3d9a8",
+  };
+  T.sketch = (d) => {
+    const all = [...new Set([...(d.art || []), ...d.parts.map((p) => p[0])])],
+      bed = all.find((k) => BED[k]),
+      green =
+        all.find((k) =>
+          ["parsley", "cilantro", "basil", "mint", "spinach", "thyme", "rosemary"].includes(k)
+        ) || "parsley",
+      main = all.filter((k) =>
+        T.cut(k, "") && k !== green && !(k === bed && !["potato", "cheese"].includes(k))
+      ).slice(0, 4),
+      c = BED[bed] || "#ffe9a6";
+    const at1 = (id, x, y, r, s) =>
+        id &&
+        `<use href="#${id}" transform="translate(${x.toFixed(1)} ${
+          y.toFixed(1)
+        }) rotate(${r}) scale(${s})"/>`,
+      out = [
+        `<path d="M-64 -14C-62 -52 -22 -70 14 -64C52 -58 72 -28 66 8C60 46 28 68 -8 64C-44 60 -66 24 -64 -14Z" fill="#4a1626" opacity=".16" transform="translate(2 4)"/>`,
+        `<path d="M-64 -14C-62 -52 -22 -70 14 -64C52 -58 72 -28 66 8C60 46 28 68 -8 64C-44 60 -66 24 -64 -14Z" fill="${c}"/>`,
+        '<path d="M-48 -22C-42 -46 -18 -56 4 -54C-20 -44 -36 -30 -48 -22Z" fill="#fff" opacity=".45"/>',
+      ];
+    main.forEach((k, j) => {
+      const n = [8, 6, 5, 4][j];
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4 + j * 1.3, r = [44, 46, 38, 30][j] * Math.sqrt((i + .5) / n);
+        out.push(
+          at1(
+            T.cut(k, d.name, i),
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            (i * 67 + j * 40) % 360,
+            [1.05, .95, .9, .85][j],
+          ),
+        );
+      }
+    });
+    for (let i = 0; i < 4; i++) {
+      out.push(at1(T.cut(green, ""), Math.cos(i * 1.9 + .6) * 30, Math.sin(i * 1.9 + .6) * 32, i * 80, .8));
+    }
+    return { parts: {}, layers: out.filter(Boolean) };
+  };
+}

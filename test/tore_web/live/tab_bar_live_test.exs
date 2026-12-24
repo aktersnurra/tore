@@ -10,41 +10,31 @@ defmodule ToreWeb.TabBarLiveTest do
 
   defp bar(view), do: find_live_child(view, "tab-bar-live")
 
-  test "every main screen has the tab bar, with Tore in the middle", %{conn: conn} do
+  test "every screen has the bar: the table, a line to Tore and the drawer", %{conn: conn} do
     for path <- [~p"/today", ~p"/plan", ~p"/shop", ~p"/recipes", ~p"/settings"] do
       {:ok, view, _html} = live(conn, path)
+      render_hook(bar(view), "here", %{"path" => path})
       html = bar(view) |> element(~s([data-role="tab-bar"])) |> render()
 
-      hrefs = Regex.scan(~r/href="([^"]+)"/, html) |> Enum.map(&List.last/1)
-
-      assert ["/today", "/plan", "/capture" <> _, "/shop", "/recipes"] = hrefs,
-             "unexpected tabs on #{path}: #{inspect(hrefs)}"
+      for label <- ["Bordet", "Säg till Tore", "Lådan"],
+          do: assert(html =~ label, "no #{label} on #{path}")
     end
   end
 
-  test "marks the current tab; prep counts as the plan", %{conn: conn} do
+  test "at the table Tore is told on the spot; elsewhere the chat opens", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/today")
 
-    render_hook(bar(view), "here", %{"path" => "/prep"})
+    render_hook(bar(view), "here", %{"path" => "/today"})
+    assert has_element?(bar(view), ~s(#tell input[name="text"]))
+    refute has_element?(bar(view), ~s([data-role="tab-tore"]))
+    assert has_element?(bar(view), ~s([data-role="tab-table"][aria-current="page"]))
 
-    assert bar(view) |> element(~s([data-role="tab-bar"] a[aria-current="page"])) |> render() =~
-             ~s(href="/plan")
+    render_hook(bar(view), "here", %{"path" => "/recipes/4/cook"})
+    assert has_element?(bar(view), ~s([data-role="tab-table"][aria-current="page"]))
 
-    render_hook(bar(view), "here", %{"path" => "/settings"})
-    refute has_element?(bar(view), ~s([data-role="tab-bar"] a[aria-current="page"]))
-  end
-
-  test "every tab is named, the current one's icon is filled, and nothing sparkles", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/today")
     render_hook(bar(view), "here", %{"path" => "/plan"})
-    html = render(bar(view))
-
-    for label <- ["Idag", "Plan", "Tore", "Inköp", "Recept"], do: assert(html =~ label)
-
-    assert bar(view) |> element(~s([data-role="tab-bar"] a[aria-current="page"])) |> render() =~
-             "ph-calendar-blank-fill"
-
-    refute html =~ "sparkles"
+    refute has_element?(bar(view), "#tell")
+    refute has_element?(bar(view), ~s([data-role="tab-table"][aria-current]))
   end
 
   test "Tore opens the chat over the page, which it returns to, query string and all", %{
@@ -57,93 +47,43 @@ defmodule ToreWeb.TabBarLiveTest do
              ~s(href="/capture?return_to=%2Frecipes%3Ftag%3Dfisk")
   end
 
-  test "every tab's top bar has the menu, and Today no longer has a gear", %{conn: conn} do
-    for path <- [~p"/today", ~p"/plan", ~p"/shop", ~p"/recipes"] do
-      {:ok, view, _html} = live(conn, path)
-      assert has_element?(view, ~s([data-role="open-menu"])), "no menu on #{path}"
-    end
-
-    # Settings lives in the menu's foot now, not on the page.
-    {:ok, view, _html} = live(conn, ~p"/today")
-    refute view |> element("main") |> render() =~ "ph-gear-six"
-  end
-
-  describe "the menu" do
-    setup do
-      scope = home_scope()
-      {:ok, stew} = Tore.Recipes.create(scope, %{title: "Kycklinggryta", recipe_type: :meal})
-      {:ok, buns} = Tore.Recipes.create(scope, %{title: "Kanelbullar", recipe_type: :baking})
-      :ok = Tore.Recipes.set_favorite(scope, buns.id, true)
-
-      today = Tore.Clock.today()
-      plan_id = Tore.Streams.plan(scope, Tore.Streams.monday(today))
-      Tore.Planning.assign_recipe(scope, plan_id, Tore.Streams.slot_key(today), stew.id, 4)
-
-      %{stew: stew, buns: buns}
-    end
-
-    test "opens on the rest of the week, the starred recipes, the collections and settings", %{
-      conn: conn,
-      stew: stew,
-      buns: buns
-    } do
+  describe "the drawer" do
+    test "holds the rest of the app, each place a thing", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/plan")
-      refute has_element?(bar(view), ~s([data-role="menu"]))
+      render_hook(bar(view), "here", %{"path" => "/plan"})
 
-      render_hook(bar(view), "open_menu", %{})
-
-      tonight =
-        bar(view)
-        |> element(~s([data-role="menu-day"].is-current[href="/recipes?id=#{stew.id}"]))
-        |> render()
-
-      assert tonight =~ "Kycklinggryta"
-      assert tonight =~ "ikväll"
-
-      days = Regex.scan(~r/data-role="menu-day"/, render(bar(view)))
-      assert length(days) == 8 - Date.day_of_week(Tore.Clock.today())
-
-      assert bar(view) |> element(~s([data-role="menu-favorite"])) |> render() =~ "Kanelbullar"
-
-      assert has_element?(
-               bar(view),
-               ~s([data-role="menu-favorite"][href="/recipes?id=#{buns.id}"])
-             )
-
-      assert bar(view)
-             |> element(~s([data-role="menu-collection"][href="/recipes?type=meal"]))
-             |> render() =~ ~r/Middag.*1/s
-
-      assert bar(view)
-             |> element(~s([data-role="menu-collection"][href="/recipes?type=assembly"]))
-             |> render() =~ ~r/>\s*0\s*</
-
-      assert has_element?(bar(view), ~s([data-role="menu-settings"][href="/settings"]))
-
-      # Ask Tore leads, under the household; Members and diet live inside Settings.
-      menu = bar(view) |> element(~s([data-role="menu"])) |> render()
-      [before_week, _] = String.split(menu, ~s(data-role="menu-day"), parts: 2)
-      assert before_week =~ ~s(data-role="menu-ask")
-      assert menu =~ ~s(href="/budget")
-      assert menu =~ ~s(data-role="menu-deals")
-      assert menu =~ ~s(href="/deals")
-      refute menu =~ "/settings#members"
-      refute menu =~ "/settings#diet"
-    end
-
-    test "closes on the scrim, on Escape, and when a link is followed", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/plan")
-
-      for close <- [
-            &render_click(&1, "close_menu", %{}),
-            &render_keydown(&1, "close_menu", %{"key" => "Escape"}),
-            &render_hook(&1, "here", %{"path" => "/recipes"})
+      for {name, href} <- [
+            plan: "/plan",
+            shop: "/shop",
+            home: "/pantry",
+            recipes: "/recipes",
+            deals: "/deals",
+            budget: "/budget",
+            chats: "/capture?return_to=%2Fplan",
+            settings: "/settings"
           ] do
-        render_hook(bar(view), "open_menu", %{})
-        assert has_element?(bar(view), ~s([data-role="menu"]))
-        close.(bar(view))
-        refute has_element?(bar(view), ~s([data-role="menu"]))
+        assert has_element?(
+                 bar(view),
+                 ~s([data-role="menu"] [data-role="menu-#{name}"][href="#{href}"] [data-thing="#{name}"])
+               )
       end
+    end
+
+    test "marks where you are; prep counts as the plan, a recipe's page as Recipes", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/today")
+      here = ~s([data-role="menu"] a[aria-current="page"])
+
+      for {path, name} <- [
+            {"/prep", "plan"},
+            {"/recipes", "recipes"},
+            {"/budget/receipts/1", "budget"}
+          ] do
+        render_hook(bar(view), "here", %{"path" => path})
+        assert bar(view) |> element(here) |> render() =~ ~s(data-role="menu-#{name}")
+      end
+
+      render_hook(bar(view), "here", %{"path" => "/today"})
+      refute has_element?(bar(view), here)
     end
   end
 
@@ -167,34 +107,51 @@ defmodule ToreWeb.TabBarLiveTest do
       assert bar(view) |> element(~s([data-role="sidebar"])) |> render() =~ "Rydholms"
     end
 
-    test "holds the tabs with Tore among them, and marks where you are", %{conn: conn} do
+    test "holds the table and every place in the drawer, and marks where you are", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/today")
       render_hook(bar(view), "here", %{"path" => "/recipes", "wide" => true})
 
-      tabs =
-        Regex.scan(
-          ~r/data-role="side-tab"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*data-role="side-tab"/,
-          bar(view) |> element(~s([data-role="sidebar"])) |> render()
-        )
-        |> Enum.map(fn match -> Enum.find(tl(match), &(&1 != "")) end)
+      places =
+        bar(view)
+        |> element(~s([data-role="sidebar"]))
+        |> render()
+        |> Floki.parse_fragment!()
+        |> Floki.find(~s([data-role="side-tab"]))
+        |> Enum.flat_map(&Floki.attribute(&1, "href"))
 
-      assert tabs == ["/today", "/plan", "/capture?return_to=%2Frecipes", "/shop", "/recipes"]
+      assert places ==
+               ~w(/today /plan /shop /pantry /recipes /deals /budget /capture?return_to=%2Frecipes /settings)
 
       assert bar(view)
              |> element(~s([data-role="sidebar"] a[aria-current="page"]))
              |> render() =~ ~s(href="/recipes")
+    end
 
-      # Settings sits alone at the foot; Tore is a row with the tabs, not a bar.
-      refute has_element?(bar(view), ~s([data-role="sidebar"] [data-role="menu-ask"]))
+    test "has the rest of the week, starred recipes and the collections", %{conn: conn} do
+      {:ok, stew} =
+        Tore.Recipes.create(home_scope(), %{title: "Kycklinggryta", recipe_type: :meal})
 
-      assert has_element?(
-               bar(view),
-               ~s([data-role="sidebar"] [data-role="side-foot"] [data-role="menu-settings"])
-             )
+      today = Tore.Clock.today()
+      plan_id = Tore.Streams.plan(home_scope(), Tore.Streams.monday(today))
+      Tore.Planning.assign_recipe(home_scope(), plan_id, Tore.Streams.slot_key(today), stew.id, 4)
 
-      refute bar(view)
-             |> element(~s([data-role="sidebar"] [data-role="menu-sections"]))
-             |> render() =~ ~s(data-role="menu-settings")
+      {:ok, view, _html} = live(conn, ~p"/plan")
+      render_hook(bar(view), "here", %{"path" => "/plan", "wide" => true})
+
+      tonight =
+        bar(view)
+        |> element(~s([data-role="menu-day"][href="/recipes?id=#{stew.id}"]))
+        |> render()
+
+      assert tonight =~ "Kycklinggryta"
+      assert tonight =~ "ikväll"
+
+      days = Regex.scan(~r/data-role="menu-day"/, render(bar(view)))
+      assert length(days) == 8 - Date.day_of_week(today)
+
+      assert bar(view)
+             |> element(~s([data-role="menu-collection"][href="/recipes?type=meal"]))
+             |> render() =~ ~r/Middag.*1/s
     end
 
     test "shows the menu's sections, read again on every move", %{conn: conn} do
@@ -227,7 +184,7 @@ defmodule ToreWeb.TabBarLiveTest do
     end
   end
 
-  test "a collection picked in the menu opens Recipes on it", %{conn: conn} do
+  test "a collection picked in the sidebar opens Recipes on it", %{conn: conn} do
     {:ok, _} = Tore.Recipes.create(home_scope(), %{title: "Salsa verde", recipe_type: :component})
     {:ok, _} = Tore.Recipes.create(home_scope(), %{title: "Pannkakor", recipe_type: :baking})
 

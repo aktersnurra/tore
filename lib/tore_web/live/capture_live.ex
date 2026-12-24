@@ -1015,14 +1015,9 @@ defmodule ToreWeb.CaptureLive do
               :if={@messages == [] and not @loading}
               class="my-auto flex flex-col items-center py-10 text-center"
             >
-              <span
-                class="reveal flex size-12 items-center justify-center rounded-full bg-[color:var(--accent)] text-[color:var(--on-accent)]"
-                style="--i: 0"
-              >
-                <.icon name="ph-cooking-pot-duotone" class="size-6" />
-              </span>
+              <span class="reveal" style="--i: 0"><.thing name={:chats} class="size-24" /></span>
               <p
-                class="reveal mt-4 text-[26px] font-semibold tracking-[-0.02em] text-[color:var(--text)]"
+                class="reveal t-title mt-4"
                 style="--i: 1"
               >
                 {gettext("What do you need?")}

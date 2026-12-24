@@ -58,10 +58,12 @@ defmodule Tore.Pantry.PantryItem do
     end
   end
 
-  defp section(%__MODULE__{ingredient: %Ingredient{category: category}}) when category != nil,
+  @doc "Its shop section: the ingredient's, when loaded, over the row's own."
+  @spec section(%__MODULE__{}) :: String.t() | nil
+  def section(%__MODULE__{ingredient: %Ingredient{category: category}}) when category != nil,
     do: category
 
-  defp section(%__MODULE__{category: category}), do: category
+  def section(%__MODULE__{category: category}), do: category
 
   @doc """
   Maps a provenance value to the belief we'd assign by default. Receipt and

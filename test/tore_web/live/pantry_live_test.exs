@@ -321,15 +321,4 @@ defmodule ToreWeb.PantryLiveTest do
 
     assert has_element?(view, ~s([data-group="fridge"] [data-item="#{cheddar.id}"]))
   end
-
-  test "the menu has Hemma under the household, with how much is at home", %{conn: conn} do
-    kept("Mjölk", "dairy")
-    {:ok, view, _html} = live(conn, ~p"/plan")
-    bar = find_live_child(view, "tab-bar-live")
-
-    render_hook(bar, "open_menu", %{})
-
-    assert bar |> element(~s([data-role="menu-pantry"][href="/pantry"])) |> render() =~
-             ~r/Hemma.*1/s
-  end
 end

@@ -48,6 +48,8 @@ defmodule Tore.Mcp do
     Tools.SavePrepGuide,
     Tools.UpdateRecipe,
     Tools.DrawRecipePicture,
+    Tools.SaveMoves,
+    Tools.DrawDish,
     Tools.LogReceipt,
     Tools.Undo,
     Tools.DescribeChat,

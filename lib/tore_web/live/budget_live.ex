@@ -134,21 +134,18 @@ defmodule ToreWeb.BudgetLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
-        <.top_bar title={gettext("Weekly budget")} />
-
-        <header class="pt-2">
-          <p class="t-eyebrow">{week_line(@page.week_start)}</p>
-          <h1
-            id={"lands-#{@page.status.expected}-#{@page.status.low}"}
-            data-role="lands"
-            class="t-title settle mt-1"
-          >
-            {lands(@page.status)}
-          </h1>
+        <.place
+          thing={:budget}
+          title={lands(@page.status)}
+          title_attrs={
+            %{id: "lands-#{@page.status.expected}-#{@page.status.low}", "data-role": "lands"}
+          }
+        >
+          <p>{week_line(@page.week_start)}</p>
           <.budget_tag status={@page.status} />
-        </header>
+        </.place>
 
-        <div class="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+        <div class="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
           <div data-role="kpi-budget">
             <p class="t-eyebrow">{gettext("Budget")}</p>
             <form

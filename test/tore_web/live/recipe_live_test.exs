@@ -286,10 +286,35 @@ defmodule ToreWeb.RecipeLiveTest do
 
       assert has_element?(
                lv,
-               ~s([data-role="hero"] img[src="#{ToreWeb.RecipeImage.path(dish, 720)}"])
+               ~s([data-role="hero"] [data-role="plate"] img[src="#{ToreWeb.RecipeImage.path(dish, 720)}"])
              )
 
-      assert has_element?(lv, ~s([data-role="hero"] img[srcset*="?w=1440 1440w"]))
+      refute has_element?(lv, ~s([data-role="recipe-photo"]))
+    end
+
+    test "a drawn dish lies on the plate, and its photograph leans beside it", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, dish} =
+        Recipes.create(home_scope(), %{
+          title: "Kycklinggryta",
+          recipe_type: :meal,
+          image_path: "recipes/1.png",
+          drawing: ~s(<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"></svg>)
+        })
+
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{dish.id}")
+
+      assert has_element?(
+               lv,
+               ~s([data-role="hero"] [data-role="plate"] img[src="#{ToreWeb.RecipeImage.drawing(dish)}"])
+             )
+
+      assert has_element?(
+               lv,
+               ~s([data-role="recipe-photo"][src="#{ToreWeb.RecipeImage.path(dish, 256)}"])
+             )
     end
 
     test "baking is started, not planned", %{conn: conn, user: user} do
@@ -342,7 +367,7 @@ defmodule ToreWeb.RecipeLiveTest do
       assert render(lv) =~ "Kanelbullar"
     end
 
-    test "a gallery tile has the name on its picture, and quick actions in the order of its page",
+    test "a gallery tile is the dish on its plate with the name under it, and quick actions in the order of its page",
          %{conn: conn, user: user} do
       {:ok, dish} =
         Recipes.create(home_scope(), %{
@@ -354,8 +379,13 @@ defmodule ToreWeb.RecipeLiveTest do
       {:ok, lv, _html} = live(authed(conn, user), "/recipes")
       tile = ~s([data-dish="#{dish.id}"])
 
-      assert has_element?(lv, tile <> " .photo-shade")
-      assert has_element?(lv, tile <> " .on-photo-text", "Spaghetti all'assassina")
+      assert has_element?(
+               lv,
+               tile <>
+                 ~s( [data-role="plate"] img[src="#{ToreWeb.RecipeImage.path(dish, 720)}"])
+             )
+
+      assert has_element?(lv, tile <> " .dish-name", "Spaghetti all'assassina")
 
       actions =
         lv

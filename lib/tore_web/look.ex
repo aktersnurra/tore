@@ -1,16 +1,16 @@
 defmodule ToreWeb.Look do
   @moduledoc """
-  How a recipe looks when there's no photograph to show, and how its collection is marked: an
-  icon for the dish, on its collection's tint (ui.md §4.3).
+  How a recipe looks: a dish on a plate (`plate/1`), and how its collection is marked (ui.md §4.3).
 
-  The icon is read from the dish's name, in Swedish or English, and otherwise the collection's
-  own: no model is asked. pi draws a picture for every recipe (`Tore.Recipes.finish/3`), so
-  the tinted icon is what shows while it's being drawn, or if drawing failed.
+  pi draws every recipe's dish (`Tore.Recipes.finish/3`). Until it has, the plate holds the
+  photograph, or an icon read from the dish's name, in Swedish or English, otherwise the
+  collection's own: no model is asked.
   """
 
   use Phoenix.Component
   use Gettext, backend: ToreWeb.Gettext
   alias Phoenix.LiveView.JS
+  alias ToreWeb.RecipeImage
 
   @collections [:meal, :baking, :component, :assembly]
 
@@ -86,23 +86,41 @@ defmodule ToreWeb.Look do
   def collections, do: @collections
 
   @doc """
-  Where a dish's photograph would be: its icon on its collection's tint, filling the box it's
-  put in. Shown while the picture is drawn, so no dish is ever an empty grey block.
+  A dish on its plate: its drawing, or its photograph until there is one, or its icon in its
+  collection's colour. The same blue-rimmed plate as on the table (`ToreWeb.KitchenLive`).
   """
-  attr :dish, :map, required: true, doc: "anything with :title, and :recipe_type if known"
-  attr :class, :any, default: "absolute inset-0"
-  attr :icon_class, :any, default: "size-10"
+  attr :dish, :map, required: true, doc: "a recipe, or anything with :title"
+  attr :class, :any, default: "size-12"
+  attr :width, :integer, default: 256, doc: "of the photograph, see `Tore.Recipes.Pictures`"
+  attr :rest, :global
 
-  def blank_cover(assigns) do
-    assigns = assign(assigns, :type, Map.get(assigns.dish, :recipe_type) || :meal)
+  def plate(assigns) do
+    dish = assigns.dish
+
+    assigns =
+      assign(assigns,
+        drawing: Map.get(dish, :drawing) && RecipeImage.drawing(dish),
+        photo: Map.get(dish, :image_path) && RecipeImage.path(dish, assigns.width),
+        type: Map.get(dish, :recipe_type) || :meal
+      )
 
     ~H"""
-    <span
-      class={["flex items-center justify-center", "tint-#{tint(@type)}", @class]}
-      data-role="blank-cover"
-      aria-hidden="true"
-    >
-      <span class={[icon(@dish), @icon_class]}></span>
+    <span class={["dish-plate", @class]} data-role="plate" aria-hidden="true" {@rest}>
+      <img :if={@drawing} src={@drawing} alt="" loading="lazy" decoding="async" />
+      <img
+        :if={!@drawing && @photo}
+        src={@photo}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="is-photo"
+      />
+      <span
+        :if={!@drawing && !@photo}
+        class={[icon(@dish), "ink-#{tint(@type)}"]}
+        data-role="blank-cover"
+      >
+      </span>
     </span>
     """
   end

@@ -11,8 +11,9 @@ defmodule Tore.Mcp.Tools.GetRecipe do
   def description,
     do: """
     One recipe in full, in the shape save_recipe and update_recipe take, so you can change it \
-    and send it back: ingredients, steps, servings, times, collection and tags. `has_picture` \
-    says whether it has a picture. `instructions` is its running text, which is all a \
+    and send it back: ingredients, steps, servings, times, collection and tags. `has_picture`, \
+    `has_moves` and `has_drawing` say whether it has a picture, moves for the kitchen on screen \
+    (save_moves) and a drawing of its dish (draw_dish). `instructions` is its running text, which is all a \
     hand-written recipe has until its steps are written.\
     """
 
@@ -46,6 +47,8 @@ defmodule Tore.Mcp.Tools.GetRecipe do
       cook_time_minutes: recipe.cook_time_minutes,
       source_url: recipe.source_url,
       has_picture: recipe.image_path != nil,
+      has_moves: recipe.moves != nil,
+      has_drawing: recipe.drawing != nil,
       tags: Enum.map(recipe.tags, & &1.name),
       ingredients:
         for ri <- recipe.recipe_ingredients do

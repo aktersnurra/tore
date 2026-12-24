@@ -58,8 +58,7 @@ defmodule ToreWeb.CaptureLiveTest do
   end
 
   test "an empty conversation asks what they need", %{conn: conn} do
-    {:ok, lv, html} = live(conn, "/capture")
-    assert html =~ "Fråga Tore"
+    {:ok, lv, _html} = live(conn, "/capture")
     assert render_async(lv) =~ "Vad behöver du?"
   end
 

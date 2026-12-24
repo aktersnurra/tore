@@ -499,9 +499,9 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc ~S"""
-  The bar at the top of every tab: the menu on the left, this page's own actions on the right.
-  The menu is the drawer in `ToreWeb.TabBarLive`; the button asks it to open. Over a
-  photograph its buttons are frosted (`on_photo`); `class` places a bar that floats.
+  The bar at the top of a page without a wall of its own (`ToreWeb.Things.place/1`): its name on
+  the left, its actions on the right. Over a photograph its buttons are frosted (`on_photo`);
+  `class` places a bar that floats.
 
       <.top_bar>
         <:actions><button class="icon-btn">…</button></:actions>
@@ -519,16 +519,6 @@ defmodule ToreWeb.CoreComponents do
   def top_bar(assigns) do
     ~H"""
     <div data-role="top-bar" class={["flex h-14 items-center justify-between", @class]}>
-      <button
-        type="button"
-        phx-click={JS.dispatch("tore:menu", to: "#tab-bar")}
-        aria-label={gettext("Menu")}
-        aria-controls="menu"
-        data-role="open-menu"
-        class={["press lg:hidden", if(@on_photo, do: "on-photo", else: "icon-btn -ml-2")]}
-      >
-        <.icon name="ph-sidebar-simple" class="size-5" />
-      </button>
       <span
         :if={@title}
         class="truncate font-medium text-[color:var(--text)]"
@@ -536,7 +526,6 @@ defmodule ToreWeb.CoreComponents do
       >
         {@title}
       </span>
-      <%!-- The sidebar takes the menu's place on a wide screen; the actions keep to the right. --%>
       <div class={["ml-auto flex items-center gap-1", !@on_photo && "-mr-2"]}>
         {render_slot(@actions)}
       </div>
@@ -680,8 +669,7 @@ defmodule ToreWeb.CoreComponents do
     <section class="mb-6">
       <h2
         :if={@title}
-        class="mb-3 text-[color:var(--text)]"
-        style="font-size: var(--t-h2); font-weight: 600;"
+        class="t-head mb-3"
       >
         {@title}
       </h2>
