@@ -48,6 +48,11 @@ body::after {
   background: radial-gradient(circle at 50% 40%,#ffd98a24 0 18%,#0000 55%,#1b1650 165%);
   opacity: var(--evening,0);
 }
+@media (min-width: 64rem) {
+  body::after {
+    background: radial-gradient(ellipse 100% 110% at 50% 40%,#ffd98a24 0 16%,#0000 56%,#1b1650 170%);
+  }
+}
 body:has(#kitchen)::after {
   content: none;
 }
@@ -109,7 +114,14 @@ html[data-theme="dark"] body::after {
 .place .icon-btn:hover {
   background: color-mix(in srgb,currentColor 14%,transparent);
 }
+/* On a desk the app's shelf is the way back to the stall and the cupboards. */
 @media (min-width: 64rem) {
+  .place:is(.place-shop,.place-home) .place-back {
+    display: none;
+  }
+  .place:is(.place-shop,.place-home):has(.place-back) {
+    padding-top: .75rem;
+  }
   .place-thing {
     width: 8rem;
     height: 8rem;
@@ -206,7 +218,7 @@ html[data-theme="dark"] body::after {
 /* A market stall: an awning over shelves of wares. Every row is a shelf, as high as the next. */
 .market {
   --stripe: #1f7a5e;
-  --rail: #0f4836;
+  --edge: #0f4836;
   --row: 14.2rem;
   display: flex;
   flex-wrap: wrap;
@@ -219,7 +231,7 @@ html[data-theme="dark"] body::after {
 }
 .market.is-red {
   --stripe: #d3301b;
-  --rail: #8d1a0c;
+  --edge: #8d1a0c;
 }
 .market > .market-awning {
   position: absolute;
@@ -233,7 +245,7 @@ html[data-theme="dark"] body::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--rail),var(--rail)) 0 0/100% .5rem no-repeat,linear-gradient(90deg,var(--stripe) 50%,#fff 0) 0 0/4rem 100% round;
+  background: linear-gradient(var(--edge),var(--edge)) 0 0/100% .5rem no-repeat,linear-gradient(90deg,var(--stripe) 50%,#fff 0) 0 0/4rem 100% round;
   mask: linear-gradient(#000 0 0) 0 0/100% calc(100% - .97rem) no-repeat,radial-gradient(ellipse 25% 100% at 25% 0,#000 97%,#0000),radial-gradient(ellipse 25%
     100% at 75% 0,#000 97%,#0000);
   mask-position: 0 0,0 100%,0 100%;
@@ -1555,7 +1567,7 @@ button.ware-says::after {
 }
 @media (min-width: 64rem) {
   .place-bar.is-line {
-    width: min(46rem,58%);
+    width: min(46rem,62%);
     flex-wrap: nowrap;
   }
 }
@@ -2012,37 +2024,38 @@ button.ware-says::after {
   overflow: hidden auto;
 }
 @media (min-width: 64rem) {
+  /* On a desk one counter runs along the whole foot, with the line to write on under what's said. He stands between
+     the app's shelf and his words. */
   .chat-room {
-    inset: 0 0 5.75rem;
+    --at: calc(var(--rail) + 1.5rem);
+    --words: calc(var(--at) + 16.5rem);
+    --foot: 5.25rem;
     z-index: auto;
     display: contents;
   }
   .chat-head {
     position: fixed;
     z-index: 21;
-    inset: 0 0 auto;
-    width: min(100%,80rem);
-    margin: 0 auto;
-    padding: 1.1rem 2rem .8rem;
+    inset: 0 0 auto var(--rail);
+    padding: 1.1rem 2rem .8rem 1.5rem;
   }
   .chat-name {
     font-size: 1.3rem;
   }
   .chat-air {
     position: fixed;
-    inset: 4.6rem 0 5.75rem;
+    inset: 4.6rem 0 var(--foot) var(--rail);
     z-index: 20;
   }
   .chat-said {
-    width: min(100%,80rem);
-    margin: 0 auto;
-    padding: .5rem 2rem 2.4rem 22rem;
+    max-width: 74rem;
+    padding: .5rem 2rem 2.4rem 18rem;
     gap: .9rem;
   }
   .chat-said .order-rail:not(.is-all) {
     position: absolute;
-    left: max(2rem,50% - 38rem);
-    right: max(2rem,50% - 38rem);
+    left: 1.5rem;
+    right: 2rem;
     top: .4rem;
     width: auto;
     grid-template-columns: repeat(6,minmax(0,1fr));
@@ -2065,6 +2078,7 @@ button.ware-says::after {
     margin-bottom: 0;
   }
   .says.is-big {
+    margin-top: auto;
     margin-bottom: 5.4rem;
   }
   /* His hands lie on the counter, over its edge, and the rest of him is behind it. */
@@ -2076,44 +2090,39 @@ button.ware-says::after {
     position: fixed;
     z-index: 20;
     top: auto;
-    left: max(2.6rem,50% - 37rem);
-    bottom: 5.55rem;
-    width: 16rem;
+    left: var(--at);
+    bottom: calc(var(--foot) - .2rem);
+    width: 14rem;
   }
   .chat-tore .tore-hands {
     z-index: 41;
-    left: max(4.6rem,50% - 35rem);
-    bottom: 4.95rem;
-    width: 12rem;
+    left: calc(var(--at) + 1.75rem);
+    bottom: calc(var(--foot) - .75rem);
+    width: 10.5rem;
   }
   .composer-foot {
     position: fixed;
-    z-index: 41;
-    left: var(--line-x);
-    bottom: var(--line-b);
-    width: var(--line-w);
-    padding: 0;
-    background: none;
+    z-index: 40;
+    inset: auto 0 0;
+    min-height: var(--foot);
+    padding: 1.2rem 2rem .9rem var(--words);
   }
   .chat-line {
+    max-width: 52rem;
     min-height: 3rem;
-    box-shadow: 0 0 0 .3rem #17644d;
-  }
-  .chat-line:focus-within {
-    box-shadow: 0 0 0 .1875rem #ffd84d,0 0 0 .3rem #17644d;
   }
   .chat-picks {
-    position: fixed;
-    left: max(22rem,50% - 18rem);
-    right: 1rem;
-    bottom: 7.1rem;
+    left: var(--words);
+    right: 2rem;
+    bottom: calc(100% + .9rem);
     flex-wrap: wrap;
+    overflow: visible;
     padding: 0;
   }
   .old-chats {
-    right: 2rem;
-    left: 2rem;
-    border-radius: 0 0 1rem 1rem;
+    right: 0;
+    left: 0;
+    padding-inline: 1.5rem 2rem;
   }
   .old-chats .order-rail {
     grid-template-columns: repeat(auto-fill,minmax(12rem,1fr));
@@ -2412,14 +2421,14 @@ li:nth-child(even) > .prep-card {
 }
 @media (min-width: 64rem) {
   .till-room {
-    grid-template-columns: minmax(0,1fr) auto;
-    column-gap: 2.5rem;
+    grid-template-columns: minmax(17rem,1fr) auto;
+    column-gap: 1.6rem;
   }
   .till-room > section {
     grid-column: 1/-1;
   }
   .till-room .notes {
-    grid-template-columns: repeat(4,9.6rem);
+    grid-template-columns: repeat(4,minmax(8.2rem,9.6rem));
     align-self: center;
   }
 }

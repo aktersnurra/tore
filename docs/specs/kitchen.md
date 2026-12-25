@@ -35,6 +35,17 @@ Stove    — below the table; a dinner is cooked there, one step at a time
 It is another view of the same plan, pantry and list as Plan, Hemma and Shop, and stores nothing of
 its own but two columns on the recipe.
 
+**On a desk** (from 1024 px wide, `--rail` in `kitchen.css`, `desk` in `core.js`) what a phone has to open lies open
+beside the table (`assets/js/kitchen/desk.js`):
+
+- The list is taped to the front of the bag, with a line to write on. What you write is answered in the bubble, with
+  Ångra.
+- The recipe book lies open, starred dinners first and those already on the table last. Drag a dish from it straight
+  to its day, or tap it and then the day.
+- The shelves and the shop fill the wall. The bag stands beside the stall, where what you tick is seen landing.
+- At the stove the step is on a card to the left, the plan to the right, and the stove between them. Tore stays on his
+  bit of counter, so you can ask while you cook.
+
 Rules:
 
 - **One thing is big.** The table, the plate you leaned in over, or the step you're on.
@@ -66,7 +77,8 @@ He stands behind the line you tell him things on (`ToreWeb.Things.tore/1`, `walk
 the edge of the counter everywhere else. What he does is always about something: he leans in and reads along while you
 write, looks up and drums his fingers while pi works, says the answer and nods, looks sorry when it went wrong, and
 sleeps from eleven to five until you touch him. The kitchen tells him how with `tore:mood`. Touching him is touching the
-line. What he says comes in the bubble on the wall. In an empty chat he stands at a piece of the counter instead: there
+line. What he says comes in the bubble, on the wall or on a desk beside him, as
+words without their markdown. In an empty chat he stands at a piece of the counter instead: there
 is one Tore on a page.
 
 ## Rooms
@@ -75,7 +87,7 @@ The shelves and the shop are rooms beside the table, and the one way in to both:
 from the counter, the drawer, a recipe and the app's first page. From the table you walk there with no page fetched, and
 the address follows (`assets/js/kitchen_hook.js`): a reload stays in the room, and the browser's back is the table.
 
-- **Bordet** goes back to the table. On a laptop the counter stands below and marks the room you're in.
+- **Bordet** goes back to the table. On a desk that's the plate on the app's shelf, which marks the room you're in.
 - **Lista** shows the same things as a plain list (`/pantry`, `/shop`), where they're added to and changed, with ‹ back.
 - From another page the room comes in the way it lies, and its thing comes along (`walk.js`): the bag lands as the bag you
   pack, the jars grow into the shelves.

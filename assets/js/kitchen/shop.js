@@ -1,5 +1,6 @@
 import { T } from "./core";
 import { headline } from "./head";
+import { athome, writer, wrote } from "./line";
 import { fitted } from "./pantry";
 
 /* The shop: you go left from the table, bag in hand, to a stall where what's on the list stands on the shelves in the
@@ -42,6 +43,8 @@ export const shop = (k) => {
   const lastIn = [];
   cam.append(stall);
 
+  // Far enough to the left that it doesn't show from the table.
+  const away = () => -(k.size().W + k.size().rail + 8);
   // `off` is a thing taken off the list: its place stays empty, for when it comes back.
   const left = () => goods.filter((g) => !g.in && !g.off);
   // The list as the page has it: what's new gets a place at the end, and what's ticked elsewhere is in the bag.
@@ -57,11 +60,12 @@ export const shop = (k) => {
 
   /* ---- as few across as there is room for, so things are as big as they can be ---- */
   const arrange = () => {
-    const { W, H, wide } = k.size(), foot = wide ? 32 : 39, top = wide ? 14 : 16;
-    const w = wide ? Math.floor(Math.min(W - 8, 186) / 12) * 12 : 96,
+    // On a desk the bag stands beside the stall, as tall as it is.
+    const { W, H, wide, desk } = k.size(), foot = desk ? 29 : wide ? 32 : 39, top = wide ? 14 : 16;
+    const w = desk ? Math.floor((W - 58) / 12) * 12 : wide ? Math.floor(Math.min(W - 8, 186) / 12) * 12 : 96,
       h = H - top - foot + 1.5,
       inner = h - 15;
-    at(stall, -(W + 8), top + h / 2 - H / 2);
+    at(stall, away() + (desk ? (w - W) / 2 + 4 : 0), top + h / 2 - H / 2);
     stall.style.setProperty("--w", w);
     stall.style.setProperty("--h", h);
     const [least, most] = wide ? [6, 9] : [3, 4], low = (c) => (w - 6) / c * .62 + RAIL;
@@ -80,7 +84,10 @@ export const shop = (k) => {
     const { c, row } = set0, over = Math.ceil(goods.length / c) * row > inner + 1;
     size.row = row;
     for (
-      const [v, q] of [["--c", c], ["--row", row], ["--s", Math.min((w - 6) / c * .8, row - RAIL - SIGN, 22)]]
+      const [v, q] of [["--c", c], ["--row", row], [
+        "--s",
+        Math.min((w - 6) / c * .8, row - RAIL - SIGN, desk ? 25 : 22),
+      ]]
     ) {
       stall.style.setProperty(v, q);
     }
@@ -213,7 +220,6 @@ export const shop = (k) => {
     };
     paint(says);
   };
-  const athome = (amount) => `Du har ${amount || "det"} hemma.`;
   const off = async (g) => {
     k.unsheet();
     g.off = true;
@@ -225,74 +231,23 @@ export const shop = (k) => {
 
   /* ---- something written on the line lands on the shelf, and what's there already gives a wave ---- */
   const add = async (text) => {
-    line.value = "";
-    hint([]);
     const r = await page.push("add_line", { line: text });
     if (!r.ok) return;
-    const g = goods.find((x) => x.id === r.id), b = at0(g), name = T.cap(r.name);
-    const home = r.home === null ? "" : ` ${athome(r.home)}`;
+    const g = goods.find((x) => x.id === r.id), b = at0(g);
     if (r.new) {
       const undo = () => {
         if (g) g.off = true;
         return page.push("off_list", { names: [r.name] });
       };
-      tell(`${name} på listan.${home}`, { undo });
+      tell(wrote(r), { undo });
     } else {
-      tell(`${name} står redan på listan.${home}`);
+      tell(wrote(r));
       b && k.kick(b, "waves");
     }
     b?.scrollIntoView({ block: "nearest", behavior: T.still.matches ? "auto" : "smooth" });
   };
-  // What it could be, as you write.
-  const hints = el("div.hints", { role: "group", "aria-label": "Förslag" });
-  let asked = 0, wait = null;
-  const hint = (foods) => {
-    clearTimeout(wait);
-    ++asked;
-    hints.replaceChildren(
-      ...foods.map((f) => {
-        const [name, small] = fitted(f.name, 19, 3.4, .8);
-        return el(
-          "button",
-          { onclick: () => (add(f.line), line.focus()) },
-          food(f.icon),
-          el("b", { style: { "font-size": `${small}em` } }, name),
-          (f.listed || f.home) && el("i", {}, f.listed ? "på listan" : "hemma"),
-        );
-      }),
-    );
-  };
-  const suggest = () => {
-    clearTimeout(wait);
-    const text = line.value.trim(), mine = ++asked;
-    if (text.length < 2) return hint([]);
-    wait = setTimeout(async () => {
-      const { foods = [] } = await page.push("suggest", { text });
-      if (mine === asked) hint(foods);
-    }, 140);
-  };
-
   /* ---- the counter below: the slip, a line to write on, the way back, and the bag ---- */
-  const line = el("input", {
-      placeholder: "Något mer?",
-      "aria-label": "Skriv till något på listan",
-      autocomplete: "off",
-      enterkeyhint: "done",
-      oninput: suggest,
-    }),
-    write = el(
-      "form.line",
-      {
-        onsubmit: (e) => {
-          e.preventDefault();
-          const v = line.value.trim();
-          v ? add(v) : line.focus();
-        },
-      },
-      hints,
-      line,
-      el("button.sun", { type: "submit", "aria-label": "Lägg till" }, "+"),
-    ),
+  const write = writer(page, add),
     slip = el("b.slip"),
     got = el("span.greens"),
     bag = el(
@@ -364,7 +319,7 @@ export const shop = (k) => {
     el(
       "div.two",
       {},
-      write,
+      write.node,
       el("div.ways", {}, el("button", { onclick: () => k.leave() }, "Bordet"), k.asList("/shop")),
     ),
     bag,
@@ -387,21 +342,20 @@ export const shop = (k) => {
       set();
       on = true;
       shelves.scrollTop = 0;
-      look(-(k.size().W + 8), 0);
+      look(away(), 0);
       hud.append(head.node, strip);
       greet();
     },
     shut() {
       if (!on) return;
       on = false;
-      hint([]);
-      line.value = "";
+      write.clear();
       head.stop();
       strip.remove();
     },
     node: stall,
     set() {
-      if (on) set(), look(-(k.size().W + 8), 0);
+      if (on) set(), look(away(), 0);
       else arrange();
     },
     // What Tore says, when he's asked from here.

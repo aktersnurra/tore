@@ -57,7 +57,7 @@ defmodule ToreWeb.CoreComponents do
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
       role="alert"
       phx-hook={if @kind == :info, do: "AutoDismiss"}
-      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4"
+      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-6 lg:left-[var(--rail)]"
       {@rest}
     >
       <div class={[
@@ -104,7 +104,7 @@ defmodule ToreWeb.CoreComponents do
       phx-click={@on_dismiss}
       phx-hook="AutoDismiss"
       data-ms="6000"
-      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-[6.375rem]"
+      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-6 lg:left-[var(--rail)]"
     >
       <div class="rise-in flex w-full max-w-md items-center gap-3 rounded-[var(--r-lg)] bg-[var(--text)] py-1.5 pr-1.5 pl-4 text-[color:var(--bg)] shadow-[var(--shadow-pop)]">
         <span class="min-w-0 flex-1 truncate font-medium" style="font-size: 0.9375rem;">{@text}</span>

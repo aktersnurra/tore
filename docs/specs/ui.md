@@ -134,8 +134,10 @@ computed while someone waits. Without AI, a fixed rule picks.
 The first screen is **the table** (`kitchen.md`): the week, the shelf, the shopping bag, the
 recipe book and the stove in one kitchen. The other pages are places you go from there.
 
-At the foot of every screen is the kitchen counter (2026-12-25), the same three things in the same
-places:
+The phone and the desk each have a layout of their own (2026-12-25), made for the screen it's on. On a phone the
+kitchen counter is at the foot of every screen, the same three things in the same places. On a desk nothing is at
+the foot (§3.3).
+
 
 ```md
  (plate) Bordet    [ Säg till Tore            ]    (drawer) Lådan
@@ -143,12 +145,12 @@ places:
 
 - **Bordet** goes back to the table, and at the table it leans back out.
 - **Säg till Tore.** Tore stands behind the line (`kitchen.md`). At the table you type right there and Tore answers in the bubble on the wall.
-  On another page it opens the chat over the page, which Close returns to.
+  On another page it opens the chat, which Close returns from.
 - **Lådan** slides up a wooden drawer with the rest of the app, each place a thing: the calendar
   is Plan, the bag Inköp, the jar Hemma, the book Recept, the price tag Erbjudanden, the piggy bank
   Veckobudget, the speech bubbles Chattar and the timer Inställningar. It closes on the page behind it, on
   Escape, or when something in it is tapped.
-- The counter makes room while a dinner is being cooked.
+- The counter makes room while a dinner is being cooked, on a phone.
 - **Quick swaps** sit in an empty chat, above its input: up to three chips that open a screen
   or send a short request, from the stored pick. After an answer, the chips are pi's suggestions
   for what to say next (`suggest_replies`); tapping one sends it.
@@ -184,13 +186,14 @@ that asks to be kept.
 
 ### 3.3 Navigation behavior
 
-The counter stays at the foot of every screen, whatever its size. On a phone and a narrow tablet
-the places lie in the drawer. From 1024 px wide the counter is long enough for all of them to stand
-on it, with the line to Tore in the middle, and the drawer is gone. There is no sidebar.
+On a phone and a narrow tablet the counter is at the foot, and the places lie in its drawer. From 1024 px wide the
+places stand on a **shelf along the left wall** (`--rail`, 12rem), two to a plank with the table's plate on top, each
+with its label on the plank's edge and the one you're at in yellow. Tore has a bit of counter of his own at the
+shelf's foot, with the line to him, which grows while you write. The drawer is gone, and pages use the full height.
 
 **Going somewhere is a walk** (`assets/js/walk.js`, `assets/css/walk.css`). The places lie round the
 table: Shop to the left with the offers beyond it, Recipes to the right, Hemma above, Plan below. The
-page slides the way its place lies, and the place's thing is carried in an arc from the counter or the
+page slides the way its place lies, and the place's thing is carried in an arc from the shelf, the counter or the
 drawer to the wall it stands on, and the last one back. While a thing is away only its print is left
 on the counter. Within a place the change is still a short cross-fade.
 
@@ -198,8 +201,7 @@ on the counter. Within a place the change is still a short cross-fade.
 turns a page, what's in the bag hops, the jar's lid pops, the book opens, the tag swings, the pig is
 fed a coin, the knob turns. With reduced motion on, nothing walks and nothing moves.
 
-The table is laid out for a wide screen: the shelf over the whole wall, the bag to the left and the
-book and the pan to the right.
+The table on a desk has the shopping list and the recipe book open beside it (`kitchen.md`).
 
 ---
 
@@ -468,17 +470,16 @@ Main:
 - Single column, max width 480–672px
 
 Bottom:
-- The counter: the table, the line to Tore, the drawer (§3.1), in ToreWeb.TabBarLive
+- The counter: the table, the line to Tore, the drawer (§3.1), in ToreWeb.TabBarLive. On a desk it's the shelf on the left
 ```
 
 The table itself fills the screen and never scrolls (`kitchen.md`).
 
 ### Desktop shell
 
-The page, with the counter below it (§3.3). Recipes widens to five plates a row. A recipe
-is a full page instead of a window over the list, at Plan's width (§ the
-day-to-day screens share one width): the name and buttons beside the plate, and the
-ingredients in a column to the left of the method. Plan and Hemma are centered at the same width.
+The page beside the app's shelf (§3.3), with nothing over its foot. Recipes widens to six plates a row. A recipe
+is an open book over the list: the plate, the name and the buttons on its left page, the ingredients and the method
+on its right. Plan and Hemma are as wide as the rest.
 
 ## 5.2 Card types
 
@@ -657,14 +658,13 @@ Shelf or fridge → Into the pantry, a line with Undo per item
 Unknown → Ask what to do
 ```
 
-The tray looks like Claude's chat: a page beside the menu on a laptop, a sheet on a phone, one column about
-48rem wide. What the person wrote sits on the right in a soft bubble, with no avatar. Tore's
-answers are reading text under its name, with no avatar either, shown once per run of its messages, set as
-markdown (`.chat-md`) with a caret while they stream in. A change pi made is a quiet line with a
-check and Undo. The composer is one rounded box: the text grows with what's written, Enter sends
-and Shift+Enter is a new line, with ↵ on its right; while pi works, ↵ becomes Stop, which aborts
-it and keeps what it had written. The camera sits under the box. With nothing said yet, Tore's
-mark and "What do you need?" sit in the middle.
+Tore stands at the counter and what's said hangs in the air as bubbles: his white, with the first of a run's tail
+towards him, theirs blue on the right. A phone gives it the whole screen. On a desk one counter runs along the foot
+with the line to write on, and he stands between the app's shelf and his words. His answers are set as markdown
+(`.chat-md`) with a caret while they stream in. A change pi made is a slip with a check and Undo. The line grows with
+what's written, Enter sends and Shift+Enter is a new line; while pi works, the arrow becomes Stop, which aborts it and
+keeps what it had written. The camera is at the line's start. With nothing said yet he asks "What do you need?", and
+the last few chats hang on the order rail at the top.
 
 The tray opens on today's chat, the one last used if that was today; from a new day it starts a
 new one, and the old ones stay in the list. A new-chat button (a pencil) sits beside the close.
@@ -1837,7 +1837,7 @@ What did Tore's pipeline do?
 Allowed top-level destinations:
 
 ```md
-Bordet · Tore · the drawer (Plan, Shop, Recipes and the rest)
+Bordet · Tore · the drawer, or on a desk the shelf (Plan, Shop, Recipes and the rest)
 ```
 
 Recipes earned its tab on 2026-11-17: the household keeps baking, sauces and assemblies there

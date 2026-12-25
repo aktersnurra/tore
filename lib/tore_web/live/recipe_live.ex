@@ -766,7 +766,7 @@ defmodule ToreWeb.RecipeLive do
         <div
           :if={@selected}
           data-role="recipe-page"
-          class="book-page fixed inset-0 z-[38] overflow-y-auto lg:bottom-[5.375rem]"
+          class="book-page fixed inset-0 z-[38] overflow-y-auto lg:left-[var(--rail)]"
           phx-window-keydown={!sheet(assigns) && "close"}
           phx-key="Escape"
         >

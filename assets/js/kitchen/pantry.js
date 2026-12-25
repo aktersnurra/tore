@@ -29,7 +29,14 @@ const IN = {
 const FROZEN = 90, THAWED = 2;
 
 // Where the four stand, [left, top, width, height] from the middle of the room.
-const stand = (W, H, wide) => {
+const stand = (W, H, wide, desk) => {
+  if (desk) {
+    // The whole wall beside the app's own shelf.
+    const y = 15 - H / 2, h = H - 47, f = (W - 14) / 181;
+    let x = 4 - W / 2;
+    const next = (w) => [x, y, w * f, h, x += w * f + 2].slice(0, 4);
+    return { fridge: next(46), freezer: next(40), cupboard: next(56), produce: next(39) };
+  }
   if (wide) {
     const y = 15 - H / 2, h = H - 50, x = -94;
     return {
@@ -111,9 +118,9 @@ export const pantry = (k) => {
 
   /* ---- everything in its place ---- */
   const arrange = () => {
-    const { W, H, wide } = k.size();
+    const { W, H, wide, desk } = k.size();
     RY = H + 6;
-    Z = stand(W, H, wide);
+    Z = stand(W, H, wide, desk);
     at(room, 0, -RY);
     const names = {};
     for (const it of shelf()) names[it.name] = (names[it.name] || 0) + 1;
@@ -498,7 +505,7 @@ export const pantry = (k) => {
           if (Math.hypot(x - x0, y - y0) <= 7) return;
           unpick();
           if (first) firsts(false);
-          const r = b.getBoundingClientRect(), f = root.getBoundingClientRect();
+          const r = b.getBoundingClientRect(), f = hud.getBoundingClientRect();
           word = el("b", {}, T.cap(it.name));
           ghost = el(
             "span.ghost",
@@ -547,7 +554,7 @@ export const pantry = (k) => {
     });
   };
   const letGo = (b, x, y) => {
-    const f = root.getBoundingClientRect(),
+    const f = hud.getBoundingClientRect(),
       u = k.u(),
       x1 = b.style.getPropertyValue("--x"),
       y1 = b.style.getPropertyValue("--y");

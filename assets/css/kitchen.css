@@ -117,6 +117,10 @@
   pointer-events: none;
   background: radial-gradient(circle at 50% 46%,#ffd98a24 0 18%,#0000 46%,#1b1650 135%);
 }
+/* on a desk the lamp reaches what lies beside the table too */
+.tb.desk .dusk {
+  background: radial-gradient(ellipse 100% 110% at calc(50% + var(--rail)/2) 46%,#ffd98a24 0 16%,#0000 52%,#1b1650 165%);
+}
 .tb:is(.inside,.reading-book) .sunlight,
 .tb:is(.inside,.reading-book) .dusk {
   opacity: 0 !important;
@@ -619,6 +623,9 @@
   box-shadow: 0 2px 8px #7a2b1a44;
   text-wrap: pretty;
   transition: opacity .2s;
+}
+.tb .bubble p {
+  white-space: pre-line;
 }
 /* room for two lines, so what you can press stays where it is when the words change */
 .tb .bubble:has(button:not(.shut)) p {
@@ -2341,6 +2348,276 @@
   min-height: calc(var(--u)*6.4);
 }
 
+/* a desk's screen: the list on its pad and the open book lie beside the table, and Tore talks in the corner */
+.tb.desk .counter {
+  width: calc(var(--u)*var(--w2)*2);
+  background: linear-gradient(
+    90deg,
+    #17644d calc(50% - var(--u)*51.4),
+    #2b8568 0 calc(50% - var(--u)*50),
+    #0000 0 calc(50% + var(--u)*50),
+    #2b8568 0 calc(50% + var(--u)*51.4),
+    #17644d 0
+  ) 0 calc((var(--bot) + 24)*var(--u)) no-repeat;
+}
+.tb.desk .talk {
+  top: auto;
+  bottom: calc(var(--u)*3);
+  left: calc(var(--u)*3);
+  max-width: calc(var(--w2)*var(--u) - var(--u)*44);
+}
+.tb.desk .napkin {
+  left: calc(var(--u)*9);
+  width: calc(var(--u)*76);
+}
+.tb.desk .when {
+  gap: calc(var(--u)*2);
+}
+.tb.desk .when b {
+  font-size: calc(var(--u)*8.4);
+  min-width: calc(var(--u)*22);
+}
+.tb.desk .when span {
+  flex: 1 0 auto;
+}
+.tb.desk.cooking > .hud {
+  translate: 0 0;
+  z-index: 31;
+  > :not(.talk) {
+    display: none;
+  }
+}
+.tb.desk .offer {
+  --ox: 47;
+  scale: .88;
+  margin-left: calc(var(--dx)*var(--u)*-.12);
+}
+.tb.desk .make {
+  font-size: calc(var(--u)*3.1);
+}
+.tb.desk .bubble {
+  border-radius: calc(var(--u)*4.5) calc(var(--u)*4.5) calc(var(--u)*4.5) calc(var(--u)*1);
+}
+.tb.desk .cam > .bag {
+  width: calc(var(--u)*var(--w));
+  height: calc(var(--u)*var(--h));
+  .paper {
+    inset: 11% 0 0;
+  }
+  .slip {
+    display: none;
+  }
+}
+.tb.desk .cam > .bag .greens img {
+  width: 48%;
+  top: 0;
+}
+.tb.desk .cam > .bag .greens img:nth-child(2) {
+  top: 2%;
+}
+.tb.desk .pan::before {
+  rotate: 24deg;
+}
+.tb :is(.list,.spread) {
+  width: calc(var(--u)*var(--w));
+  height: calc(var(--u)*var(--h));
+  display: flex;
+  flex-direction: column;
+  transition: opacity .3s;
+}
+.tb.close .cam :is(.list,.spread) {
+  opacity: 0;
+  pointer-events: none;
+}
+.tb :is(.list,.spread) .top {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u)*2);
+  text-align: left;
+  b {
+    font-size: calc(var(--u)*4.8);
+    line-height: 1.2;
+  }
+  i {
+    font-size: calc(var(--u)*3);
+  }
+}
+.tb .list {
+  padding: calc(var(--u)*2.6) calc(var(--u)*2.4) calc(var(--u)*2.2);
+  background: #fffdf4;
+  border-radius: calc(var(--u)*.8);
+  rotate: -1.2deg;
+  box-shadow: 0 calc(var(--u)*.5) calc(var(--u)*1.4) #5a331466;
+}
+.tb .list::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u)*-1.6);
+  width: calc(var(--u)*11);
+  height: calc(var(--u)*3.4);
+  translate: -50% 0;
+  rotate: 2deg;
+  background: #ffd84dcc;
+}
+.tb .list .top i {
+  align-self: center;
+  min-width: calc(var(--u)*5.6);
+  padding: 0 calc(var(--u)*1.4);
+  border-radius: 99px;
+  background: #ffd84d;
+  text-align: center;
+}
+.tb .list .lines {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*4.1),#2c5bd02e 0 calc(var(--u)*4.2));
+  span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: calc(var(--u)*2);
+    height: calc(var(--u)*4.2);
+    font-size: calc(var(--u)*3.1);
+    line-height: calc(var(--u)*4.3);
+    white-space: nowrap;
+  }
+  b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  i {
+    color: #6a5b6e;
+    font-size: calc(var(--u)*2.9);
+  }
+  .more {
+    color: #b3260f;
+    font-weight: 700;
+  }
+}
+.tb .list .line input {
+  height: calc(var(--u)*8);
+  padding: 0 calc(var(--u)*8.6) 0 calc(var(--u)*3);
+  background: #fff;
+  box-shadow: inset 0 0 0 calc(var(--u)*.3) #e2d3a3;
+  font-size: calc(var(--u)*3.2);
+}
+.tb .list .line input:placeholder-shown {
+  padding-right: calc(var(--u)*2);
+}
+.tb .list .line input:placeholder-shown + button {
+  scale: .5;
+  opacity: 0;
+  pointer-events: none;
+}
+.tb .list .line > button {
+  transition: scale .25s var(--spring),opacity .2s;
+  font-size: calc(var(--u)*4.6);
+}
+.tb .list .hints {
+  left: 0;
+  translate: none;
+  justify-content: start;
+  width: calc(var(--u)*92);
+  z-index: 3;
+}
+.tb .list:focus-within {
+  z-index: 8;
+}
+.tb .spread {
+  padding: calc(var(--u)*2.6) calc(var(--u)*3) calc(var(--u)*2);
+  border-radius: calc(var(--u)*1.4);
+  background:
+    linear-gradient(90deg,#0000 46%,#5b48321f 49.6%,#5b483240 50%,#5b48321f 50.4%,#0000 54%),
+    #fffaf0;
+  box-shadow: 0 0 0 calc(var(--u)*1.1) #2c5bd0,0 calc(var(--u)*1.2) 0 calc(var(--u)*1.1) #1d3f99,
+    0 calc(var(--u)*2) calc(var(--u)*4) calc(var(--u)*1) #0a2e2380;
+}
+.tb .spread .top i {
+  background: #e8edfb;
+  border-radius: 99px;
+  padding: calc(var(--u)*.4) calc(var(--u)*2.2);
+}
+.tb .spread .pages {
+  margin-bottom: calc(var(--u)*3);
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n),1fr);
+  grid-template-rows: repeat(2,1fr);
+  align-items: center;
+}
+.tb .spread .pick {
+  width: auto;
+  gap: calc(var(--u)*.4);
+  animation: none;
+  touch-action: none;
+  cursor: grab;
+}
+.tb .spread .turned .pick {
+  animation: fan0 .35s calc(var(--i)*30ms) var(--out) backwards;
+}
+.tb .spread .pick .with {
+  width: calc(var(--u)*12.5);
+  height: calc(var(--u)*12.5);
+}
+.tb .spread .pick b {
+  max-width: 100%;
+  line-height: 1.05;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: normal;
+}
+.tb .spread .pick u {
+  font-size: calc(var(--u)*2.2);
+}
+.tb .spread .pick.held {
+  z-index: 20;
+  cursor: grabbing;
+  b {
+    opacity: 0;
+  }
+}
+.tb .cam > .spread:has(.held) {
+  z-index: 20;
+}
+.tb .spread .turn {
+  position: absolute;
+  bottom: calc(var(--u)*-3.6);
+  width: calc(var(--u)*7);
+  height: calc(var(--u)*7);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 calc(var(--u)*.4) calc(var(--u)*1.2) #0a2e2380;
+  font-size: calc(var(--u)*5);
+  line-height: 1;
+  transition: opacity .2s,scale .2s;
+}
+.tb .spread .turn:disabled {
+  opacity: 0;
+}
+.tb .spread .turn.back {
+  left: calc(50% - var(--u)*8);
+}
+.tb .spread .turn.on {
+  left: calc(50% + var(--u)*1);
+}
+@media (hover: hover) {
+  .tb .spread .pick:hover .with {
+    scale: 1.06;
+  }
+  .tb .spread .turn:not(:disabled):hover {
+    background: #e8edfb;
+  }
+}
+
 .tb.wide .kk .floor {
   bottom: calc(50% + var(--u)*43);
 }
@@ -3972,6 +4249,110 @@
   visibility: hidden;
 }
 
+/* What's asked on a desk is answered wherever you are in the kitchen. */
+.tb.desk .talk:has(.bubble.answer:not([hidden])),
+.tb.desk .talk:has(.bubble.answer:not([hidden])) * {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* On a desk the counter in a room is lower and its buttons beside each other: the way back is on the app's shelf. In
+   the shop the bag stands beside the stall, where what you tick is seen landing. */
+.tb.desk .roomhead {
+  width: calc(100% - var(--u)*8);
+}
+.tb.desk .strip {
+  height: calc(var(--u)*29);
+  padding-inline: calc(var(--u)*5);
+}
+.tb.desk .strip .two {
+  display: flex;
+  align-items: center;
+  max-width: calc(var(--u)*84);
+  .line,
+  .sun {
+    flex: 1;
+  }
+  .ways {
+    display: block;
+  }
+  .ways > button:first-child {
+    display: none;
+  }
+}
+.tb.desk .till-strip .bag {
+  position: absolute;
+  right: calc(var(--u)*5);
+  bottom: calc(var(--u)*5);
+  width: calc(var(--u)*40);
+  height: calc(var(--u)*56);
+}
+.tb.desk .till-strip .bag .slip {
+  font-size: calc(var(--u)*5.4);
+}
+.tb.desk .till-strip .two {
+  margin-right: calc(var(--u)*50);
+}
+.tb.desk.inside .napkin {
+  left: auto;
+  right: calc(var(--w2)*var(--u)*-1 + var(--u)*5);
+  width: calc(var(--u)*80);
+}
+
+/* On a desk the cooking is laid out across: a card with the step, the stove, and the plan. The scene is drawn as if the
+   words were above it, so it starts that much further up. */
+.tb.desk .kk {
+  --over: calc(var(--k)*28);
+  top: calc(var(--over)*-1);
+  padding-top: var(--over);
+}
+.tb.desk .kk:not(.reading) .told {
+  left: calc(var(--u)*6);
+  right: auto;
+  top: calc(var(--over) + var(--u)*6);
+  width: calc(50% - var(--u)*60);
+  padding: calc(var(--u)*4) calc(var(--u)*5) calc(var(--u)*5);
+  border-radius: calc(var(--u)*5);
+  background: #fff;
+  box-shadow: 0 calc(var(--u)*1) calc(var(--u)*4) #0a2e2340;
+  h3 {
+    margin-top: calc(var(--u)*3);
+    font-size: calc(var(--u)*8.6);
+  }
+  h3.s {
+    font-size: calc(var(--u)*7.6);
+  }
+  h3.xs {
+    font-size: calc(var(--u)*6.4);
+  }
+  h3.xxs {
+    font-size: calc(var(--u)*5.2);
+  }
+  .under {
+    margin-top: calc(var(--u)*2);
+  }
+  .step:not(.dyed) {
+    background: #ffe9a8;
+  }
+  .quit {
+    background: #e8edfb;
+  }
+}
+.tb.desk .kk .due {
+  left: calc(25% - var(--u)*23.5);
+  top: auto;
+  bottom: calc(var(--u)*36);
+  translate: -50% 0;
+  font-size: calc(var(--u)*5.2);
+}
+.tb.desk .kk .all {
+  inset: calc(var(--over) + var(--u)*6) auto calc(var(--u)*6) calc(50% + var(--u)*54);
+  width: calc(50% - var(--u)*60);
+  border-radius: calc(var(--u)*5);
+  b {
+    font-size: calc(var(--u)*3.9);
+  }
+}
+
 /* long names on small plates */
 .tb .picks .pick b {
   font-size: calc(var(--u)*3.4);
@@ -4417,20 +4798,64 @@
 .bar-thing.only-wide {
   display: none;
 }
-/* On a wide screen the counter is long enough for everything to stand on it. */
+/* A desk's screen is broad, so there the counter's things stand on a shelf along the left wall, and Tore has a bit of
+   counter of his own at its foot. */
+:root {
+  --rail: 0rem;
+}
 @media (min-width: 64rem) {
+  :root {
+    --rail: 12rem;
+  }
   .kitchen-bar,
   .kitchen-bar[data-at-table] {
-    gap: clamp(2px,.7vw,0.875rem);
-    padding: 0 1.5rem 0.625rem;
-    height: 5.75rem;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-content: start;
     align-items: end;
-    background: linear-gradient(#2b8568 0 0.375rem,#17644d 0.375rem);
-    box-shadow: 0 -0.625rem 1.5rem -0.875rem #0f463666;
+    gap: 0;
+    padding: clamp(0.5rem,2vh,1.25rem) 0.75rem 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* the two sides it hangs on */
+  .kitchen-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0.75rem 0.625rem auto;
+    height: calc(var(--row)*5 + 1rem);
+    background:
+      linear-gradient(#fff 0 0) 0 0/0.1875rem 100% no-repeat,
+      linear-gradient(#fff 0 0) 100% 0/0.1875rem 100% no-repeat;
+    filter: drop-shadow(0.0625rem 0.125rem 0.0625rem #27183f33);
+  }
+  .kitchen-bar {
+    --row: min(5.75rem,(100vh - 9.5rem)/5);
   }
   .bar-thing {
+    position: relative;
+    isolation: isolate;
     width: auto;
-    min-width: 5rem;
+    height: var(--row);
+    align-content: end;
+    gap: 0;
+    border-radius: 0;
+    transition: none;
+  }
+  .bar-thing:first-child {
+    grid-column: 1/-1;
+  }
+  /* its piece of the plank */
+  .bar-thing::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto -0.0625rem 0.8125rem;
+    height: 0.5625rem;
+    background: linear-gradient(#e9b57f 0 45%,#b97f4b 45%);
+    box-shadow: 0 0.25rem 0.375rem -0.125rem #27183f4d;
   }
   .bar-thing.only-phone {
     display: none;
@@ -4438,21 +4863,72 @@
   .bar-thing.only-wide {
     display: grid;
   }
-  #kitchen {
-    bottom: 5.375rem;
-  }
   .bar-thing .thing {
-    width: 3.625rem;
-    height: 3.625rem;
-    margin-top: -1.375rem;
+    width: auto;
+    height: min(3.5rem,var(--row) - 1.625rem);
+    aspect-ratio: 1;
+    transition: translate .3s cubic-bezier(.3,1.4,.5,1),rotate .3s cubic-bezier(.3,1.4,.5,1);
   }
+  .bar-thing:first-child .thing {
+    height: min(4rem,var(--row) - 1.5rem);
+  }
+  .bar-thing:hover .thing {
+    translate: 0 -0.25rem;
+    rotate: -3deg;
+  }
+  /* and its label on the plank's edge */
   .bar-thing .tab-label {
-    font-size: 0.8125rem;
+    margin-bottom: 0.125rem;
+    padding: 0.0625rem 0.25rem 0.125rem;
+    border-radius: 0.3125rem;
+    background: #fff;
+    color: #27183f;
+    box-shadow: 0 0.0625rem 0.125rem #27183f40;
+    font-size: 0.6875rem;
+    line-height: 1.2;
     white-space: nowrap;
   }
+  .bar-thing[aria-current] .tab-label {
+    background: #ffd84d;
+    color: #27183f;
+  }
   .bar-line {
-    margin: 0 clamp(0.375rem,1.4vw,1.75rem) 0.375rem;
-    max-width: 23.75rem;
+    position: absolute;
+    inset: auto 0 0;
+    max-width: none;
+    margin: 0;
+    padding: 0.6875rem 0.625rem 0.75rem;
+    background: linear-gradient(#2b8568 0 0.3125rem,#17644d 0.3125rem);
+    border-radius: 0 0.75rem 0 0;
+    box-shadow: 0 -0.25rem 0.75rem -0.375rem #0f463666;
+  }
+  .bar-tell {
+    width: 10.75rem;
+    height: 2.75rem;
+    padding-left: 1rem;
+    box-shadow: 0 0.125rem 0.25rem #0f463666;
+    transition: width .35s cubic-bezier(.3,1.2,.4,1);
+  }
+  /* Room for a whole sentence, once there's one to write. */
+  .bar-tell:is(:focus-within,:has(input:not(:placeholder-shown))) {
+    width: 30rem;
+  }
+  /* The kitchen goes on behind the shelf: its wall, and the light on it. */
+  #kitchen {
+    padding-left: var(--rail);
+  }
+  .tb > :is(.cam,.hud,.kk) {
+    left: var(--rail);
+  }
+}
+/* A small screen on its side: the counter keeps its place at the foot, and the kitchen ends above it. */
+@media (max-width: 63.99rem) and (min-aspect-ratio: 21/20) {
+  .kitchen-bar[data-at-table] {
+    background: #17644d;
+    box-shadow: inset 0 0.3125rem 0 #2b8568;
+  }
+  #kitchen {
+    bottom: 4.25rem;
   }
 }
 

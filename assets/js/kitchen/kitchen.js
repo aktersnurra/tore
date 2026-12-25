@@ -410,7 +410,7 @@ import { FOOD, T } from "./core";
       frying = false;
     const jobs = {}, count = {}, pos = {}, off = {}, rise = {};
     const unit = () => parseFloat(getComputedStyle(kk).getPropertyValue("--u")) || 4,
-      half = () => root.offsetHeight / 2 / unit() || 102,
+      half = () => kk.offsetHeight / 2 / unit() || 102,
       notch = () => parseFloat(getComputedStyle(kk).paddingTop) / unit() || 0,
       // far enough to the side to be out of sight, on a wide screen too
       aside = () => Math.max(130, root.offsetWidth / 2 / unit() + 30);
@@ -536,7 +536,12 @@ import { FOOD, T } from "./core";
       kk.classList.toggle("stove", stove.length > 0);
       hob.style.setProperty("--y", T0[0]);
       hob.style.setProperty("--h", T0[1] + 3);
-      if (!pos.plate) pos.plate = { x: 37, y: -half() + 13.5 + notch(), s: .6 };
+      // The plate that waits, with when it's done: in the corner, or on a desk below the card with the step.
+      if (!pos.plate) {
+        pos.plate = root.classList.contains("desk")
+          ? { x: -(47 + kk.offsetWidth / 2 / unit()) / 2, y: half() - 57, s: .95 }
+          : { x: 37, y: -half() + 13.5 + notch(), s: .6 };
+      }
       kk.classList.toggle("plating", s.to === "plate");
       for (const g of [...kit, "plate"]) {
         const n = v[g], here = pos[g];
@@ -1522,6 +1527,7 @@ import { FOOD, T } from "./core";
 
     /* ---- a step comes on ---- */
     const measure = () => {
+      if (root.classList.contains("desk")) return; // there they are beside it
       const need = told.offsetHeight / unit() + 6.5 - half();
       if (need > -57.5) stage(now, need);
     }; // long words push the stove down a little
@@ -2519,8 +2525,8 @@ import { FOOD, T } from "./core";
       c.remove();
     };
     const spot = () => {
-      const f = root.getBoundingClientRect(),
-        u = unit() * f.width / root.offsetWidth,
+      const f = kk.getBoundingClientRect(),
+        u = unit() * f.width / kk.offsetWidth,
         P = pos.plate,
         w = 30 * P.s * u;
       return {

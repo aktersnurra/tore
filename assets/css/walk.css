@@ -366,8 +366,16 @@ body:has(#kitchen:not(.inside)) .tore-self {
   pointer-events: auto;
   translate: 0 0;
 }
-/* At the stove its buttons are where he'd stand. */
-html[data-kitchen-busy] body:has(#kitchen) :is(.tore,.tore-hands,.tore-self) {
+/* On a phone the stove's buttons are where he'd stand. On a desk he's in the way of nothing, but while the food rests
+   he's the one in the picture. */
+@media (max-width: 63.99rem) {
+  html[data-kitchen-busy] body:has(#kitchen) :is(.tore,.tore-hands,.tore-self) {
+    scale: .3;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+body:has(#kitchen.desk .kk .scene.on) :is(.tore,.tore-hands,.tore-self) {
   scale: .3;
   opacity: 0;
   pointer-events: none;
@@ -489,8 +497,8 @@ body:has(.chat-room) .bar-line {
 @media (min-width: 64rem) {
   .tore,
   .tore-hands {
-    left: 1.375rem;
-    width: 4.625rem;
+    left: 2.875rem;
+    width: 4.75rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

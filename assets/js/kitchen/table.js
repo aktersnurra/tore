@@ -1,4 +1,5 @@
 import { T } from "./core";
+import { beside } from "./desk";
 import { light } from "./light";
 import { fitted, pantry, tag } from "./pantry";
 import { shop as stalls } from "./shop";
@@ -55,6 +56,26 @@ const WIDE = {
   stand: [-72, 6, 20],
   lean: { x: -46, y: -4, s: 62, r: 46, squash: 1 },
   dial: { x: -45, y: 2 },
+};
+// On a desk there's room beside the table for the list and the open book (`desk.js`), and more of it the broader the
+// screen is. Tore talks in the corner at the bottom left, by the shelf where he stands.
+const deskOf = (W, H) => {
+  const board = 20 - H / 2, top = board + 7.5, room = H / 2 - top, n = Math.floor((W - 16) / 12);
+  const side = W / 2 - 50, w = Math.min(58, side - 5), x = 50 + side / 2 - .5;
+  // The bag stands tall with the list on its front, and reaches down to what Tore says.
+  const bag = room - 18, book = room * .6;
+  return {
+    table: [0, (board + 4 + H / 2) / 2 - .6],
+    shelf: { y: board - 8.5, from: 6 - n * 6, step: 12, n, board, w: W - 10 },
+    bag: [-x, top - 4 + bag / 2, w, bag],
+    pad: [-x - w * .1, top - 4 + bag * .655, w * .74, bag * .65],
+    spread: [x, top + book / 2, w, book],
+    pan: [x - 4, top + book + 16.5],
+    make: [x, top + book + 34],
+    stand: [43.5, H / 2 - 11.5, 17],
+    lean: { x: -W / 4, y: -4, s: 62, r: 46, squash: 1 },
+    dial: { x: 48 - W / 2, y: 2 },
+  };
 };
 // A phone taller than the scene needs a longer table: `long` more of it, what hangs above it further up and the
 // counter further down, so the week's plates get the room.
@@ -216,6 +237,7 @@ export const mount = (root, page) => {
   const say = (text, act, fn, more = {}) => {
     clearTimeout(quiet);
     bubble.classList.toggle("busy", !!more.busy);
+    bubble.classList.toggle("answer", !!more.answer);
     bubble.hidden = !text;
     if (!text) return;
     bubble.replaceChildren(
@@ -627,8 +649,11 @@ export const mount = (root, page) => {
         ? n !== at0
         : [larder.node, stall.node].includes(n) || (open !== null && !n.matches(".mine,.dial"));
     }
-    talk.inert = open !== null;
-    cam.inert = hud.inert = !!stove;
+    // On a desk Tore is there to ask whatever you're doing.
+    const desk = root.classList.contains("desk");
+    talk.inert = open !== null && !desk;
+    cam.inert = !!stove;
+    hud.inert = !!stove && !desk;
   };
   // A note by what it's about. Set again it stays where it is, and only what changed in it moves.
   const sheet = (kids, again) => {
@@ -1085,7 +1110,7 @@ export const mount = (root, page) => {
   const cook = (key, plan, from) => {
     const plate = guest || plates[key];
     const seat = () => {
-      const f = root.getBoundingClientRect(),
+      const f = hud.getBoundingClientRect(),
         u = parseFloat(getComputedStyle(root).getPropertyValue("--u")),
         s = seatOf(day(key) || days[0]),
         w = s.s * u;
@@ -1475,12 +1500,13 @@ export const mount = (root, page) => {
   const tell = (text) => {
     page.mood("think");
     told = text;
-    say("Tore ordnar det", null, null, { busy: true });
+    say("Tore ordnar det", null, null, { busy: true, answer: true });
     noted = null;
     page.push("tell", { text }).then(heard);
   };
   // In the shop it's said on the line over the stall, since the bubble is at the table.
-  const speak = (...what) => stall.on ? stall.tell(...what) : say(...what);
+  const speak = (text, act, fn, more = {}) =>
+    stall.on ? stall.tell(text, act, fn, more) : say(text, act, fn, { ...more, answer: true });
   const quieten = () => {
     page.mood("");
     stall.on ? stall.greet() : greet();
@@ -1535,8 +1561,12 @@ export const mount = (root, page) => {
     at(cloth, ...P.table);
     at(pan, ...P.pan);
     at(make, ...P.make);
-    at(cover, ...P.book);
+    P.book ? at(cover, ...P.book) : cover.remove();
+    P.book && !cover.isConnected && cam.append(cover);
+    side.set(P);
     at(bag, ...P.bag);
+    bag.style.setProperty("--w", P.bag[2]);
+    bag.style.setProperty("--h", P.bag[3]);
     set();
     shelve();
     larder.set();
@@ -1576,13 +1606,39 @@ export const mount = (root, page) => {
         noted = null;
       }),
     scene: () => scene,
-    size: () => ({ W, H, wide }),
+    // `rail` is what the app's shelf takes to the left of the kitchen, on a desk.
+    size: () => ({ W, H, wide, desk: root.classList.contains("desk"), rail: hud.offsetLeft / lent.u() }),
     u: () => parseFloat(getComputedStyle(root).getPropertyValue("--u")),
   };
   const larder = pantry(lent), stall = stalls(lent);
+  const side = beside({
+    ...lent,
+    say,
+    carry,
+    serve,
+    hold,
+    take,
+    book: () => book(),
+    days: () => days,
+    face: (d) => art(face0(d)),
+    // A dish on its way to a day, from the book.
+    toDay: {
+      over: (x, y) => hit(goals(false), x, y),
+      start: () => {
+        carrying = "dinner";
+        root.classList.add("carrying");
+        set();
+      },
+      stop: () => {
+        carrying = null;
+        root.classList.remove("carrying");
+        set();
+      },
+    },
+  });
   learn();
   lay0();
-  const unwatch = T.unit(root, (w, h, isWide) => {
+  const unwatch = T.unit(root, (w, h, isWide, desk) => {
     const turned = isWide !== wide;
     // What the notch and the home bar take isn't room to grow in.
     const css = getComputedStyle(root), edge = (k) => parseFloat(css.getPropertyValue(k)) || 0;
@@ -1590,7 +1646,7 @@ export const mount = (root, page) => {
       24,
       Math.max(0, h - 205 - (edge("--notch") + edge("--foot")) / (root.offsetHeight / h)),
     );
-    [W, H, wide, P] = [w, h, isWide, isWide ? WIDE : longer(long)];
+    [W, H, wide, P] = [w, h, isWide, desk ? deskOf(w, h) : isWide ? WIDE : longer(long)];
     root.style.setProperty("--long", isWide ? 0 : long);
     root.style.setProperty("--top", -H / 2);
     root.style.setProperty("--bot", H / 2);
@@ -1645,6 +1701,7 @@ export const mount = (root, page) => {
       shelve();
       larder.set();
       stall.set();
+      side.set(P);
       aim();
       count();
       heard();

@@ -449,6 +449,21 @@ defmodule ToreWeb.KitchenLiveTest do
       assert asked =~ "Vi äter ute på fredag"
     end
 
+    test "what he answers is said without its markdown", ctx do
+      System.put_env(
+        "FAKE_PI_REPLY",
+        "Det blir **[ugnspannkaka](/recipes?id=1)**.\n\n- 10 minuter att vispa\n- 25 minuter i `ugnen`\n\n2 * 3 dl mjölk räcker."
+      )
+
+      {:ok, view, _html} = live(ctx.conn, ~p"/today")
+      send_event(view, "tell", %{text: "Vad blir det?"})
+
+      wait_for(fn ->
+        data(view, "said")["text"] ==
+          "Det blir ugnspannkaka.\n• 10 minuter att vispa\n• 25 minuter i ugnen\n2 * 3 dl mjölk räcker."
+      end)
+    end
+
     test "a receipt photographed in the shop goes to pi", ctx do
       System.put_env("FAKE_PI_REPLY", "612 kr på ICA.")
       {:ok, view, _html} = live(ctx.conn, ~p"/today")

@@ -238,15 +238,19 @@ export const T = {
   // `fn` gets the scene's size in that unit.
   unit(root, fn) {
     const set = () => {
-      const W = root.offsetWidth, H = root.offsetHeight;
-      if (!W || !H) return;
-      const u = Math.min(W / 100, H / 205), wide = W / H > 1.05;
-      const v = wide ? Math.min(H / 132, W / 190) : u;
-      root.style.setProperty("--k", u + "px"); // the stove keeps its own proportions
+      // On a desk the app's own shelf hangs along the left (`--rail`), and the kitchen is what's beside it.
+      const rail = parseFloat(getComputedStyle(root).paddingLeft) || 0;
+      const W = root.offsetWidth - rail, H = root.offsetHeight;
+      if (W <= 0 || !H) return;
+      const u = Math.min(W / 100, H / 205), wide = W / H > 1.05, desk = wide && rail > 0;
+      const v = desk ? Math.min(H / 122, W / 180) : wide ? Math.min(H / 132, W / 190) : u;
+      // The stove keeps its own proportions. On a desk the words are beside it, so it can be bigger.
+      root.style.setProperty("--k", (desk ? Math.min(H / 165, W / 214) : u) + "px");
       root.classList.toggle("wide", wide);
+      root.classList.toggle("desk", desk);
       root.classList.toggle("broad", W / H > 1.3);
       root.style.setProperty("--u", v + "px");
-      fn(W / v, H / v, wide);
+      fn(W / v, H / v, wide, desk);
     };
     const ro = new ResizeObserver(set);
     ro.observe(root);

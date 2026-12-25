@@ -876,8 +876,8 @@ defmodule ToreWeb.CaptureLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <%!-- Tore stands at the counter and what's said hangs in the air as bubbles. On a phone the
-           whole screen, with a counter of its own; on a wide screen the line to write on takes the
-           place of the one in the bar below, which `place` follows. --%>
+           whole screen, with a counter of its own; on a desk that counter runs along the foot of the
+           screen beside the app's shelf (rooms.css). --%>
       <%!-- iOS keeps the page its full height under the keyboard, so on a phone the tray follows
            the part of the screen the keyboard leaves (the visual viewport) while it's up. The
            sizes go on <html>, which LiveView doesn't patch. Android resizes the page itself. --%>
@@ -891,19 +891,6 @@ defmodule ToreWeb.CaptureLive do
             this.el.addEventListener("touchmove", (e) => {
               if (!e.target.closest("[data-scrolls], textarea")) e.preventDefault()
             }, {passive: false})
-            // The line lies where the bar has its own, whatever stands beside it there.
-            this.place = () => {
-              const line = document.querySelector("#tab-bar .bar-line")?.getBoundingClientRect()
-              if (!line) return
-              this.el.style.setProperty("--line-x", `${line.x}px`)
-              this.el.style.setProperty("--line-w", `${line.width}px`)
-              this.el.style.setProperty("--line-b", `${innerHeight - line.bottom}px`)
-            }
-            this.placed = new ResizeObserver(this.place)
-            const line = document.querySelector("#tab-bar .bar-line")
-            if (line) this.placed.observe(line)
-            window.addEventListener("resize", this.place)
-            this.place()
             const vv = window.visualViewport
             if (!vv) return
             const wide = window.matchMedia("(min-width: 64rem)")
@@ -922,11 +909,8 @@ defmodule ToreWeb.CaptureLive do
             vv.addEventListener("scroll", this.fit)
             this.fit()
           },
-          updated() { this.place() },
           destroyed() {
             document.documentElement.classList.remove("tray-open", "kb-open")
-            this.placed?.disconnect()
-            window.removeEventListener("resize", this.place)
             const vv = window.visualViewport
             if (!vv || !this.fit) return
             vv.removeEventListener("resize", this.fit)

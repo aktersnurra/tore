@@ -1,9 +1,10 @@
 defmodule ToreWeb.TabBarLive do
   @moduledoc """
-  The counter at the foot of every screen: the table (`ToreWeb.KitchenLive`), a line to Tore, and
-  the rest of the app as things (`ToreWeb.Things`): Plan, Shop, what's at home, Recipes, offers, the
-  weekly budget, the chats and Settings. On a wide screen they all stand on the counter; on a phone
-  they lie in a drawer on the right, which opens and closes in the browser. At the table the line is
+  The way round the app: the table (`ToreWeb.KitchenLive`), a line to Tore, and the rest as things
+  (`ToreWeb.Things`): Plan, Shop, what's at home, Recipes, offers, the weekly budget, the chats and
+  Settings. On a phone it's the counter at the foot of the screen, with the things in a drawer on the
+  right, which opens and closes in the browser. On a desk the things stand on a shelf along the left
+  wall and Tore has a bit of counter below it (`kitchen.css`, `--rail`). At the table the line is
   a field and the answer comes on the table; on the other pages it opens the chat
   (`ToreWeb.CaptureLive`) over the page.
 

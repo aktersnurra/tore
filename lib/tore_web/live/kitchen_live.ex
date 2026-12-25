@@ -594,6 +594,16 @@ defmodule ToreWeb.KitchenLive do
     end
   end
 
+  # What pi wrote as markdown, as it's said in a bubble: the words, with a list's lines on lines of
+  # their own.
+  defp spoken(markdown) do
+    markdown
+    |> String.replace(~r/\[([^\]]+)\]\([^)]*\)/, "\\1")
+    |> String.replace(~r/\*\*|__|`|^\#+ /m, "")
+    |> String.replace(~r/^\s*[-*] /m, "• ")
+    |> String.replace(~r/\n\s*\n/, "\n")
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -609,7 +619,7 @@ defmodule ToreWeb.KitchenLive do
       }
       data-said={
         Jason.encode!(%{
-          text: @pi_reply,
+          text: @pi_reply && spoken(@pi_reply),
           working: @pi_working,
           out: @out,
           note: Phoenix.Flash.get(@flash, :error) || Phoenix.Flash.get(@flash, :info)

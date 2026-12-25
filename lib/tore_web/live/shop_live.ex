@@ -380,7 +380,7 @@ defmodule ToreWeb.ShopLive do
              two litres of milk. Enter (and the phone's Go key) adds; cleared after, focus kept.
              The scanner sits at its end while it's empty, and send takes its place. --%>
         <div class="place-bar is-line">
-          <.link navigate={~p"/today?at=home"} data-role="to-pantry" class="pill press">
+          <.link navigate={~p"/today?at=home"} data-role="to-pantry" class="pill press lg:hidden">
             <.thing name={:home} />
             {gettext("At home")}
           </.link>
