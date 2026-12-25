@@ -245,16 +245,9 @@ defmodule ToreWeb.PantryLive do
     do: ngettext("1 pack + %{rest}", "%{count} packs + %{rest}", packs, rest: rest)
 
   # "400 g", as the field takes it back.
-  defp amount(%PantryItem{quantity: %Decimal{} = quantity, unit: unit}),
-    do: amount(quantity, unit)
+  defp amount(item), do: Tore.Shop.amount_label(item) || ""
 
-  defp amount(_item), do: ""
-
-  defp amount(%Decimal{} = quantity, unit) do
-    [quantity |> Decimal.normalize() |> Decimal.to_string(:normal), unit]
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.join(" ")
-  end
+  defp amount(quantity, unit), do: amount(%{quantity: quantity, unit: unit})
 
   @impl true
   def render(assigns) do

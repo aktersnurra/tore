@@ -170,6 +170,17 @@ defmodule ToreWeb.SettingsLiveTest do
       refute has_element?(view, ~s(button[phx-click="add_ai_extra"]))
     end
 
+    test "says what each cost was for in words, whatever ran", %{conn: conn} do
+      features = Enum.map(Tore.Agent.tasks(), &"pi_#{&1}") ++ ~w(learn pantry_lasts deal_picks)
+
+      for feature <- features,
+          do: Tore.Costs.log_llm_usage(home_scope(), %{feature: feature, cost_usd: 0.01})
+
+      {:ok, _view, html} = live(conn, ~p"/settings/ai")
+      for feature <- features, do: refute(html =~ ~r/>\s*#{feature}\s*</)
+      assert html =~ "Hur länge varor håller"
+    end
+
     test "someone without the claim sees no switch, and that AI is off", %{conn: conn} do
       Tore.Repo.update_all(Tore.Household.HouseholdSchema,
         set: [ai_sponsor_id: nil]

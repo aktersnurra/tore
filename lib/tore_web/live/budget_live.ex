@@ -363,11 +363,11 @@ defmodule ToreWeb.BudgetLive do
             <span class="min-w-0 flex-1 truncate">
               {line.product_name}
               <span
-                :if={amount(line) != ""}
+                :if={Tore.Shop.amount_label(line)}
                 class="ml-1 text-[color:var(--muted)]"
                 style="font-size: 13px;"
               >
-                {amount(line)}
+                {Tore.Shop.amount_label(line)}
               </span>
             </span>
             <span class="num">{line.total_price && ore(line.total_price)}</span>
@@ -417,14 +417,6 @@ defmodule ToreWeb.BudgetLive do
   # "109,00": a receipt's own amounts, öre and all.
   defp ore(amount),
     do: amount |> Decimal.round(2) |> Decimal.to_string(:normal) |> String.replace(".", ",")
-
-  defp amount(%{quantity: nil, unit: nil}), do: ""
-  defp amount(%{quantity: nil, unit: unit}), do: unit
-
-  defp amount(%{quantity: qty, unit: unit}) do
-    qty = qty |> Decimal.normalize() |> Decimal.to_string(:normal) |> String.replace(".", ",")
-    String.trim("#{qty} #{unit}")
-  end
 
   attr :status, :map, required: true
 

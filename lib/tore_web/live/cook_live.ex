@@ -239,13 +239,8 @@ defmodule ToreWeb.CookLive do
   defp ingredient_line(%{quantity: nil} = ri, _recipe, _servings), do: ri.ingredient.name
 
   defp ingredient_line(ri, recipe, servings) do
-    amount =
-      ri.quantity
-      |> Recipes.scale_quantity(recipe.base_servings, servings)
-      |> Decimal.normalize()
-      |> Decimal.to_string(:normal)
-
-    Enum.join([amount, ri.unit, ri.ingredient.name] |> Enum.reject(&(&1 in [nil, ""])), " ")
+    quantity = Recipes.scale_quantity(ri.quantity, recipe.base_servings, servings)
+    "#{Tore.Shop.amount_label(%{quantity: quantity, unit: ri.unit})} #{ri.ingredient.name}"
   end
 
   @impl true

@@ -243,7 +243,9 @@ defmodule ToreWeb.SettingsLive do
   defp memory_part_label("notes"), do: gettext("Notes")
 
   defp feature_label("deal_picks"), do: gettext("Sorting offers")
-  defp feature_label("pi_learn"), do: gettext("Pantry item matching")
+  defp feature_label(f) when f in ~w(pi_learn learn), do: gettext("Pantry item matching")
+  defp feature_label("pantry_lasts"), do: gettext("How long things keep")
+  defp feature_label("pi_draw_foods"), do: gettext("Drawing foods")
   defp feature_label("pi_prep_guide"), do: gettext("Prep guide")
   defp feature_label("pi_home_pick"), do: gettext("Home screen pick")
   defp feature_label("pi_chat"), do: gettext("Chat")
@@ -662,9 +664,9 @@ defmodule ToreWeb.SettingsLive do
             </div>
             <div
               :if={@ai.by_feature != []}
-              class="mt-3 pt-3 border-t border-[color:var(--hairline)] flex flex-col gap-1.5"
+              class="mt-6 flex flex-col gap-1.5"
             >
-              <p class="text-[color:var(--subtle)] mb-1" style="font-size: var(--t-micro);">
+              <p class="mb-1 font-bold" style="font-size: var(--t-meta);">
                 {gettext("This month by feature")}
               </p>
               <div

@@ -961,7 +961,7 @@ defmodule ToreWeb.CaptureLive do
           </.link>
         </div>
 
-        <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[color:var(--hairline)] px-3 lg:h-14 lg:px-5">
+        <header class="flex h-12 shrink-0 items-center justify-between gap-3 px-3 lg:h-14 lg:px-5">
           <span :if={@recipe} class="truncate px-1 text-[15px] font-semibold text-[color:var(--text)]">
             {gettext("About %{dish}", dish: @recipe.title)}
           </span>

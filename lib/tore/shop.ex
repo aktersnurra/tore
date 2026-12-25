@@ -273,18 +273,34 @@ defmodule Tore.Shop do
     end
   end
 
-  @doc "An item's amount as it's read: \"2 l\", \"500 g\", \"3\"; nil when it has none."
-  @spec amount_label(map()) :: String.t() | nil
+  @doc """
+  An amount of anything as it's read, wherever one is: "2 l", "1,5 dl", "3"; nil when there's none.
+  `parse_amount/1` takes it back.
+
+      iex> Tore.Shop.amount_label(%{quantity: Decimal.new("1.50"), unit: "l"})
+      "1,5 l"
+      iex> Tore.Shop.amount_label(%{quantity: "3", unit: nil})
+      "3"
+      iex> Tore.Shop.amount_label(%{quantity: nil, unit: nil})
+      nil
+  """
+  @spec amount_label(%{:quantity => term(), :unit => String.t() | nil, optional(any()) => any()}) ::
+          String.t() | nil
   def amount_label(%{quantity: nil, unit: unit}), do: unit
 
-  def amount_label(%{quantity: quantity, unit: unit}),
-    do: Enum.join([quantity_text(quantity) | List.wrap(unit)], " ")
+  def amount_label(%{quantity: quantity, unit: unit}) when unit in [nil, ""],
+    do: quantity_text(quantity)
+
+  def amount_label(%{quantity: quantity, unit: unit}), do: "#{quantity_text(quantity)} #{unit}"
 
   # Stored events hold it as text, a list just built as a number.
   defp quantity_text(quantity) do
     case Decimal.cast(quantity) do
-      {:ok, decimal} -> decimal |> Decimal.normalize() |> Decimal.to_string(:normal)
-      :error -> to_string(quantity)
+      {:ok, decimal} ->
+        decimal |> Decimal.normalize() |> Decimal.to_string(:normal) |> String.replace(".", ",")
+
+      :error ->
+        to_string(quantity)
     end
   end
 

@@ -1349,8 +1349,7 @@ defmodule ToreWeb.RecipeLive do
 
   defp amount(ri, base, servings) do
     quantity = Recipes.scale_quantity(ri.quantity, base, servings)
-    unit = if ri.unit not in [nil, ""], do: " #{ri.unit}"
-    "#{quantity}#{unit}"
+    Tore.Shop.amount_label(%{quantity: quantity, unit: ri.unit})
   end
 
   # The next seven days, each with the dinner it has now.

@@ -276,13 +276,12 @@ defmodule Tore.Recipes.Moves do
         ri.ingredient.name |> String.downcase() |> words() |> Enum.filter(&(byte_size(&1) > 2)),
       icon: Icons.shown(ri.ingredient.icon, ri.ingredient.category),
       amount:
-        [ri.quantity |> Recipes.scale_quantity(base, servings) |> number(), ri.unit]
-        |> Enum.reject(&(&1 in [nil, ""]))
-        |> Enum.join(" ")
+        Tore.Shop.amount_label(%{
+          quantity: Recipes.scale_quantity(ri.quantity, base, servings),
+          unit: ri.unit
+        }) || ""
     }
   end
-
-  defp number(nil), do: nil
 
   defp number(%Decimal{} = d),
     do: d |> Decimal.normalize() |> Decimal.to_string(:normal) |> String.replace(".", ",")

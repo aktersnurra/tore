@@ -368,7 +368,7 @@ defmodule Tore.ShopTest do
     label = &Shop.amount_label(%{quantity: &1, unit: &2})
 
     assert label.(Decimal.new(100), "g") == "100 g"
-    assert label.(Decimal.new("1.50"), "l") == "1.5 l"
+    assert label.(Decimal.new("1.50"), "l") == "1,5 l"
     assert label.("2.0", "l") == "2 l"
     assert label.(3, nil) == "3"
     assert label.(nil, "st") == "st"
