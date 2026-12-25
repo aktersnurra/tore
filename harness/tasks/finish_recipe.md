@@ -13,8 +13,8 @@ Read it with `get_recipe`, then do what it needs and nothing else:
    ingredients are its parts'; send them back as `get_recipe` gave them.
 2. **Moves.** If it has no moves (`has_moves` is false), or you wrote its steps just now, write
    them from its steps as "How moves are written" below says, and save them with `save_moves`.
-3. **Drawing.** If it has no drawing (`has_drawing` is false), draw the dish as "How a dish is
-   drawn" below says, and save it with `draw_dish`.
+3. **Drawing.** If it has no drawing (`has_drawing` is false), read `picture_bank` for the pieces
+   there are, draw the dish as "How a dish is drawn" below says, and save it with `draw_dish`.
 4. **Picture.** Only when you're told to draw its picture again: `draw_recipe_picture`, a paid
    photo. Describe the finished dish as the recipe makes it. A recipe without one is fine, the
    plate shows the drawing.
@@ -74,9 +74,10 @@ serving.
 
 Food keys are the ones `save_moves` lists. Pick the nearest; the text names the real thing. Some
 stand for more than their name: tin is anything tinned (crushed tomatoes, coconut milk), jar what
-comes in one (pesto, mustard), salt every spice and stock cube, vinegar soy and other bottled
-sauces, cream also crème fraîche, flour also baking powder and yeast, onion also leek, lettuce also
-cabbage, parsley also dill, beef also mince.
+comes in one (pesto, mustard), spices every spice and stock cube, soy also fish sauce, vinegar other
+bottled sauces, cream also crème fraîche, flour also baking powder and yeast, parsley also dill,
+beef also mince. When the dish is built on something solid that none of them looks like (kohlrabi,
+octopus), draw it once as "How a food is drawn" says, save it with `draw_food`, and use its name.
 
 ## How a dish is drawn
 
@@ -88,14 +89,18 @@ Format:
 - One `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">`. The middle of the
   plate is 0 0. Food lies inside radius 74 and fills most of it. If the dish is eaten from a bowl,
   draw the bowl first as a circle of radius 86 and let the food fill it.
-- First `<defs>` with the parts, then the plate, back to front, in at least three layers straight in
+- Pieces that `picture_bank` lists are already drawn. Use them where they fit, without defining them:
+  `<use href="#shrimp" .../>` is enough, and Tore puts them in. They are 24 to 34 units across,
+  small things like peas 8 to 10. Draw only what isn't there, so the same food looks the same on
+  every plate.
+- First `<defs>` with the parts you draw yourself, then the plate, back to front, in at least three layers straight in
   the `<svg>`. The app lays it on the plate layer by layer, so the order matters.
 - A part is one piece of food: `<g id="shrimp">` drawn round its own middle 0 0, 24 to 34 units
   across, small things like peas 8 to 10. Give it a plain English id in small letters and hyphens
   (shrimp, lemon-wedge, meatball, pea, basil-leaf). Place it with
-  `<use href="#shrimp" transform="translate(12 -8) rotate(40) scale(1.1)"/>`. Tore uses the parts
-  again in the cooking animations, so a part must look right on its own, at any angle.
-- The drawing holds everything it uses: every part you place is defined in its own `<defs>`.
+  `<use href="#shrimp" transform="translate(12 -8) rotate(40) scale(1.1)"/>`. A new part goes in
+  the bank, for the next dish and for the cooking animations, so it must look right on its own, at
+  any angle.
 - If heat changes the food, give the part its three main colours:
   `<g id="shrimp" data-heat="#a3b0ba . #ec6a2e fish">` is raw, cooked through, browned, and what
   kind it is (meat, fish, veg, potato, dough, cheese or egg). Draw it as it lies on the finished
@@ -112,7 +117,21 @@ Format:
   names.
 - At most 9000 characters. Whole numbers or one decimal.
 
-Style:
+## How a food is drawn
+
+The thing as people keep it, for a shelf and a shopping list: whole, from the front or as it's best
+known, alone on nothing.
+
+- One `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">`. It fills the picture out
+  to about 42 from the middle, 0 0, in at least two layers straight in the `<svg>`.
+- It's shown as small as 20 pixels, so its outline alone says what it is. Three to eight big shapes.
+- Something in a pack is drawn as that kind of pack, plain, with a simple sign of what's in it. No
+  letters, no brands.
+- If it goes in a pan, put the one piece it becomes when cut in `<defs>`, as a part of a dish is
+  drawn, with its `data-heat`. Leave `<defs>` out for what is poured, or isn't food.
+- The same tags, attributes and colours as in a dish. At most 3000 characters.
+
+## Style, for both
 
 - Flat, warm, generous shapes. No outlines. Big, clear pieces rather than many small ones.
 - Light comes from the top left. Every piece has a shade: a darker version of its colour towards the

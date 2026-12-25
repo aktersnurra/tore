@@ -140,6 +140,21 @@ from above in a box of -100 -100 200 200. Its parts are `<g id>`s in `<defs>`; a
 be shown raw, done and browned. Only shapes and hex colours are let in, and the file is served on its own
 with a policy that lets it run nothing (`/images/drawings/:id`).
 
+## The picture bank
+
+`Tore.PictureBank`: what's been drawn, shared by every household, so a thing is drawn once and looks the
+same everywhere. The AI reads it before drawing (`picture_bank`).
+
+- **Pieces** are what a dish is put together from and what falls in the pan: those in `library.js`, which the
+  server reads too, and every new one a dish has been drawn with since. A drawing names a piece it doesn't
+  define, and Tore puts it in on saving, so a saved drawing holds everything it uses.
+- **Foods** are things as they're kept, for shelves, lists and a recipe's moves: the app's own
+  (`Tore.Pantry.Icons`), and those drawn when no picture fitted (`draw_food`), at the same path,
+  `/images/food/<name>.svg`. A food's drawing may hold the piece it becomes when cut.
+- The first of a name stays. Only the picture and a plain name are kept, never whose it was.
+
+## Plates and photos
+
 A plate shows the drawing, else the photo, else an icon of what the dish is (`<.plate>`). No photo is made
 on its own: a recipe keeps its page's, and an image model draws one only from "New picture" on its page.
 

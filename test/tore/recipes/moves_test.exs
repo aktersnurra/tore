@@ -1,5 +1,5 @@
 defmodule Tore.Recipes.MovesTest do
-  use ExUnit.Case, async: true
+  use Tore.DataCase, async: false
 
   alias Tore.Recipes.{Ingredient, Moves, Recipe, RecipeIngredient}
 

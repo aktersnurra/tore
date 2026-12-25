@@ -4,7 +4,7 @@ defmodule Tore.Pantry.LastsTest do
   import Ecto.Query
 
   alias Tore.{Costs, Pantry}
-  alias Tore.Pantry.Lasts
+  alias Tore.Pantry.{Icons, Lasts}
 
   setup do
     for name <- ["Mjölk", "Spaghetti", "Smör"] do
@@ -70,10 +70,29 @@ defmodule Tore.Pantry.LastsTest do
              Map.keys(q["criteria"]) == ["cooking", "days", "week", "weeks"]
            end)
 
-    assert Enum.all?(icons, fn {_key, q} -> q["criteria"] == Tore.Pantry.Icons.criteria() end)
+    pictures = Icons.none() |> then(&[&1 | Icons.all()]) |> Enum.sort()
+    assert Enum.all?(icons, fn {_key, q} -> Enum.sort(Map.keys(q["criteria"])) == pictures end)
 
     assert half_lives() == %{"mjölk" => 3, "smör" => 21, "spaghetti" => nil}
     assert Costs.last_llm_call(home_scope(), "pantry_lasts")
+  end
+
+  test "what no picture fits is remembered as that, and not asked about again" do
+    Req.Test.stub(__MODULE__, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+      answers =
+        Map.new(Jason.decode!(body)["questions"], fn {key, _} ->
+          {key,
+           %{"choice" => if(key =~ "icon", do: "none", else: "cooking"), "confidence" => 0.8}}
+        end)
+
+      Req.Test.json(conn, %{"answers" => answers, "usage" => %{"cost" => 0.0001}})
+    end)
+
+    assert {:ok, 3} = Lasts.sort(home_scope(), req: req(), api_key: "k")
+    assert {:ok, 0} = Lasts.sort(home_scope(), req: req(), api_key: "k")
+    assert Tore.PictureBank.undrawn(home_scope()) == ["Mjölk", "Smör", "Spaghetti"]
   end
 
   # "morot" alone got salt and "russin" rice: a Swedish word, out of context, is a guess.

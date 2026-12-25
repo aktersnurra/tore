@@ -46,16 +46,28 @@ defmodule ToreWeb.RecipeImageController do
       svg when is_binary(svg) ->
         current? = params["v"] == RecipeImage.version(svg)
 
-        conn
-        |> put_resp_header("cache-control", if(current?, do: @forever, else: @revalidate))
-        |> put_resp_header("x-content-type-options", "nosniff")
-        |> put_resp_header("content-security-policy", "default-src 'none'; sandbox")
-        |> put_resp_content_type("image/svg+xml")
-        |> send_resp(200, svg)
+        send_drawing(conn, svg, if(current?, do: @forever, else: @revalidate))
 
       nil ->
         send_resp(conn, 404, "")
     end
+  end
+
+  @doc "A food's picture from the bank (`Tore.PictureBank`), sent as a drawing is. One never changes."
+  def food(conn, %{"file" => file}) do
+    case file |> String.trim_trailing(".svg") |> Tore.PictureBank.food() do
+      svg when is_binary(svg) -> send_drawing(conn, svg, @forever)
+      nil -> send_resp(conn, 404, "")
+    end
+  end
+
+  defp send_drawing(conn, svg, cache_control) do
+    conn
+    |> put_resp_header("cache-control", cache_control)
+    |> put_resp_header("x-content-type-options", "nosniff")
+    |> put_resp_header("content-security-policy", "default-src 'none'; sandbox")
+    |> put_resp_content_type("image/svg+xml")
+    |> send_resp(200, svg)
   end
 
   defp serve(conn, key, width, current?) do

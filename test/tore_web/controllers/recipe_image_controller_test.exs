@@ -272,4 +272,28 @@ defmodule ToreWeb.RecipeImageControllerTest do
       assert conn |> authed(user) |> get("/images/drawings/#{recipe.id}") |> response(404)
     end
   end
+
+  describe "a food's picture" do
+    test "that came with the app is a file, and one drawn since comes from the bank", %{
+      conn: conn
+    } do
+      user = user_fixture()
+
+      svg =
+        ~s|<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">| <>
+          ~s|<circle r="40" fill="#a3d050"/><circle r="9" fill="#fff3d6"/></svg>|
+
+      food = %{name: "kohlrabi", stands_for: "kohlrabi; kålrabbi", svg: svg}
+      {:ok, _} = Tore.PictureBank.add_food(home_scope(), food)
+
+      drawn = conn |> authed(user) |> get("/images/food/kohlrabi.svg")
+      assert response(drawn, 200) == svg
+      assert response_content_type(drawn, :svg) =~ "image/svg+xml"
+      assert get_resp_header(drawn, "content-security-policy") == ["default-src 'none'; sandbox"]
+
+      assert conn |> authed(user) |> get("/images/food/onion.svg") |> response(200) =~ "<svg"
+      assert conn |> authed(user) |> get("/images/food/unicorn.svg") |> response(404)
+      assert conn |> get("/images/food/kohlrabi.svg") |> redirected_to() == "/login"
+    end
+  end
 end

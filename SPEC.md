@@ -699,11 +699,15 @@ by itself. Slut (Gone) teaches it: how long the pack lasted since it was bought 
 `interval_days` halfway there (so the list follows too), or else the ingredient's own `lasts_days`,
 which then comes between the rhythm and Jev's guess. What's only for cooking learns nothing.
 The same call picks each ingredient's picture for its Hemma row (`ingredients.icon`, a name), from
-the 99 `Tore.Pantry.Icons` has (drawn by Claude in the dishes' style, 2026-12-25), each with what
+those `Tore.Pantry.Icons` has (drawn by Claude in the dishes' style, 2026-12-25), each with what
 it stands for in English and in Swedish ("grapes, raisins; vindruvor, russin"), since Jev guesses at
 a Swedish name it doesn't know (2026-11-21: "morot" got salt, "russin" rice). It's also told the
-language the names are in, and each ingredient's section when Tore knows it. One Jev answers with that isn't there is not kept and is asked again, and a row whose
-pick is no longer there shows its category's. Jev is asked when something new comes into the pantry
+language the names are in, and each ingredient's section when Tore knows it. It may also answer that
+none fits: the row shows its category's, and a nightly job (`Tore.PictureBank.draw_undrawn/0`, at
+most once a week in a household) has pi draw what's missing with `draw_foods`. That picture goes in
+the bank every household shares (`bank_pictures`: a name, what it stands for and the SVG, never whose
+it was), so it's drawn once; households with something no picture fitted are then asked about it
+again. Jev is asked when something new comes into the pantry
 and when Hemma opens, so nothing kept waits for an add; with nothing unasked there's no call. Opening
 Hemma also has whatever is kept without a section learned (`Tore.Pantry.without_section/1`, through `Learn`). An ingredient is asked only for what it lacks.
 
@@ -1203,7 +1207,9 @@ and paid by their plan; no MCP tool calls a model, so a household nobody sponsor
   `delete_recipe`, `delete_receipt`, `set_budget`, `set_basics`, `update_recipe`, `draw_recipe_picture`
   (an image call, gated). `put_together` makes a meal from recipe ids (missing parts are written with
   `save_recipe` first); it writes directly, like `mark_cooked`, and `delete_recipe` takes it away. For the jobs:
-  `save_moves` and `draw_dish` (a recipe for the stove and the plate, written straight on it), `list_ingredients`, `learn_ingredients`, `match_products` (offers and receipt lines to ingredients,
+  `save_moves` and `draw_dish` (a recipe for the stove and the plate, written straight on it),
+  `picture_bank` and `draw_food` (the drawings every household shares, read before drawing and added
+  to; no undo), `list_ingredients`, `learn_ingredients`, `match_products` (offers and receipt lines to ingredients,
   `Tore.Prices.Products.put/3`), `set_price_guesses`, `save_prep_guide` and `set_home_pick`. `save_recipe` and
   `log_receipt`
   submit Claude's reading as the run's proposal, so the same verifiers decide. Each write answers with

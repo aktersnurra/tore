@@ -2,15 +2,15 @@ defmodule Tore.Recipes.Drawing do
   @moduledoc """
   A recipe's dish seen from above, as SVG that pi writes by hand (`draw_dish`, kept in the recipe's
   `drawing`). Screens show it as an image, and the stove takes it apart for its pieces
-  (`assets/js/kitchen/draw.js`), so it holds everything it uses and is nothing but shapes. What
+  (`assets/js/kitchen/draw.js`), so it holds everything it uses and is nothing but shapes: a part
+  it uses without drawing it is put in from the picture bank (`Tore.PictureBank`) first. What
   the stove would skip without a word, such as a colour by name, is refused here instead. How pi
   draws is in `harness/tasks/finish_recipe.md`.
   """
 
-  @max_bytes 40_000
-  @min_layers 3
   @namespace "http://www.w3.org/2000/svg"
-  @view_box "-100 -100 200 200"
+  @dish %{view_box: "-100 -100 200 200", middle: "the plate", max_bytes: 40_000, min_layers: 3}
+  @food %{view_box: "-50 -50 100 100", middle: "the picture", max_bytes: 12_000, min_layers: 2}
   @shapes ~w(defs g path circle ellipse rect use)
 
   @typep element :: {depth :: non_neg_integer(), name :: String.t(), attrs :: [attr()]}
@@ -18,12 +18,18 @@ defmodule Tore.Recipes.Drawing do
 
   @doc "Checks a drawing as pi sends it: the SVG, trimmed, or what is wrong, for pi to fix."
   @spec validate(String.t()) :: {:ok, String.t()} | {:error, String.t()}
-  def validate(svg) when is_binary(svg) do
+  def validate(svg) when is_binary(svg), do: validate(svg, @dish)
+
+  @doc "The same for one food on its own, as the picture bank keeps it (`Tore.PictureBank`)."
+  @spec validate_food(String.t()) :: {:ok, String.t()} | {:error, String.t()}
+  def validate_food(svg) when is_binary(svg), do: validate(svg, @food)
+
+  defp validate(svg, format) do
     svg = String.trim(svg)
 
-    with nil <- wrong_text(svg),
+    with nil <- wrong_text(svg, format),
          {:ok, elements} <- parse(svg),
-         nil <- wrong_drawing(elements) do
+         nil <- wrong_drawing(elements, format) do
       {:ok, svg}
     else
       {:error, _reason} = error -> error
@@ -31,10 +37,57 @@ defmodule Tore.Recipes.Drawing do
     end
   end
 
-  defp wrong_text(svg) do
+  @doc "The parts a drawing defines, in order: each one's name and its `<g>`."
+  @spec parts(String.t()) :: [{name :: String.t(), markup :: String.t()}]
+  def parts(svg) do
+    {:ok, elements} = parse(svg)
+
+    for {{1, "defs", _attrs}, inside} <- nested(tl(elements)),
+        {{_depth, _name, attrs}, _inside} = part <- nested(inside),
+        {"id", id} <- attrs,
+        do: {id, markup(part)}
+  end
+
+  @doc """
+  Defines the parts a drawing uses and doesn't have, each as `find` knows it by name, and what
+  those use in turn. What `find` doesn't know is left for `validate/1` to refuse.
+  """
+  @spec fill(String.t(), (String.t() -> String.t() | nil)) :: String.t()
+  def fill(svg, find) do
+    svg = String.trim(svg)
+
+    with nil <- wrong_text(svg, @dish),
+         {:ok, elements} <- parse(svg),
+         [_ | _] = found <- elements |> undefined() |> Enum.map(find) |> Enum.filter(& &1) do
+      ~r/\A<svg\b[^>]*>/
+      |> Regex.replace(svg, fn root -> "#{root}<defs>#{found}</defs>" end)
+      |> fill(find)
+    else
+      _ -> svg
+    end
+  end
+
+  # Elements come in the order they're written, so what's inside one follows it, deeper.
+  defp nested([]), do: []
+
+  defp nested([{depth, _name, _attrs} = element | rest]) do
+    {inside, rest} = Enum.split_while(rest, fn {deeper, _, _} -> deeper > depth end)
+    [{element, inside} | nested(rest)]
+  end
+
+  defp markup({{_depth, name, attrs}, inside}) do
+    attrs = for {name, value} <- attrs, do: ~s( #{name}="#{Plug.HTML.html_escape(value)}")
+
+    case Enum.map_join(nested(inside), &markup/1) do
+      "" -> "<#{name}#{attrs}/>"
+      inside -> "<#{name}#{attrs}>#{inside}</#{name}>"
+    end
+  end
+
+  defp wrong_text(svg, format) do
     cond do
-      byte_size(svg) > @max_bytes ->
-        "the drawing is #{byte_size(svg)} bytes; the most is #{@max_bytes}"
+      byte_size(svg) > format.max_bytes ->
+        "the drawing is #{byte_size(svg)} bytes; the most is #{format.max_bytes}"
 
       not Regex.match?(~r/\A<svg\s.*<\/svg>\z/s, svg) ->
         "send one <svg ...>...</svg> and nothing around it"
@@ -73,16 +126,15 @@ defmodule Tore.Recipes.Drawing do
 
   defp event(_event, _location, state), do: state
 
-  defp wrong_drawing([{0, _svg, root} | inside]) do
+  defp wrong_drawing([{0, _svg, root} | inside] = elements, format) do
     attrs = Enum.flat_map(inside, fn {_depth, _name, attrs} -> attrs end)
-    ids = for {"id", id} <- attrs, do: id
 
     cond do
       {"xmlns", @namespace} not in root ->
         "the <svg> needs xmlns=\"#{@namespace}\""
 
-      {"viewBox", @view_box} not in root ->
-        "the <svg> needs viewBox=\"#{@view_box}\", with the middle of the plate at 0 0"
+      {"viewBox", format.view_box} not in root ->
+        "the <svg> needs viewBox=\"#{format.view_box}\", with the middle of #{format.middle} at 0 0"
 
       unknown = Enum.find(inside, fn {_depth, name, _attrs} -> name not in @shapes end) ->
         "<#{elem(unknown, 1)}> can't be used inside the <svg>, only #{Enum.join(@shapes, ", ")}"
@@ -90,20 +142,25 @@ defmodule Tore.Recipes.Drawing do
       reason = Enum.find_value(root ++ attrs, &wrong_attr/1) ->
         reason
 
-      missing =
-          Enum.find(attrs, fn {name, value} -> name == "href" and used(value) not in ids end) ->
-        "#{elem(missing, 1)} is used but not defined: put every part in this drawing's own <defs>"
+      missing = List.first(undefined(elements)) ->
+        "##{missing} is used but not defined, and the picture bank has no such piece: define it in \
+        this drawing's own <defs>"
 
       Enum.count(inside, fn {depth, name, _attrs} -> depth == 1 and name != "defs" end) <
-          @min_layers ->
-        "draw at least #{@min_layers} layers straight in the <svg>, after <defs>"
+          format.min_layers ->
+        "draw at least #{format.min_layers} layers straight in the <svg>, after <defs>"
 
       true ->
         nil
     end
   end
 
-  defp used("#" <> id), do: id
+  # The parts used and not defined, by name.
+  defp undefined(elements) do
+    attrs = Enum.flat_map(elements, fn {_depth, _name, attrs} -> attrs end)
+    ids = for {"id", id} <- attrs, do: id
+    Enum.uniq(for {"href", "#" <> id} <- attrs, id not in ids, do: id)
+  end
 
   defp wrong_attr({"style", _value}), do: "no style attributes: use fill, stroke and opacity"
   defp wrong_attr({"on" <> _ = name, _value}), do: "no #{name} attribute: a drawing runs nothing"

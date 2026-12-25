@@ -7,7 +7,8 @@ defmodule Tore.Pantry.Lasts do
   believes it's being eaten without being told; what's only for cooking changes only when a
   dinner or the household says so. The household's own rhythm, once Basics has learned it, beats
   the guess (`Tore.Pantry.list_inventory/1`). In the same call Jev picks the picture its pantry row
-  shows (`Tore.Pantry.Icons`).
+  shows (`Tore.Pantry.Icons`), or finds that none fits, and then one is drawn
+  (`Tore.PictureBank.draw_undrawn/0`).
 
   Spent from the household's AI budget, as pi is, and needs the same sponsor.
   """
@@ -33,6 +34,8 @@ defmodule Tore.Pantry.Lasts do
     "weeks" =>
       "Used a little at a time, so a pack lasts several weeks (butter, coffee, tea, jam, cereal)."
   }
+
+  @no_picture "none of the others: something no other picture shows or stands for; inget av de andra"
 
   @doc "The half-life Jev's answer gives, in days; nil for what's only for cooking."
   @spec half_life_days(String.t() | nil) :: pos_integer() | nil
@@ -143,7 +146,8 @@ defmodule Tore.Pantry.Lasts do
   # The section, when Tore knows it, rules out the wild guesses at a word Jev doesn't know.
   defp icon_question(%Ingredient{id: id, name: name, category: section}) do
     kept = if section, do: " It's kept with #{String.replace(section, "_", " ")}.", else: ""
-    {"icon_#{id}", choice("Which picture fits #{name} best?#{kept}", Icons.criteria())}
+    criteria = Map.put(Icons.criteria(), Icons.none(), @no_picture)
+    {"icon_#{id}", choice("Which picture shows #{name}?#{kept}", criteria)}
   end
 
   defp choice(instructions, criteria),
@@ -187,7 +191,9 @@ defmodule Tore.Pantry.Lasts do
 
   defp lasts(_answer), do: []
 
-  defp icon(%{"choice" => icon}), do: if(Icons.known?(icon), do: [icon: icon], else: [])
+  defp icon(%{"choice" => icon}),
+    do: if(icon == Icons.none() or Icons.known?(icon), do: [icon: icon], else: [])
+
   defp icon(_answer), do: []
 
   # What Tore knows of the household that bears on it, a line each.

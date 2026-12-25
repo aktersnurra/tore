@@ -102,6 +102,37 @@ defmodule Tore.Mcp.KitchenToolsTest do
     assert Recipes.get!(home_scope(), id).drawing == @svg
   end
 
+  test "picture_bank says what's drawn and what isn't, and draw_food fills it in", %{id: id} do
+    assert %{"pieces" => pieces, "foods" => foods, "undrawn" => []} =
+             bank = ok("picture_bank", %{})
+
+    assert "carrot-slice" in pieces and "dish_soap" in foods
+    refute Map.has_key?(bank, "how")
+
+    [%{ingredient: ingredient} | _] = Recipes.get!(home_scope(), id).recipe_ingredients
+    ingredient |> Ecto.Changeset.change(icon: "none") |> Repo.update!()
+
+    assert %{"undrawn" => [name], "how" => how} = ok("picture_bank", %{})
+    assert name == ingredient.name
+    assert how =~ "viewBox=\"-50 -50 100 100\"" and how =~ "Light comes from the top left"
+
+    svg =
+      ~s|<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">| <>
+        ~s|<circle r="40" fill="#e23b22"/><circle r="9" fill="#fff3d6"/></svg>|
+
+    food = %{"name" => "gooseberry", "stands_for" => "gooseberry; krusbär", "svg" => svg}
+
+    assert %{"shown_on" => [^name]} = ok("draw_food", Map.put(food, "shown_on", [name]))
+    assert %{"undrawn" => [], "foods" => foods} = ok("picture_bank", %{})
+    assert "gooseberry" in foods
+    assert refused("draw_food", food) =~ "already a picture"
+    assert refused("draw_food", %{"name" => "gooseberry"}) =~ "needs name"
+
+    # And the kitchen can cook with it.
+    parts = put_in(@parts, [Access.at(0), "steps", Access.at(0), "food"], ["gooseberry"])
+    ok("save_moves", %{"recipe_id" => id, "parts" => parts})
+  end
+
   test "a refusal says what to fix, and nothing is saved", %{id: id} do
     unknown = put_in(@parts, [Access.at(0), "steps", Access.at(0), "food"], ["unicorn"])
 

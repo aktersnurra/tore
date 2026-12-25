@@ -56,7 +56,10 @@ defmodule Tore.Mcp.Tools.SaveMoves do
                     "food" => %{
                       "type" => "array",
                       "description" => "Foods; for layer, gear too.",
-                      "items" => %{"type" => "string", "enum" => Icons.all() ++ Moves.gear()}
+                      "items" => %{
+                        "type" => "string",
+                        "enum" => Icons.to_cook_with() ++ Moves.gear()
+                      }
                     },
                     "to" => gear,
                     "from" => gear,

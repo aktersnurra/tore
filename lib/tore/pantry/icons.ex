@@ -1,9 +1,13 @@
 defmodule Tore.Pantry.Icons do
   @moduledoc """
-  The pictures a pantry row can have, drawn by Claude for Tore in the style of its dishes. They're
-  kept in `priv/static/images/food`, so every device sees the same picture. Jev picks one per ingredient (`Tore.Pantry.Lasts`), from what each stands for; until
-  it has, a row has its category's.
+  The pictures a pantry row can have, drawn by Claude for Tore in the style of its dishes. Those here
+  came with the app, in `priv/static/images/food`; what nobody had a picture of is drawn when
+  someone needs it, and kept in the bank every household shares (`Tore.PictureBank`). Jev picks one
+  per ingredient (`Tore.Pantry.Lasts`), from what each stands for; until it has, or when none of them
+  fits, a row has its category's.
   """
+
+  alias Tore.PictureBank
 
   # Each picture, by name, and what it stands for, as Jev is told: in English, then in Swedish,
   # since Jev guesses at a Swedish name it doesn't know ("russin" got rice) but matches its word.
@@ -49,17 +53,17 @@ defmodule Tore.Pantry.Icons do
     {"shrimp", "shrimp, prawns; räkor"},
     {"squid", "squid, mussels, seafood; bläckfisk, musslor, skaldjur"},
     {"tomato", "tomatoes; tomater"},
-    {"potato", "potatoes, sweet potatoes; potatis, sötpotatis"},
+    {"potato", "potatoes; potatis"},
     {"carrot", "carrots, root vegetables; morot, morötter, rotfrukter"},
-    {"onion", "onion, shallot, leek; lök, gul lök, schalottenlök, purjolök"},
+    {"onion", "onion, shallot; lök, gul lök, rödlök, schalottenlök"},
     {"garlic", "garlic; vitlök"},
     {"ginger", "ginger; ingefära"},
     {"cucumber", "cucumber; gurka"},
-    {"zucchini", "zucchini, aubergine; zucchini, aubergine"},
-    {"lettuce", "lettuce, cabbage, salad leaves; sallad, kål, salladsblad"},
+    {"zucchini", "zucchini, courgette; zucchini, squash"},
+    {"lettuce", "lettuce, salad leaves; sallad, salladsblad, rucola"},
     {"spinach", "spinach; spenat"},
     {"kale", "kale; grönkål"},
-    {"broccoli", "broccoli, cauliflower; broccoli, blomkål"},
+    {"broccoli", "broccoli; broccoli"},
     {"bell_pepper", "bell pepper; paprika"},
     {"chili", "chili, hot pepper; chili, chilifrukt, chiliflingor"},
     {"corn", "corn; majs"},
@@ -73,9 +77,9 @@ defmodule Tore.Pantry.Icons do
     {"rosemary", "rosemary; rosmarin"},
     {"thyme", "thyme; timjan"},
     {"oregano", "oregano, dried herbs; oregano, torkade örter"},
-    {"salt", "salt, pepper, spices, stock cubes; salt, peppar, kryddor, buljongtärningar"},
+    {"salt", "salt; salt"},
     {"olive_oil", "olive oil, cooking oil; olivolja, matolja, rapsolja"},
-    {"vinegar", "vinegar, soy sauce, bottled sauces; vinäger, ättika, soja, flasksåser"},
+    {"vinegar", "vinegar, bottled sauces; vinäger, ättika, flasksåser"},
     {"mayonnaise", "mayonnaise, ketchup, sauces in tubes; majonnäs, ketchup, tubsåser"},
     {"jar",
      "a jar: pesto, mustard, pickles, jarred sauces; burk: pesto, senap, inlagt, burksåser"},
@@ -83,14 +87,14 @@ defmodule Tore.Pantry.Icons do
      "a tin: crushed tomatoes, coconut milk, tinned food; konservburk: krossade tomater, kokosmjölk, konserver"},
     {"honey", "honey, jam, marmalade; honung, sylt, marmelad"},
     {"maple_syrup", "syrup; sirap"},
-    {"apple", "apples, pears; äpplen, päron"},
+    {"apple", "apples; äpplen"},
     {"banana", "bananas; bananer"},
     {"orange", "oranges, clementines; apelsiner, clementiner"},
     {"lemon", "lemons; citroner"},
     {"lime", "limes; lime"},
     {"grape", "grapes, raisins; vindruvor, russin"},
     {"strawberry", "strawberries; jordgubbar"},
-    {"blueberry", "blueberries, berries; blåbär, bär"},
+    {"blueberry", "blueberries, berries; blåbär, svarta vinbär, bär"},
     {"watermelon", "melon; melon, vattenmelon"},
     {"chocolate", "chocolate, cocoa; choklad, kakao"},
     {"cookie", "biscuits, cookies; kex, kakor"},
@@ -108,33 +112,89 @@ defmodule Tore.Pantry.Icons do
     {"soda", "soft drinks; läsk"},
     {"water", "bottled or sparkling water; vatten, kolsyrat vatten"},
     {"beer", "beer; öl"},
-    {"wine", "wine; vin, rött vin, vitt vin"}
+    {"wine", "wine; vin, rött vin, vitt vin"},
+    {"leek", "leek, spring onion; purjolök, salladslök"},
+    {"cauliflower", "cauliflower; blomkål"},
+    {"cabbage",
+     "cabbage, white cabbage, red cabbage, Brussels sprouts; vitkål, rödkål, spetskål, brysselkål"},
+    {"beetroot", "beetroot; rödbeta, rödbetor"},
+    {"sweet_potato", "sweet potato; sötpotatis"},
+    {"eggplant", "aubergine, eggplant; aubergine"},
+    {"asparagus", "asparagus; sparris"},
+    {"peas", "peas, sugar snaps; ärtor, sockerärtor"},
+    {"pumpkin", "pumpkin, squash; pumpa, butternutpumpa"},
+    {"pear", "pears; päron"},
+    {"raspberry", "raspberries; hallon"},
+    {"pineapple", "pineapple; ananas"},
+    {"mango", "mango; mango"},
+    {"spices",
+     "pepper, ground spices, stock cubes; peppar, kryddor, kryddblandning, spiskummin, buljongtärningar"},
+    {"soy", "soy sauce, fish sauce; soja, sojasås, fisksås"}
   ]
 
-  @names Enum.map(@icons, &elem(&1, 0))
+  # What a household keeps and nobody eats.
+  @things [
+    {"cleaner", "cleaning spray, household cleaner; rengöringsmedel, allrengöring, fönsterputs"},
+    {"dish_soap", "washing-up liquid, dishwasher tablets; diskmedel, maskindiskmedel"},
+    {"detergent", "laundry detergent, fabric softener; tvättmedel, sköljmedel"},
+    {"toilet_paper",
+     "toilet paper, kitchen roll, tissues; toalettpapper, hushållspapper, servetter"},
+    {"soap", "soap, shampoo, shower gel; tvål, schampo, duschkräm"},
+    {"toothpaste", "toothpaste, toothbrushes; tandkräm, tandborstar"},
+    {"sponge", "sponges, cloths, brushes; disksvamp, disktrasor, diskborste"},
+    {"bin_bag", "bin bags, freezer bags; soppåsar, avfallspåsar, fryspåsar"},
+    {"foil", "foil, baking paper, cling film; aluminiumfolie, bakplåtspapper, plastfolie"},
+    {"pet_food", "cat food, dog food; kattmat, hundmat"},
+    {"nappies", "nappies, wet wipes; blöjor, våtservetter"},
+    {"battery", "batteries, light bulbs; batterier, glödlampor"},
+    {"candle", "candles, matches; stearinljus, värmeljus, tändstickor"},
+    {"flowers", "flowers, plants; blommor, krukväxter"},
+    {"medicine", "medicine, vitamins, plasters; medicin, vitaminer, plåster"}
+  ]
+
+  # For what's in no section of the shop.
+  @box "box"
+
+  @foods Enum.map(@icons, &elem(&1, 0))
+  @own Map.new(@icons ++ @things)
+
+  # What Jev answers when no picture fits (`Tore.Pantry.Lasts`).
+  @none "none"
 
   @doc "What each picture stands for, by name, as Jev's criteria."
   @spec criteria() :: %{String.t() => String.t()}
-  def criteria, do: Map.new(@icons)
+  def criteria, do: Map.merge(PictureBank.foods(), @own)
 
-  @doc "The pictures there are, by name."
+  @doc "What one picture stands for, or \"\"."
+  @spec stands_for(String.t()) :: String.t()
+  def stands_for(name) when is_map_key(@own, name), do: @own[name]
+  def stands_for(name), do: Map.get(PictureBank.foods(), name, "")
+
+  @doc "Every picture there is, by name."
   @spec all() :: [String.t()]
-  def all, do: @names
+  def all, do: Map.keys(criteria())
+
+  @doc "The pictures of something to cook with, by name."
+  @spec to_cook_with() :: [String.t()]
+  def to_cook_with, do: @foods ++ Map.keys(PictureBank.foods())
 
   @doc "Whether there's a picture called `name`."
   @spec known?(term()) :: boolean()
-  def known?(name), do: name in @names
+  def known?(name),
+    do: own?(name) or name == @box or (is_binary(name) and PictureBank.food(name) != nil)
 
-  @doc "The picture's file in `priv/static/images/food`."
-  @spec file(String.t()) :: String.t()
-  def file(name), do: name <> ".svg"
+  @doc "Whether the picture called `name` came with the app."
+  @spec own?(term()) :: boolean()
+  def own?(name), do: is_map_key(@own, name)
 
-  @doc """
-  The picture a row shows: Jev's pick while there's a picture of it (a pick can outlive the set
-  it was made from), otherwise its category's.
-  """
+  @doc "What an ingredient's `icon` is once Jev has found that no picture fits."
+  @spec none() :: String.t()
+  def none, do: @none
+
+  @doc "The picture a row shows: Jev's pick, or its category's while there's none that fits."
   @spec shown(String.t() | nil, String.t() | nil) :: String.t()
-  def shown(icon, category), do: if(known?(icon), do: icon, else: for_category(category))
+  def shown(icon, category) when icon in [nil, @none], do: for_category(category)
+  def shown(icon, _category), do: icon
 
   @doc "A category's picture, for a row Jev hasn't been asked about."
   @spec for_category(String.t() | nil) :: String.t()
@@ -147,7 +207,9 @@ defmodule Tore.Pantry.Icons do
   def for_category("dry_goods"), do: "flour"
   def for_category("bread"), do: "bread"
   def for_category("beverages"), do: "juice"
-  def for_category("herbs_spices"), do: "salt"
+  def for_category("herbs_spices"), do: "spices"
   def for_category("canned"), do: "tin"
-  def for_category(_category), do: "jar"
+  def for_category("condiments"), do: "jar"
+  def for_category("household"), do: "cleaner"
+  def for_category(_category), do: @box
 end

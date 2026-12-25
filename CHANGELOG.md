@@ -27,6 +27,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - No photo is made on its own any more: `finish_recipe` draws the dish instead, and the nightly `draw_missing_pictures` job is gone. "New picture" on a recipe still asks the image model.
 - The bag opens a shop: a stall whose shelves hold the list in walking order, sized so it's all in sight. What's in the bag leaves its label crossed out; the label, the bag and Ångra each take it out again.
 - The shop's counter has a slip with what the week has cost of its budget. Pulled out, it says where the week lands, and takes a receipt's photo without leaving the kitchen. What's on offer wears its price.
+- A picture bank every household shares (`Tore.PictureBank`, new migration): what no picture fits is drawn once by pi (the nightly `draw_foods` job, at most once a week in a household; MCP `picture_bank` and `draw_food` for someone's own Claude) and is there for everyone after. A dish is drawn out of the pieces the bank has, and leaves its new ones there.
+- 31 more pictures came with the app: leek, beetroot, soy and other foods, and what isn't eaten, such as dish soap and toilet paper, which used to show a jam jar.
 - Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 
 ### A setting for Tore planning the week (2026-12-11)

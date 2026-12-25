@@ -70,6 +70,8 @@ defmodule ToreWeb.Router do
 
     get "/images/recipes/:id", RecipeImageController, :show
     get "/images/drawings/:id", RecipeImageController, :drawing
+    # Those that came with the app are files, which never get here.
+    get "/images/food/:file", RecipeImageController, :food
     get "/", HomeController, :show
 
     live_session :welcome, on_mount: [{ToreWeb.Live.Auth, :require_authenticated}] do

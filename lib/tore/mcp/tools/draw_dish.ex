@@ -19,8 +19,8 @@ defmodule Tore.Mcp.Tools.DrawDish do
     Saves your own drawing of a recipe's finished dish, for the plate in the app's kitchen, \
     replacing the one it has. `svg` is one <svg xmlns="http://www.w3.org/2000/svg" \
     viewBox="-100 -100 200 200">, written by hand: only the food, seen straight from above with \
-    the middle of the plate at 0 0, its parts in <defs> and then the dish in layers, back to \
-    front, in flat shapes and hex colours. There's no undo. For a photo, use \
+    the middle of the plate at 0 0, in layers, back to front, in flat shapes and hex colours, with \
+    the pieces picture_bank lists and in <defs> only those it hasn't got. There's no undo. For a photo, use \
     draw_recipe_picture. Mostly for the finish_recipe job.\
     """
 

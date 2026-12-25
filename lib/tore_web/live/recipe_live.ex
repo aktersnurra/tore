@@ -1363,9 +1363,7 @@ defmodule ToreWeb.RecipeLive do
     ~H"""
     <li class="flex min-h-[52px] items-center gap-3 py-1.5">
       <img
-        src={
-          ~p"/images/food/#{Icons.file(Icons.shown(@ri.ingredient.icon, @ri.ingredient.category))}"
-        }
+        src={~p"/images/food/#{Icons.shown(@ri.ingredient.icon, @ri.ingredient.category) <> ".svg"}"}
         alt=""
         class="size-8 shrink-0"
       />

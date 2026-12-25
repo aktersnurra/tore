@@ -1205,10 +1205,11 @@ page asks to be done.
   & grönt, Frys, Skafferi (the rest), and Slut folded shut at the bottom. A row sits where its
   section puts it until the household moves it (2026-12-01).
 - A row: its picture, the name, the amount or when it was bought, and at most one thing said
-  about it at the end. The picture is one of the 99 Claude drew for Tore in the dishes'
-  style (2026-12-25; served from `/images/food`, so every device shows the same one), 32 px, with
-  no tile behind it. Jev picks one per ingredient (`Tore.Pantry.Icons`); until then the row has its category's (milk for dairy, beef
-  for meat, carrot for produce, flour for dry goods, tin, jar…). Under Slut it's faded and
+  about it at the end. The picture is one Claude drew for Tore in the dishes' style (2026-12-25;
+  `docs/specs/kitchen.md`, "The picture bank"), 32 px, with no tile behind it. Jev picks one per
+  ingredient (`Tore.Pantry.Icons`); until then, or when none fits and it's still to be drawn, the
+  row has its category's (milk for dairy, beef for meat, a spray bottle for household things, a
+  plain box when Tore doesn't know). Under Slut it's faded and
   grey. There are no photos: pack photos and the household's own were dropped (2026-11-20)
   for one consistent look.
 

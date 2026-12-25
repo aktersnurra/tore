@@ -444,7 +444,7 @@ defmodule Tore.Recipes.Moves do
 
   # "Pastan" is the spaghetti: what its picture stands for (`Tore.Pantry.Icons`).
   defp icon_words(icon) do
-    Icons.criteria() |> Map.get(icon, "") |> String.downcase() |> words() |> Enum.map(&stem/1)
+    icon |> Icons.stands_for() |> String.downcase() |> words() |> Enum.map(&stem/1)
   end
 
   defp place(text) do

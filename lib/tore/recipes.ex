@@ -2,7 +2,7 @@ defmodule Tore.Recipes do
   import Ecto.Query
 
   require Logger
-  alias Tore.{Repo, Scope}
+  alias Tore.{PictureBank, Repo, Scope}
   alias Tore.Recipes.{Drawing, Ingredient, Moves, Recipe, RecipeIngredient, RecipePart, Tag}
 
   @image_gen Application.compile_env(:tore, :image_gen_client)
@@ -420,11 +420,15 @@ defmodule Tore.Recipes do
          do: put_derived(scope, recipe_id, moves: Jason.encode!(parts))
   end
 
-  @doc "Saves the recipe's dish as pi drew it (`Drawing.validate/1`)."
+  @doc """
+  Saves the recipe's dish as pi drew it (`Drawing.validate/1`). Pieces it uses without drawing them
+  are put in from the picture bank, and the new ones it drew are kept there.
+  """
   @spec put_drawing(Scope.t(), integer(), String.t()) :: :ok | {:error, String.t()}
   def put_drawing(%Scope{} = scope, recipe_id, svg) do
-    with {:ok, svg} <- Drawing.validate(svg),
-         do: put_derived(scope, recipe_id, drawing: svg)
+    with {:ok, svg} <- svg |> PictureBank.fill() |> Drawing.validate(),
+         :ok <- put_derived(scope, recipe_id, drawing: svg),
+         do: PictureBank.keep_pieces(svg)
   end
 
   # Straight on the row: `update/3` would clear the cooking order of the meals it's a part of.

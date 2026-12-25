@@ -359,7 +359,7 @@ defmodule ToreWeb.PantryLive do
                   class="press press-soft flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
                   <img
-                    src={~p"/images/food/#{Icons.file(row.icon)}"}
+                    src={~p"/images/food/#{row.icon <> ".svg"}"}
                     alt=""
                     class={["size-8 shrink-0", row.group == :gone && "opacity-50 grayscale"]}
                   />

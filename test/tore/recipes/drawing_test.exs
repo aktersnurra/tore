@@ -80,4 +80,42 @@ defmodule Tore.Recipes.DrawingTest do
     assert refused(svg(~s|<defs>#{@pea}</defs><g><use href="#pea"/><use href="#pea"/></g>|)) =~
              "at least 3 layers"
   end
+
+  test "a food's own picture has its own size, and needs fewer layers" do
+    layers = ~s|<circle r="40" fill="#e23b22"/><circle r="9" fill="#fff"/>|
+    food = svg(layers, ~s|viewBox="-50 -50 100 100"|)
+
+    assert Drawing.validate_food(food) == {:ok, food}
+    assert {:error, reason} = Drawing.validate_food(svg(layers))
+    assert reason =~ "viewBox=\"-50 -50 100 100\""
+
+    assert {:error, "the drawing is " <> _} =
+             Drawing.validate_food(food <> String.duplicate(" ", 12_000) <> "x")
+  end
+
+  test "its parts can be taken out, each as it's written" do
+    lemon = ~s|<g id="lemon"><g opacity=".5"><path d="M0 0L1 1Z"/></g><use href="#pea"/></g>|
+    drawing = svg("<defs>#{@pea}\n#{lemon}</defs>#{@layers}<g id=\"not-a-part\"/>")
+
+    assert Drawing.parts(drawing) == [{"pea", @pea}, {"lemon", lemon}]
+    assert Drawing.parts(svg(@layers)) == []
+    # What the parser read as text is written as text again.
+    assert [{"a", ~s|<g id="a" class="&lt;&quot;"/>|}] =
+             Drawing.parts(svg(~s|<defs><g id="a" class='&lt;"'/></defs>|))
+  end
+
+  test "what a drawing uses and doesn't have is put in, with what that uses" do
+    pod = ~s|<g id="pod"><use href="#pea"/></g>|
+    find = &Map.get(%{"pod" => pod, "pea" => @pea}, &1)
+
+    drawing = svg(@layers <> ~s|<use href="#pod"/>|)
+    assert {:ok, filled} = drawing |> Drawing.fill(find) |> Drawing.validate()
+    assert Enum.sort(Drawing.parts(filled)) == [{"pea", @pea}, {"pod", pod}]
+
+    # Its own is kept, and what nobody has is for `validate/1` to say.
+    own = svg("<defs>#{@pea}</defs>#{@layers}")
+    assert Drawing.fill(own, fn _ -> flunk("asked for a part it has") end) == own
+    assert drawing |> Drawing.fill(fn _ -> nil end) |> refused() =~ "#pea is used but not defined"
+    assert Drawing.fill("<!DOCTYPE svg><svg></svg>", find) == "<!DOCTYPE svg><svg></svg>"
+  end
 end
