@@ -485,7 +485,11 @@ defmodule Tore.Kitchen do
   defp offer(nil, _several?), do: nil
 
   defp offer(deal, several?),
-    do: %{price: Deals.Deal.tag(deal), store: if(several?, do: deal.store)}
+    do: %{price: Deals.Deal.tag(deal), store: if(several?, do: short(deal.store))}
+
+  # "ICA Supermarket Danvikstull" is "ICA Danvikstull" on a small tag.
+  defp short(store),
+    do: String.replace(store, ~r/\s(Supermarket|Kvantum|Nära|Maxi|Stormarknad)(?=\s)/u, "")
 
   @doc "The pictures of what the household has bought or cooked with before, by key, for `icon/3`."
   @spec icons(Scope.t(), [String.t()]) :: %{String.t() => String.t()}

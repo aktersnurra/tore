@@ -117,7 +117,7 @@ export const shop = (k) => {
         "div.good" + (g.late ? ".lands" : ""),
         { "data-id": g.id, style: { "--i": g.late ? 0 : Math.min(i, 14), "--r": `${(i * 53 % 9) - 4}deg` } },
         el("button.thing", { onclick: () => toss(g) }),
-        el("button.label", { onclick: () => g.in ? toss(g) : turn(g) }),
+        el("button.edge", { onclick: () => g.in ? toss(g) : turn(g) }),
       );
       if (!kept.delete(g.id)) shelves.append(b);
       const [thing, label] = b.querySelectorAll("button");
