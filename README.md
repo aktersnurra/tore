@@ -93,13 +93,14 @@ still shown, at full size.
 
 Every AI request goes through [pi](https://github.com/badlogic/pi-mono) (`Tore.Pi`), started by
 `harness/pi-session`, which needs `jq`, `pi` and a model key (`ANTHROPIC_API_KEY` or
-`OPENROUTER_API_KEY`) in its environment. Without `TORE_PI_COMMAND` Tore still runs, in dev and
+`OPENROUTER_API_KEY`) in its environment. Sonnet 5.6 needs pi 1.12 or later (`pi update pi`); with
+an older one, set `TORE_PI_MODEL`. Without `TORE_PI_COMMAND` Tore still runs, in dev and
 production, with every AI feature off.
 
 ```sh
 TORE_PI_COMMAND=harness/pi-session           # or an ssh command to the harness machine
 TORE_PI_MCP_URL=http://localhost:4000/mcp    # /mcp as pi reaches it (default: the endpoint's)
-TORE_PI_MODEL=anthropic/claude-sonnet-5-5    # the chat and background jobs
+TORE_PI_MODEL=anthropic/claude-sonnet-5-6    # the chat and background jobs
 TORE_PI_LIGHT_MODEL=anthropic/claude-haiku-5-5  # the home pick and learning names
 ```
 
@@ -147,7 +148,7 @@ bin/dev        # first run seeds .env and stops — fill it in, then re-run
 `tore-recipes` bucket on first run, and starts Phoenix with pi on
 (`TORE_PI_COMMAND=harness/pi-session` unless set). `ANTHROPIC_API_KEY` and
 `OPENROUTER_API_KEY` that `.env` leaves out are read from `pass`, when installed
-(entries `claude/api-key-tore` and `openrouter_api_key`, or `TORE_PASS_ANTHROPIC` /
+(entries `anthropic/api_key_tore` and `openrouter_api_key`, or `TORE_PASS_ANTHROPIC` /
 `TORE_PASS_OPENROUTER`). Run from a jj workspace (`tore.workspaces/<name>`), it uses the main
 checkout's `.env` and Garage, so every workspace shares them. Fill `.env` with:
 

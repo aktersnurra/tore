@@ -41,6 +41,7 @@
 - **2026-12-11:** Tore planning the coming week is a household setting, on by default (`households.plans_week`, a switch in Settings' Tore group). Off, `Tore.WeekAhead` skips the household; Plan's button and the chat still plan when asked.
 - **2026-12-25:** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Lunches have plates of their own, what's baked stands on a cake stand (`:bake`, a third place on a day), and above the table is the pantry to look and reach into, where each package is a thing of its own (§4). Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
 - **2026-12-25:** What nothing used is gone. Tore makes no pictures with an image model any more: dishes are drawn by `finish_recipe`, and a photo is the page's own or one the household took. Runs no longer wait for someone (`review_question/1`, `Runs.confirm/3`, the weekly sweep): no kind had asked since 2026-11-15. daisyUI, `Tore.PlanHealth`, the unread metrics and the node clustering went too.
+- **2026-12-26:** What a page needs is read once and handed on: `Tore.Kitchen.stock/1` for the dishes on a table, `Tore.Prices.known/4` for several weeks' prices, `Tore.EventStore.load_many/4` for several streams.
 
 ---
 
@@ -448,7 +449,7 @@ Every model call goes through pi (`pi --mode rpc`, `Tore.Pi`), started per house
 | **A recipe's chat** | Ask Tore on a recipe page: the person's conversation about that recipe, which opening Ask Tore on it again goes back to. Its first message says which recipe; the quick swaps stay in the main chat. Its cost counts as the chat's. | `chat-<user_id>-recipe-<id>` |
 | **Background jobs** | `harness/tasks/*.md`, run by `Tore.Agent`: `plan_week`, `weekly_reflection` and `find_recipes` on a schedule; `finish_recipe`, `prep_guide`, `learn` and `home_pick` when something needs them. A run made in a session keeps its name (`runs.session`), so a job's runs can be found: Plan says when `plan_week` planned the week, with Ångra (2026-12-08). | `<task>-<job id>` |
 
-The model is `TORE_PI_MODEL` (default `anthropic/claude-sonnet-5-5`), except for the small, frequent
+The model is `TORE_PI_MODEL` (default `anthropic/claude-sonnet-5-6`), except for the small, frequent
 jobs, `home_pick` and `learn`, which run on `TORE_PI_LIGHT_MODEL` (default
 `anthropic/claude-haiku-5-5`). A job already running with the same task and details isn't started
 again, and jobs left running when the app stopped are failed at boot, so a schedule can run them

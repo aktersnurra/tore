@@ -34,7 +34,7 @@ if command = System.get_env("TORE_PI_COMMAND") do
   config :tore, :pi,
     command: OptionParser.split(command),
     mcp_url: System.get_env("TORE_PI_MCP_URL"),
-    model: System.get_env("TORE_PI_MODEL", "anthropic/claude-sonnet-5-5"),
+    model: System.get_env("TORE_PI_MODEL", "anthropic/claude-sonnet-5-6"),
     light_model: System.get_env("TORE_PI_LIGHT_MODEL", "anthropic/claude-haiku-5-5")
 end
 

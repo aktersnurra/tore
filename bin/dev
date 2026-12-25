@@ -32,7 +32,7 @@ export TORE_PI_COMMAND
 # TORE_PASS_ANTHROPIC and TORE_PASS_OPENROUTER, or these defaults.
 if command -v pass >/dev/null 2>&1; then
   if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
-    ANTHROPIC_API_KEY=$(pass show "${TORE_PASS_ANTHROPIC:-claude/api-key-tore}" 2>/dev/null | head -n 1 || true)
+    ANTHROPIC_API_KEY=$(pass show "${TORE_PASS_ANTHROPIC:-anthropic/api_key_tore}" 2>/dev/null | head -n 1 || true)
   fi
   if [ -z "${OPENROUTER_API_KEY:-}" ]; then
     OPENROUTER_API_KEY=$(pass show "${TORE_PASS_OPENROUTER:-openrouter_api_key}" 2>/dev/null | head -n 1 || true)

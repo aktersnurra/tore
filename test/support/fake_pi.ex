@@ -25,7 +25,7 @@ defmodule Tore.FakePi do
     Application.put_env(:tore, :pi,
       command: [@command],
       mcp_url: "http://tore.test/mcp",
-      model: "anthropic/claude-sonnet-5-5",
+      model: "anthropic/claude-sonnet-5-6",
       light_model: "anthropic/claude-haiku-5-5"
     )
 

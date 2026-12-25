@@ -24,7 +24,7 @@ defmodule Tore.PiTest do
              "household" => household_id,
              "session" => "chat",
              "mcp_url" => "http://tore.test/mcp",
-             "model" => "anthropic/claude-sonnet-5-5",
+             "model" => "anthropic/claude-sonnet-5-6",
              "token" => token
            } = header
 
@@ -162,7 +162,7 @@ defmodule Tore.PiTest do
 
     assert models == %{
              "home_pick-1" => "anthropic/claude-haiku-5-5",
-             "plan_week-1" => "anthropic/claude-sonnet-5-5"
+             "plan_week-1" => "anthropic/claude-sonnet-5-6"
            }
   end
 

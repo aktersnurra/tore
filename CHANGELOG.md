@@ -7,7 +7,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Bordet: the app as one kitchen (2026-12-25, not merged)
+### Less of it, and faster (2026-12-26)
+
+- Tore makes no pictures with an image model any more: the OpenRouter image client, the prompts, the settings and the nightly job are gone. Dishes are drawn by `finish_recipe`; a page's own photo and one you took stay.
+- What nothing used is gone: runs waiting for someone (`Runs.confirm/3`, `review_question/1`, the weekly sweep), `Tore.PlanHealth`, the metrics nobody read, node clustering, the uploads folder, daisyUI, the stock components, 45 icons and the CSS for things since redrawn. No table changed: `runs.question`, `runs.discard_reason`, `recipes.video_url` and `llm_usage`'s token counts are columns nothing reads.
+- A page that stands still costs nothing. Tore's blinking had the browser draw the whole page 60 times a second; now he blinks by a clock.
+- The kitchen reads the pantry, the list and the plans once for all the dishes on the table, and once for changes that come together. The budget prices all its weeks from one lookup. The kitchen, Plan and the budget take a third to a half of the time on the server.
+- The shelves and Erbjudanden open in less than half the time on a phone.
+- Pages sent over the socket are compressed (4 to 14 times smaller), the barcode reader too (411 kB, was 947), and the foods' pictures are kept for a day instead of asked about on every page.
+- Sonnet 5.6 is the model unless `TORE_PI_MODEL` says otherwise, and `bin/dev` finds the key at `anthropic/api_key_tore` in pass.
+
+### Bordet: the app as one kitchen (2026-12-25)
 
 - `/today` is a kitchen seen from above that never scrolls: seven plates on a table, the shelf with what's at home, the shopping bag, the recipe book, a frying pan that finds dishes for what's put in it, and a stove. Drag a plate to swap two days; Ångra is in the speech bubble. `docs/specs/kitchen.md`.
 - Lunch has a small plate beside the day's dinner: set out empty on weekends and days off, and anywhere else with "Lunch också" or by dropping a dish there.
