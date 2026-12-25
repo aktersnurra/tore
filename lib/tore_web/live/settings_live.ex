@@ -332,9 +332,9 @@ defmodule ToreWeb.SettingsLive do
           </.hung>
 
           <.hung section="food" class="hall-cloth">
-            <span class="cloth">
+            <span class="bonad">
               <b>{gettext("Diet and allergies")}</b>
-              <span class="cloth-says">{food_value(@prefs)}</span>
+              <span class="bonad-says">{food_value(@prefs)}</span>
             </span>
           </.hung>
 
@@ -495,7 +495,7 @@ defmodule ToreWeb.SettingsLive do
             </form>
           </div>
 
-          <div :if={@section == "food"} class="cloth is-big space-y-6">
+          <div :if={@section == "food"} class="bonad is-big space-y-6">
             <div>
               <p class="section-label mb-2">{gettext("We eat")}</p>
               <.preference_chips

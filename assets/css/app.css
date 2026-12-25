@@ -369,10 +369,13 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
   .setting { grid-column: span 3; }
   .setting:is(:nth-child(3), :nth-child(4), :nth-child(5)) { grid-column: span 2; }
 }
+/* A wide table: four at the far side, three at the near one, as far as it goes. */
 @media (min-width: 64rem) {
-  .week-cloth { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.75rem; margin-inline: 0; padding: 2.5rem 0.875rem 1.875rem; }
+  .week-cloth { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.75rem 1rem; margin-inline: 0; padding: 2.5rem 2rem 1.75rem; }
+  .setting { grid-column: span 2; }
+  .setting:nth-child(5) { grid-column: 2 / span 2; }
 }
-.setting-plates { position: relative; width: clamp(6rem, 28vw, 9.25rem); max-width: 100%; aspect-ratio: 1; animation: lay 420ms var(--ease-spring) calc(var(--i) * 45ms) backwards; }
+.setting-plates { position: relative; width: clamp(6rem, 28vw, 11rem); max-width: 100%; aspect-ratio: 1; animation: lay 420ms var(--ease-spring) calc(var(--i) * 45ms) backwards; }
 @keyframes lay { from { transform: scale(0.6) translateY(-1.125rem); opacity: 0; } }
 .setting-dinner { position: absolute; inset: 0; border-radius: 50%; }
 .setting-dinner b { font: 700 1rem/1.1 var(--font-hand); color: #2c5bd0; text-align: center; padding: 0 22%; }
@@ -405,16 +408,6 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .setting-card button:hover { text-decoration: underline; text-underline-offset: 0.1875rem; }
 .setting-card span { color: #5f5470; }
 .setting.is-focused .dish-plate { box-shadow: 0 0 0 0.3125rem #ffd84d; }
-
-/* The month is the calendar's own page */
-.month-page {
-  --text: #27183f; --muted: #6d5f78; --tag-red-ink: #a82310; color: var(--text);
-  max-width: 45rem; margin: 1.625rem auto 0; padding: 1.875rem 0.875rem 1.125rem; border-radius: 0.625rem 0.625rem 1.625rem 1.625rem; box-shadow: 0 0.3125rem 0 #e6dcee, 0 0.875rem 1.5rem -0.5rem #7a2b1a40;
-  background:
-    radial-gradient(circle, #7d1709 0.2812rem, #0000 0.3125rem) 50% 0.25rem/5.25rem 0.75rem,
-    linear-gradient(#d3301b 0 1rem, #a3200f 1rem 1.25rem, #fff 1.25rem);
-  background-repeat: repeat-x, no-repeat;
-}
 
 /* The tablecloth, under a plate. */
 .on-cloth {

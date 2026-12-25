@@ -4259,3 +4259,13 @@
     transition-duration: .01ms;
   }
 }
+.tb .kk .all .stop {
+  display: block;
+  width: auto;
+  margin: calc(var(--u)*6) auto 0;
+  padding: calc(var(--u)*2.4) calc(var(--u)*5);
+  border-radius: 99px;
+  background: #fbe0d8;
+  color: #a82310;
+  font: 700 calc(var(--u)*4.2)/1.2 var(--font-hand);
+}

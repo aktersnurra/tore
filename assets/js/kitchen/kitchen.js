@@ -365,6 +365,7 @@ import { FOOD, T } from "./core";
             ),
           )
         ).filter(Boolean),
+        el("button.stop", { onclick: () => leave(false, true) }, "Sluta laga"),
       );
     };
     kk = el(
@@ -1345,7 +1346,8 @@ import { FOOD, T } from "./core";
       if (mine && mine.i === now && s.bg) running[s.task] = t + mine.left / 60;
       const old = plan,
         p = T.weave(ids, {
-          eat: old.wish,
+          // Someone in a hurry eats as soon as it's done, not at the time they first said.
+          eat: hurry ? t : old.wish,
           now: t + (s.bg ? 0 : rem),
           done,
           running,
@@ -1355,15 +1357,18 @@ import { FOOD, T } from "./core";
           order: old.order,
           tries: 60,
         });
-      if (hurry && p.steps[0].do === "rest" && p.steps.length > 2) p.steps.shift();
-      hurry = false;
-      steps.splice(now + 1, steps.length, ...p.steps);
+      // A break that's skipped is gone, and no new one comes in its place.
+      if (hurry && p.steps[0].do === "rest") p.steps.shift();
+      const next = hurry ? now : now + 1;
+      steps.splice(next, steps.length, ...p.steps);
       plan = {
         ...p,
+        wish: hurry ? p.eat : old.wish,
         start: old.start,
         tasks: p.tasks.map((k) => k.at === null ? old.tasks.find((q) => q.id === k.id) : k),
       };
-      for (const k in snap) if (+k > now) delete snap[k];
+      for (const k in snap) if (+k >= next) delete snap[k];
+      hurry = false;
       rev++;
       fetch();
       fill();
@@ -1467,6 +1472,9 @@ import { FOOD, T } from "./core";
             setTimeout(() => !gone && bump(g), 260);
           }
           if (s0.to === g) hush();
+          // What the break was waiting for is done, so the break is over.
+          const n = rest && steps[now + 1];
+          if (n && [n.to, n.from].includes(g) && !busy) step();
         }
       }
       if (kk.classList.contains("served")) return;
@@ -1574,7 +1582,7 @@ import { FOOD, T } from "./core";
       whole.style.setProperty("--dye", T.colors[s.line] || "#fff");
       whole.setAttribute("aria-label", `Visa hela receptet. ${whole.textContent}`);
       face();
-      list.querySelectorAll("button").forEach((b) => b.classList.toggle("now", +b.dataset.i === i));
+      list.querySelectorAll("[data-i]").forEach((b) => b.classList.toggle("now", +b.dataset.i === i));
       const f = s.food[0];
       fillPot(s);
       if (s.do === "bake") inOven(s.to);
@@ -2357,8 +2365,9 @@ import { FOOD, T } from "./core";
         }
         if (gone) return;
         spent = 1e6;
+        const next = hurry ? i : i + 1;
         replan();
-        show(i + 1);
+        show(next);
       } finally {
         busy = false;
       }
@@ -2454,7 +2463,7 @@ import { FOOD, T } from "./core";
       quit.textContent = on ? "Stäng" : "Bordet";
       if (on) {
         if (dial) dial.show(plan, t);
-        list.querySelectorAll("button").forEach((b) => b.classList.toggle("now", +b.dataset.i === now));
+        list.querySelectorAll("[data-i]").forEach((b) => b.classList.toggle("now", +b.dataset.i === now));
         list.scrollTop = 0;
       }
     };
@@ -2505,7 +2514,8 @@ import { FOOD, T } from "./core";
       if (!document.hidden) awake(true);
     };
     document.addEventListener("visibilitychange", seen);
-    const leave = async (full) => {
+    // stopped: nothing is left on the stove, unless they change their mind.
+    const leave = async (full, stopped) => {
       if (gone) return;
       gone = true;
       awake(false);
@@ -2515,7 +2525,7 @@ import { FOOD, T } from "./core";
       v.plate.style.visibility = "hidden";
       const ride = carry(spot(), seatOf(), full);
       root.classList.remove("cooking");
-      onclose(full, steps.flatMap((s) => s.food), late());
+      onclose(full, steps.flatMap((s) => s.food), late(), stopped);
       await ride;
       plate.style.visibility = "";
       setTimeout(() => kk.remove(), 60);

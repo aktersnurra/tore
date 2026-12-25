@@ -436,18 +436,6 @@ defmodule ToreWeb.PlannerLive do
               else: gettext("Week %{week}", week: @week_number)
           }
         >
-          <:actions>
-            <.page_menu id="plan-menu">
-              <.menu_item
-                menu="plan-menu"
-                icon="ph-squares-four"
-                navigate={~p"/prep"}
-                data-role="prep-link"
-              >
-                {gettext("Prep this week")}
-              </.menu_item>
-            </.page_menu>
-          </:actions>
           <:beside>
             <div class="flex shrink-0 items-center">
               <button
@@ -512,14 +500,21 @@ defmodule ToreWeb.PlannerLive do
         </.place>
 
         <%!-- The two views, then planning what's still open --%>
-        <div class="mt-7 flex items-center gap-1 pb-1.5">
+        <div class="place-bar">
           <.tabs
             items={[%{id: "week", label: gettext("Week")}, %{id: "month", label: gettext("Month")}]}
             active={to_string(@view)}
             event="set_plan_view"
             param="view"
           />
-          <span class="flex-1"></span>
+          <.link
+            :if={@view == :week}
+            navigate={~p"/prep"}
+            data-role="prep-link"
+            class="pill press"
+          >
+            {gettext("Prep this week")}
+          </.link>
           <button
             :if={@view == :week and open_days(@plan_state, @week_start, @today) > 0}
             type="button"
@@ -595,11 +590,11 @@ defmodule ToreWeb.PlannerLive do
         </ul>
 
         <%!-- Tuning, not the plan itself: kept quiet below the week --%>
-        <details class="mt-8">
-          <summary class="cursor-pointer list-none text-[0.875rem] font-semibold text-[color:var(--muted)] hover:text-[var(--text)]">
+        <details class="plan-mode">
+          <summary>
             {gettext("Planning for: %{mode}", mode: week_mode_label(@current_week_mode))}
           </summary>
-          <div class="mt-3 flex flex-wrap gap-2">
+          <div class="flex flex-wrap justify-center gap-2">
             <button
               :for={mode <- ~w(normal low_effort budget_week use_pantry more_leftovers)}
               type="button"
@@ -780,10 +775,10 @@ defmodule ToreWeb.PlannerLive do
 
     ~H"""
     <div id="plan-month" class="month-page">
-      <div class="grid grid-cols-7 gap-1.5 pb-1 text-center text-[0.75rem] text-[color:var(--muted)]">
+      <div class="month-days">
         <span :for={date <- @weekdays}>{day_letters(date)}</span>
       </div>
-      <div :for={week <- @weeks} class="mt-1.5 grid grid-cols-7 gap-1.5">
+      <div :for={week <- @weeks} class="month-week">
         <%= for day <- week do %>
           <span :if={!day} aria-hidden="true"></span>
           <.month_day :if={day} day={day} recipes={@recipes} today={@today} />
@@ -815,20 +810,19 @@ defmodule ToreWeb.PlannerLive do
         )
       }
       class={[
-        "press-soft flex flex-col items-stretch gap-1 rounded-[var(--r-md)] text-left",
+        "month-day press-soft",
         Date.compare(@day.date, @today) == :lt && "opacity-70"
       ]}
     >
       <span class={[
-        "num block pl-0.5 text-[0.8125rem] font-semibold",
-        @day.date == @today && "text-[color:var(--tag-red-ink)]",
-        @day.date != @today && "text-[color:var(--text)]"
+        "num",
+        @day.date == @today && "is-today"
       ]}>
         {@day.date.day}
       </span>
-      <.plate :if={@recipe} dish={@recipe} class="w-full" />
-      <span :if={!@recipe} class="dish-plate is-empty w-full"></span>
-      <span class="sr-only">{@recipe && @recipe.title}</span>
+      <.plate :if={@recipe} dish={@recipe} />
+      <span :if={!@recipe} class="dish-plate is-empty"></span>
+      <b>{@recipe && @recipe.title}</b>
     </button>
     """
   end

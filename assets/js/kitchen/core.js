@@ -163,6 +163,12 @@ export const T = {
       }
     },
     clear: () => T.keep("cooking", null),
+    // Off the stove; what it answers puts it back.
+    take() {
+      const s = T.kept("cooking");
+      T.keep("cooking", null);
+      return () => T.keep("cooking", s);
+    },
     // Six hours later nobody is coming back to it.
     read() {
       const s = T.kept("cooking");

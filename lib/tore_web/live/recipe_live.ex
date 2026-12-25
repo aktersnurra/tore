@@ -525,7 +525,7 @@ defmodule ToreWeb.RecipeLive do
           </.place>
 
           <%!-- The toolbar: the two views, then search, filters and New --%>
-          <div class="mt-6 flex items-center gap-1 pb-1.5">
+          <div class="place-bar">
             <.tabs
               items={[
                 %{id: "gallery", icon: "ph-squares-four", label: gettext("Gallery")},
@@ -535,7 +535,7 @@ defmodule ToreWeb.RecipeLive do
               event="set_view"
               param="view"
             />
-            <span class="flex-1"></span>
+            <span class="flex-1 lg:hidden"></span>
             <button
               type="button"
               phx-click="toggle_search"
@@ -640,153 +640,133 @@ defmodule ToreWeb.RecipeLive do
 
         <%!-- The library by collection. A group's tag shows that collection alone; tapped again,
              all of them. --%>
-        <section :for={{type, recipes} <- groups(@recipes, @filter_type)} class="mb-7">
-          <div class="mb-2.5 flex items-center gap-2">
+        <div class={["plate-shelves", @view == :list && "is-index"]}>
+          <section
+            :for={{type, recipes} <- groups(@recipes, @filter_type)}
+            class="wares"
+            style={"--n: #{max(length(recipes), 2)}"}
+          >
             <button
               type="button"
               phx-click="filter_type"
               phx-value-type={if @filter_type == type, do: "all", else: type}
               aria-selected={to_string(@filter_type == type)}
               data-collection={type}
-              class={["tag press", "tag-#{ToreWeb.Look.tint(type)}"]}
+              class={["wares-sign press-soft", "tag-#{ToreWeb.Look.tint(type)}"]}
             >
-              <.icon name={type_icon(type)} />
               {type_label(type)}
-              <.icon :if={@filter_type == type} name="ph-x" class="opacity-70" />
+              <span class="num">{length(recipes)}</span>
+              <.icon :if={@filter_type == type} name="ph-x" class="size-4 opacity-70" />
             </button>
-            <span class="num text-[0.8125rem] text-[color:var(--muted)]">{length(recipes)}</span>
-          </div>
 
-          <%!-- Gallery: the dishes on their plates, the name under each. On a laptop the pointer on
+            <%!-- Gallery: the dishes on their plates, the name under each. On a laptop the pointer on
              a plate shows its quick actions, in the order of its page's buttons. --%>
-          <ul
-            :if={@view == :gallery}
-            class="grid grid-cols-2 gap-x-4 gap-y-6 pt-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-          >
-            <li
-              :for={{recipe, i} <- Enum.with_index(recipes)}
-              class="reveal relative"
-              style={"--i: #{min(i, 8)}"}
+            <ul
+              :if={@view == :gallery}
+              class="plate-rack"
             >
-              <.link
-                patch={~p"/recipes?#{[id: recipe.id]}"}
-                data-dish={recipe.id}
-                class="press-soft group block text-center"
-              >
-                <.plate
-                  dish={recipe}
-                  class="w-full transition-transform duration-500 ease-[var(--ease-spring)] group-hover:rotate-6"
-                  style={
-                    if @selected == nil and @opened == recipe.id,
-                      do: "view-transition-name: dish-#{recipe.id}"
-                  }
-                />
-                <span class="dish-name mt-2.5 line-clamp-2">
-                  <.icon
-                    :if={recipe.favorite}
-                    name="ph-star-fill"
-                    class="-mt-0.5 mr-0.5 size-3.5 text-[color:var(--tag-yellow-ink)]"
-                  />
-                  {recipe.title}
-                </span>
-                <span
-                  :if={recipe_meta(recipe) != ""}
-                  class="num mt-0.5 block truncate text-[0.8125rem] text-[color:var(--muted)]"
-                >
-                  {recipe_meta(recipe)}
-                </span>
-              </.link>
-              <div
-                data-role="tile-actions"
-                data-for={recipe.id}
-                class="tile-actions absolute inset-x-2 top-2 flex gap-1.5"
+              <li
+                :for={{recipe, i} <- Enum.with_index(recipes)}
+                class="reveal"
+                style={"--i: #{min(i, 8)}"}
               >
                 <.link
-                  patch={~p"/recipes?#{[id: recipe.id, then: "cook"]}"}
-                  data-action="cook"
-                  aria-label={cook_label(recipe)}
-                  title={cook_label(recipe)}
-                  class="on-photo press"
+                  patch={~p"/recipes?#{[id: recipe.id]}"}
+                  data-dish={recipe.id}
+                  class="on-rack press-soft group"
                 >
-                  <.icon name="ph-fire" class="size-4" />
-                </.link>
-                <.link
-                  :if={recipe.recipe_type == :meal}
-                  patch={~p"/recipes?#{[id: recipe.id, then: "week"]}"}
-                  data-action="week"
-                  aria-label={gettext("Put on the week")}
-                  title={gettext("Put on the week")}
-                  class="on-photo press"
-                >
-                  <.icon name="ph-calendar-blank" class="size-4" />
-                </.link>
-                <.link
-                  navigate={~p"/capture?#{[return_to: "/recipes", recipe: recipe.id]}"}
-                  data-action="ask"
-                  aria-label={gettext("Ask Tore")}
-                  title={gettext("Ask Tore")}
-                  class="on-photo press"
-                >
-                  <.icon name="ph-chat-circle" class="size-4" />
-                </.link>
-                <button
-                  type="button"
-                  phx-click="toggle_favorite"
-                  phx-value-id={recipe.id}
-                  data-action="favorite"
-                  aria-pressed={to_string(recipe.favorite)}
-                  aria-label={gettext("Favourite")}
-                  title={gettext("Favourite")}
-                  class="on-photo press ml-auto"
-                >
-                  <.icon
-                    name={if recipe.favorite, do: "ph-star-fill", else: "ph-star"}
-                    class="size-4"
+                  <.plate
+                    dish={recipe}
+                    class="w-full transition-transform duration-500 ease-[var(--ease-spring)] group-hover:rotate-6"
+                    style={
+                      if @selected == nil and @opened == recipe.id,
+                        do: "view-transition-name: dish-#{recipe.id}"
+                    }
                   />
-                </button>
-              </div>
-            </li>
-          </ul>
+                  <span class="edge-label">
+                    <b class="dish-name">
+                      <.icon :if={recipe.favorite} name="ph-star-fill" class="is-star" />
+                      {recipe.title}
+                    </b>
+                    <small :if={recipe_meta(recipe) != ""} class="num">{recipe_meta(recipe)}</small>
+                  </span>
+                </.link>
+                <div
+                  data-role="tile-actions"
+                  data-for={recipe.id}
+                  class="tile-actions absolute inset-x-2 top-2 flex gap-1.5"
+                >
+                  <.link
+                    patch={~p"/recipes?#{[id: recipe.id, then: "cook"]}"}
+                    data-action="cook"
+                    aria-label={cook_label(recipe)}
+                    title={cook_label(recipe)}
+                    class="on-photo press"
+                  >
+                    <.icon name="ph-fire" class="size-4" />
+                  </.link>
+                  <.link
+                    :if={recipe.recipe_type == :meal}
+                    patch={~p"/recipes?#{[id: recipe.id, then: "week"]}"}
+                    data-action="week"
+                    aria-label={gettext("Put on the week")}
+                    title={gettext("Put on the week")}
+                    class="on-photo press"
+                  >
+                    <.icon name="ph-calendar-blank" class="size-4" />
+                  </.link>
+                  <.link
+                    navigate={~p"/capture?#{[return_to: "/recipes", recipe: recipe.id]}"}
+                    data-action="ask"
+                    aria-label={gettext("Ask Tore")}
+                    title={gettext("Ask Tore")}
+                    class="on-photo press"
+                  >
+                    <.icon name="ph-chat-circle" class="size-4" />
+                  </.link>
+                  <button
+                    type="button"
+                    phx-click="toggle_favorite"
+                    phx-value-id={recipe.id}
+                    data-action="favorite"
+                    aria-pressed={to_string(recipe.favorite)}
+                    aria-label={gettext("Favourite")}
+                    title={gettext("Favourite")}
+                    class="on-photo press ml-auto"
+                  >
+                    <.icon
+                      name={if recipe.favorite, do: "ph-star-fill", else: "ph-star"}
+                      class="size-4"
+                    />
+                  </button>
+                </div>
+              </li>
+            </ul>
 
-          <%!-- List: a small plate each, for scanning and searching --%>
-          <ul :if={@view == :list} class="menu-lines sm:grid sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3">
-            <li :for={recipe <- recipes}>
-              <.link
-                patch={~p"/recipes?#{[id: recipe.id]}"}
-                data-dish={recipe.id}
-                class="row-hover press-soft -mx-2 flex items-center gap-3 rounded-[var(--r-md)] px-2 py-2"
-              >
-                <.plate dish={recipe} class="size-14" />
-                <span class="min-w-0 flex-1">
-                  <span
-                    class="block truncate font-semibold text-[color:var(--text)]"
-                    style="font-size: 0.9688rem;"
-                  >
-                    {recipe.title}
-                  </span>
-                  <span
-                    :if={recipe_meta(recipe) != ""}
-                    class="num block truncate text-[color:var(--muted)]"
-                    style="font-size: 0.8125rem;"
-                  >
-                    {recipe_meta(recipe)}
-                  </span>
-                </span>
-                <.icon
-                  :if={recipe.favorite}
-                  name="ph-star-fill"
-                  class="size-4 shrink-0 text-[color:var(--tag-yellow-ink)]"
-                />
-              </.link>
-            </li>
-          </ul>
-        </section>
+            <%!-- List: a small plate each, for scanning and searching --%>
+            <ul :if={@view == :list} class="book-index">
+              <li :for={recipe <- recipes}>
+                <.link
+                  patch={~p"/recipes?#{[id: recipe.id]}"}
+                  data-dish={recipe.id}
+                  class="press-soft"
+                >
+                  <.plate dish={recipe} class="size-12" />
+                  <b>{recipe.title}</b>
+                  <.icon :if={recipe.favorite} name="ph-star-fill" class="is-star" />
+                  <i></i>
+                  <span class="num">{recipe_meta(recipe)}</span>
+                </.link>
+              </li>
+            </ul>
+          </section>
+        </div>
 
         <%!-- A recipe is a page over the list, down to the counter on a wide screen. --%>
         <div
           :if={@selected}
           data-role="recipe-page"
-          class="fixed inset-0 z-40 overflow-y-auto bg-[var(--bg)] lg:bottom-[5.375rem]"
+          class="book-page fixed inset-0 z-[38] overflow-y-auto lg:bottom-[5.375rem]"
           phx-window-keydown={!sheet(assigns) && "close"}
           phx-key="Escape"
         >
@@ -836,11 +816,12 @@ defmodule ToreWeb.RecipeLive do
 
   defp render_detail(assigns) do
     ~H"""
-    <article>
-      <%!-- On a laptop each part is Plan's width (56rem of content, 59rem with its padding), as
-         Today and Hemma are, so the day-to-day screens feel like one. --%>
+    <%!-- The book, open: on a laptop the dish and what can be done with it on the left page, what
+         goes in and how on the right one; on a phone one page after the other. --%>
+    <article class="cookbook">
+      <span class="book-ribbon" aria-hidden="true"></span>
       <%!-- Back and ⋯ on the cloth, above the plate --%>
-      <div class="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] lg:mx-auto lg:max-w-[59rem] lg:px-6 lg:pt-5">
+      <div class="book-tools">
         <.link
           patch={~p"/recipes"}
           aria-label={gettext("Back")}
@@ -920,15 +901,15 @@ defmodule ToreWeb.RecipeLive do
            there is one. The words follow; on a laptop they stand to the left. --%>
       <section
         data-role="hero"
-        class="px-5 lg:grid lg:mx-auto lg:max-w-[59rem] lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-6 lg:pt-20"
+        class="book-dish"
       >
         <div
-          class="on-cloth recipe-cloth reveal -mx-5 lg:order-2 lg:mx-0 lg:rounded-[var(--r-xl)]"
+          class="on-cloth recipe-cloth reveal"
           data-wall
         >
           <.plate
             dish={@selected}
-            class="w-[min(68vw,17rem)] lg:w-[19rem]"
+            class="w-[min(68vw,17rem)] lg:w-[16rem]"
             style={"view-transition-name: dish-#{@selected.id}"}
           />
           <img
@@ -940,7 +921,7 @@ defmodule ToreWeb.RecipeLive do
           />
         </div>
 
-        <div class="mt-6 lg:order-1 lg:mt-0">
+        <div class="mt-6">
           <nav
             aria-label={gettext("Collection")}
             data-role="collection"
@@ -1038,9 +1019,9 @@ defmodule ToreWeb.RecipeLive do
         </div>
       </section>
 
-      <div class="px-5 pb-28 lg:mx-auto lg:max-w-[59rem] lg:px-6 lg:pb-16">
+      <div class="book-text">
         <%!-- The page's properties: quiet rows, a label and its value. Servings is a stepper. --%>
-        <dl class="props reveal mt-8 lg:max-w-2xl" style="--i: 5">
+        <dl class="props reveal" style="--i: 5">
           <div>
             <dt><.icon name="ph-users" /> {gettext("Servings")}</dt>
             <dd class="flex items-center gap-1">
@@ -1153,7 +1134,7 @@ defmodule ToreWeb.RecipeLive do
 
         <%!-- Which day: the next seven, each with what it has now. --%>
 
-        <div :if={@week} id="week-days" class="reveal mt-4 lg:max-w-xl" data-role="week-days">
+        <div :if={@week} id="week-days" class="reveal mt-4" data-role="week-days">
           <p class="t-eyebrow mb-2">{gettext("Which day?")}</p>
           <ul class="menu-lines">
             <li :for={day <- @week} class="flex items-center gap-3 py-1">
@@ -1205,15 +1186,12 @@ defmodule ToreWeb.RecipeLive do
         <%!-- On a wide screen the ingredients sit beside the method, both in view while cooking --%>
         <div
           data-role="recipe-body"
-          class={[
-            @selected.recipe_ingredients != [] &&
-              "lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-16"
-          ]}
+          class="book-how"
         >
           <%!-- Ingredients for the servings above: the name on the left, the amount on the right --%>
-          <section :if={@selected.recipe_ingredients != []} class="reveal mt-9" style="--i: 4">
+          <section :if={@selected.recipe_ingredients != []} class="reveal" style="--i: 4">
             <h2 class="t-head mb-3">{gettext("Ingredients")}</h2>
-            <ul :if={@selected.parts == []} class="menu-lines">
+            <ul :if={@selected.parts == []} class="book-goods">
               <.ingredient_line
                 :for={ri <- @selected.recipe_ingredients}
                 ri={ri}
@@ -1224,7 +1202,7 @@ defmodule ToreWeb.RecipeLive do
             <%!-- A meal of parts: each part's own, for the servings chosen --%>
             <div :for={part <- @selected.parts} data-part={part.id} class="mb-6 last:mb-0">
               <h3 class="t-eyebrow mb-1">{part.title}</h3>
-              <ul class="menu-lines">
+              <ul class="book-goods">
                 <.ingredient_line
                   :for={ri <- part.recipe_ingredients}
                   ri={ri}
@@ -1239,7 +1217,6 @@ defmodule ToreWeb.RecipeLive do
           <section
             :if={@selected.parts != [] and is_nil(@selected.steps)}
             data-role="part-methods"
-            class="mt-9"
           >
             <h2 class="t-head mb-1">{gettext("Method")}</h2>
             <p class="mb-5 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
@@ -1267,34 +1244,20 @@ defmodule ToreWeb.RecipeLive do
           </section>
 
           <%!-- The method: a real sequence, so it is numbered --%>
-          <section
-            :if={
-              (@selected.steps || @selected.instructions) &&
-                !(@selected.parts != [] and is_nil(@selected.steps))
-            }
-            class="mt-9"
-          >
+          <section :if={
+            (@selected.steps || @selected.instructions) &&
+              !(@selected.parts != [] and is_nil(@selected.steps))
+          }>
             <h2 class="t-head mb-4">{gettext("Method")}</h2>
             <%= if grouped_steps(@selected) != [] do %>
               <div :for={{phase, steps} <- grouped_steps(@selected)} class="mb-7 last:mb-0">
                 <h3 :if={phase} class="t-eyebrow mb-3">{phase}</h3>
-                <ol class="space-y-5">
-                  <li :for={step <- steps} class="flex gap-4">
-                    <span
-                      class="num w-6 shrink-0 text-right font-semibold text-[color:var(--subtle)]"
-                      style="font-size: 1.25rem; line-height: 1.3;"
-                    >
-                      {step["order"]}
-                    </span>
-                    <div class="flex-1">
-                      <p class="text-[color:var(--text)]" style="font-size: 1rem; line-height: 1.55;">
-                        {step["action"]}
-                      </p>
-                      <p
-                        :if={step["duration_minutes"]}
-                        class="num mt-1 text-[color:var(--muted)]"
-                        style="font-size: 0.8125rem;"
-                      >
+                <ol class="book-steps">
+                  <li :for={step <- steps}>
+                    <span class="num">{step["order"]}</span>
+                    <div>
+                      <p>{step["action"]}</p>
+                      <p :if={step["duration_minutes"]} class="num">
                         {gettext("%{minutes} min", minutes: step["duration_minutes"])}
                       </p>
                     </div>
@@ -1319,20 +1282,16 @@ defmodule ToreWeb.RecipeLive do
 
   defp ingredient_line(assigns) do
     ~H"""
-    <li class="flex min-h-[3.25rem] items-center gap-3 py-1.5">
+    <li>
       <img
         src={~p"/images/food/#{Icons.shown(@ri.ingredient.icon, @ri.ingredient.category) <> ".svg"}"}
         alt=""
-        class="size-8 shrink-0"
       />
-      <span class="min-w-0 flex-1 text-[color:var(--text)]" style="font-size: 1rem;">
-        {@ri.ingredient.name}
-      </span>
+      <span>{@ri.ingredient.name}</span>
       <span
         id={"amount-#{@ri.id}-#{@servings}"}
         data-role="amount"
-        class="settle num shrink-0 text-[color:var(--muted)]"
-        style="font-size: 0.9375rem;"
+        class="settle num"
       >
         {amount(@ri, @base, @servings)}
       </span>
@@ -1852,9 +1811,6 @@ defmodule ToreWeb.RecipeLive do
 
   defp recipes_view(%{preferences: %{"recipes_view" => "list"}}), do: :list
   defp recipes_view(_user), do: :gallery
-
-  defp type_icon(type) when type in [:all, "all"], do: nil
-  defp type_icon(type), do: ToreWeb.Look.collection_icon(type)
 
   # "35 min, vegetarian, quick": time first, then up to two tags.
   defp recipe_meta(recipe) do

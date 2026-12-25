@@ -27,8 +27,8 @@ defmodule ToreWeb.Rooms do
   @doc "A market stall: an awning, and under it the shelves with the wares (`wares/1`)."
   def stall(assigns) do
     ~H"""
-    <div class={["stall", @class]}>
-      <span class="awning" aria-hidden="true"></span>
+    <div class={["market", @class]}>
+      <span class="market-awning" aria-hidden="true"></span>
       {render_slot(@inner_block)}
     </div>
     """

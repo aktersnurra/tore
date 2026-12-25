@@ -987,10 +987,20 @@ export const mount = (root, page) => {
     T.stove.day = key;
     page.busy(true);
     chip.hidden = true;
-    stove = T.cook(root, plan, plate, seat, async (full, _used, later) => {
+    stove = T.cook(root, plan, plate, seat, async (full, _used, later, stopped) => {
       stove = null;
       page.busy(false);
       const L = later && later[0], done = full && !!dishes[plan.ids[0]];
+      if (stopped) {
+        const put = T.stove.take();
+        watch();
+        if (guestFrom) return leaveFor();
+        return say(`${T.short(dishes[plan.ids[0]])} är av spisen.`, "Ångra", () => {
+          put();
+          watch();
+          greet();
+        });
+      }
       if (!done) {
         watch();
         return guestFrom ? leaveFor() : greet();
