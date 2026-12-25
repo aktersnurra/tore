@@ -57,8 +57,13 @@ Rules:
 - **Food may move, chrome may not.** What simmers turns slowly; nothing else moves on its own.
 - **No emoji and no generated pictures.** Food and dishes are drawn as shapes.
 
-While a dinner is on the stove, the table on the shelf (and on the phone's counter) has a steaming pan on it, on every
+While a dinner is on the stove its food lies in the frying pan on the counter, and the pan is the way back to it
+("Fortsätt laga"). The table on the shelf (and on the phone's counter) has a steaming pan on it, on every
 page (`assets/js/cooking.js`).
+
+A dinner made ahead, or left from another day, stands under a **glass dome** until its day (`leftover` on the slot).
+It gets there by being cooked early (a lunch, or a second dinner when today's is eaten), or by "Rester till" on Plan.
+Nothing is bought for it, and leaned in over it's to be heated and not cooked.
 
 A dinner cooked on another day than its own moves to today, trading places with what today had; a lunch or a second
 dinner keeps its day (`Planning.bring_to/3`).
@@ -243,7 +248,8 @@ The rest of the kitchen follows the day too:
 - **The light is the light outside** (`light.js`). The sun comes in through the window, under the plates and never
   over the food, moves across the table with the hours, and is low and golden at the ends of the day. When it has
   set, the lamp over the table is on. It's reckoned from the date and the phone's clock at Stockholm's latitude, so
-  an afternoon in December is dark.
+  an afternoon in December is dark. In the evening the walls dim, the lamp lights a circle around the table, and the
+  fridge glows when its door is open. `light.js` says how far gone the day is in `--evening`, 0 to 1, for every page.
 - **A cooked dinner steams on the table** for as long as it takes to eat it (40 minutes). After that its plate holds a
   smear in the dish's own colours, crumbs, and the fork and knife side by side.
 

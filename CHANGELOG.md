@@ -55,6 +55,18 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - The kitchen follows the day: sun through the window that moves over the tablecloth, a lamp when it has set, a dinner that steams when it's cooked and leaves crumbs and cutlery when it's eaten.
 - Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 
+- A dinner cooked ahead, or left from another day, stands under a glass dome on the table and on Plan. It's to be heated, and nothing is bought for it.
+- The evening comes to every page: the walls dim, a lamp is on, and the food keeps its colours.
+- Tapping a day on Plan opens it on a piece of the tablecloth, with its lunch and baking beside it. Changing the dish opens the recipe book in the same sheet, and every change is answered with Ångra in the same place.
+- A recipe is written, and changed, in the book itself: the plate fills with what you write down, there's always an empty line for one more, and Enter goes on to the next. Changing one ingredient's name used to drop all the others.
+- The parts of "Sätt ihop" are picked as plates.
+- With a dinner begun, the frying pan on the counter holds its food and is the way back to the stove.
+- Every crate on Erbjudanden keeps its lid in place when it opens, and on a phone the bag stays in the corner.
+- On a phone Tore ducks behind the counter while you scroll down a page.
+- Asked on the page, not by the browser: removing a member and replacing the week's prep guide. A store taken down comes back with Ångra, and a changed budget is answered.
+- A room (Inköp, Hemma) fills the whole screen on a tablet or a phone on its side; there was an empty strip under it.
+- Plan's buttons can be pressed again on a laptop; the page's head lay over them.
+
 ### A setting for Tore planning the week (2026-12-11)
 
 - Settings → Tore has "Plan the coming week", a switch on the list, on by default (`households.plans_week`, new column). Off, the Friday-to-Sunday `plan_week` job skips the household; Plan's "Plan the open days" and the chat still plan when asked.

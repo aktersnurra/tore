@@ -257,15 +257,26 @@ pages are places in the same kitchen, and quieter.
   then its recipes). On a phone it comes up from the bottom edge and can be pulled down by its head; on a
   laptop it's a card in the middle that settles in place. The notes on the kitchen's table are put
   away from the same corner. Nothing opens a panel of its own.
+- **The evening comes to every page** (2026-12-25), when it does to the kitchen (`light.js` sets `--evening`):
+  the walls dim, a lamp lights the middle of the page, and paper, plates and food keep their colours. Settings'
+  lamp keeps it day or evening, or lets it follow the sun.
+- **On a phone Tore ducks behind the counter** while you scroll down a page, so he's never over what you
+  read, and looks up when you turn back.
 - **One palette, two lights.** Köket: ink on a warm white, aubergine when the phone is dark
   (follows the phone, or `data-theme`). The walls, the table and the counter keep their colours in both.
   The main action is ink, and the lit yellow in the dark; type on it uses `--on-accent`.
 - **Pictures lead where there's a dish.** Recipes is a gallery of plates, and no plate is
   ever empty (`<.plate>`, `ToreWeb.Look`) or holds a stock image.
   Its + starts from a link: paste one and the sheet closes at once while Tore reads the recipe
-  in; a toast at the bottom says "Sparade …" or why it couldn't, in pi's words. "Write it
-  yourself" under the field is the way out to the form, taking along what was typed (a link as
-  the source, anything else as the name).
+  in; a toast at the bottom says "Sparade …" or why it couldn't, in pi's words. Under the field are two
+  pictures: **Skriv in det själv**, taking along what was typed (a link as the source, anything else as
+  the name), and **Sätt ihop av andra recept**, where the parts are picked as plates.
+- **A recipe is written in the book** (`ToreWeb.RecipeForm`, 2026-12-25), on the pages where it's read
+  afterwards, new or changed: the plate, the name, what kind it is, minutes and servings to the left,
+  what goes in and how to the right. A new dish's plate fills with pictures of what's written down
+  (guessed from the name, no model). There is always one empty line after the last ingredient, Enter
+  goes to the next thing to fill in, and only Spara saves. Spara and Avbryt both end on the recipe's
+  page. A method left as it was isn't written again by Tore.
   A link shared to Tore opens `/recipes?url=…` (or `?text=…`, where apps like Instagram put it)
   and is read in straight away. Android offers Tore in the share sheet through the manifest's
   share target; iPhone has no share targets for web apps, so a Shortcut opens that address.
@@ -743,21 +754,16 @@ What should the week look like?
 
 ### Layout
 
-Plan is the week as a list, or the month as a calendar (2026-11-19):
+Plan is the week laid on the tablecloth, or the month as a calendar's page (2026-12-25):
 
 ```md
-Icon + "Week 47"           ‹ ›
-16–22 november · about 575 of 900 kr      ← one line: the dates and the money
-[Week] [Month]                [Plan 4 days]  ← views, filled when open; planning what's open
+"Vecka 52"  ‹ ›                                 the calendar, its thing
+21–27 december · runt 612 av 1 400 kr      ← one line: the dates and the money
+[Vecka] [Månad]  [Planera 4 dagar]  [Förbered veckan]
 Tore planerade veckan själv den 5 december.  Ångra   ← a week Tore planned itself
-Run receipt, when there is one
-mån 16  [photo] Oxfilé med potatisgratäng  [Cooked]
-ons 18  [photo] Kycklinggryta  [Tonight]
-tor 19  + New dinner                        ← an open day ahead, faint
-        + Lunch                             ← a lunch day ahead, fainter, above the dinner
-lör 21  [photo] Pannkakor
-        Lunch  Ärtsoppa                     ← a planned lunch, one quiet line
-⋯       Prep this week
+the cloth: seven plates, Monday first. Under each its day on a tag ("fre 25") and a place card
+           with the dish's name; the lunch and what's baked on small plates at its edge
+Planera för: vardag                        ← the week's mode, folded
 ```
 
 A week Tore planned on its own (the `plan_week` job, `Tore.WeekAhead`) says so in one quiet line under the
@@ -766,89 +772,61 @@ from today on; a day changed since, by a tap or in the chat, stays. The shopping
 stays too. The line goes once nothing of Tore's is left (`Tore.WeekAhead.planned/3`).
 
 Lunch (2026-11-20) is optional and never the default: nothing plans one unasked. Weekends,
-Swedish public holidays and days the household is off offer it with a faint "+ Lunch" above the
-dinner; any day's sheet has "+ Lunch". A lunch's sheet picks the recipe and servings and has
-"Ta bort lunch"; no skip or eating out. A day off reads "Fridag" under its date. The month grid
-shows dinners only.
+Swedish public holidays and days the household is off have an empty small plate marked "Lunch";
+any day's sheet has it too. A lunch has servings and "Ta bort lunch"; no skip or eating out. A day
+off reads "Fridag" on its card. The month grid shows dinners only.
 
-Baking (2026-12-25) is a line under the day's dinner, "Bakning  Kanelbullar", only when some is
-planned. Any day's sheet has "+ Bakning"; its sheet offers the baking recipes and has "Ta bort
-bakningen".
+Baking (2026-12-25) stands on a doily beside the day's plate, only when some is planned. Any day's
+sheet has "Bakning"; it offers the baking recipes and has "Ta bort bakningen".
 
 Month: the heading is the month ("November 2026", ‹ › step a month) with how many dinners are
 planned under it; a calendar of seven columns, Monday first, each day its number (today's in
-red) over the dinner's photo or tinted cover, an empty square when nothing is planned. A day
-opens its week. Servings are set in the day's sheet, not shown in the row.
+red) over the dinner's plate, an empty square when nothing is planned. A day opens its week.
+Servings are set in the day's sheet, not shown on the cloth.
 
-### Day row
+### A plate on the cloth
 
-The date sits in the margin (today's number in red). A planned day shows the dish's photo or
-tinted cover, its name, and tags: Cooked (green, when Done in cook mode was pressed that day),
-Tonight (red, until it's cooked), Uses leftovers / Leftovers for (purple),
-Eating out and Skipped (grey). A pinned day has a small lock. The dish's name opens its recipe;
-the rest of the row opens the day.
+| The day | What its plate shows |
+|---|---|
+| planned | the dish; a day that has been is faded |
+| tonight | its tag is yellow |
+| cooked | "Lagad" stamped over the plate, when Done was pressed that day |
+| made ahead or left over | the dish under a glass dome, "Rester från söndag" on its card; the day it's left from says "Rester till söndag" |
+| empty | an empty plate with a +, faint once the day has been |
+| skipped, eating out | an empty plate, "Ingen" or "Ute" on the card, no guilt copy |
 
-States:
+### A day up close (`ToreWeb.DaySheet`, 2026-12-25)
 
-```md
-planned
-empty
-skipped
-leftover
-locked/pinned
-agent-updated
-needs-attention
-```
+Tapping a plate opens the sheet: the plate on a piece of cloth with its lunch and baking beside it,
+each a tap away, and next to it what can be done.
 
-### Slot visual language
-
-```md
-planned:       a row with the dish's photo or tinted cover
-empty:         a faint "+ New dinner" row
-skipped:       flat muted row, no guilt copy
-leftover:      linked chain marker from source meal
-locked:        tiny pin, not loud
-agent-updated: temporary soft glow / marker
-```
-
-### Interactions
-
-Tap slot:
-
-```md
-Assign recipe
-Skip
-Mark leftover
-Set servings
-Pin
-Remove
-Eating out
-```
+- **Byt rätt** opens the recipe book in the same sheet: the dishes as plates, those that suit the day
+  first with the reason under them, then the rest, and a search. An empty day opens there at once. A
+  tap lays the dish and shuts the sheet.
+- What's suggested is told apart: a reason all of them share isn't said, the day's own dish isn't
+  offered, and what's planned elsewhere that week comes last.
+- Servings, **Rester till** a later day that week (it gets the dish under a dome, and nothing is bought or
+  cooked for it), eating out, skipping, removing, and keeping Tore's hands off the day.
+- **Everything saves as it's done**, and every change is answered on the undo line, in the same place
+  whatever it was: "Lördagens middag är Tacos · Ångra". Ångra puts the day back exactly as it was,
+  with servings and all (`Planning.slots_before/2`, `restore_slots/3`).
 
 Eating out:
 
 ```md
 Works on any day, with or without a recipe. Cancels any recipe that day
 Optional place and amount, now or later from the same sheet
-The row reads "Eating out"
 "Not eating out", or picking a recipe, removes it and its cost entry
 Not a plan gap. Tore's planner leaves the day alone
 ```
 
-Drag meal:
-
-```md
-Move meal between days
-Show preview
-Drop applies immediately
-Undo snackbar appears
-```
+Days trade places by dragging on the kitchen's table (`kitchen.md`), not here.
 
 Ask about a day (§5.4):
 
 ```md
-Input inside the open slot sheet, sent to the chat with the day named
-Tore's reply shows in a note; changed slots animate subtly
+Input inside the open day sheet, sent to the chat with the day named
+Tore's reply shows in a note; changed days animate subtly
 ```
 
 Calm rules:
@@ -1328,7 +1306,8 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
 - What Jev hasn't been asked about, which is everything for a household without AI, stands by
   department (2026-12-25), in the order the household walks its store (`Tore.Shop.Walk`). ICA says
   where each offer is found. **Annat än mat** (grey, folded, last) is the rest of a big store:
-  books, clothes, televisions. Neither Jev nor pi is asked about those.
+  books, clothes, televisions, as small price tags in a crate. Neither Jev nor pi is asked about those.
+- A crate's lid stays where it is when the crate opens, with what's in it under its row; one is open at a time.
 - With more than four departments, a sign for each hangs from the awning: tap it to go there. The
   awning's edge and the signs stay in sight down the page, and the sign for where you are is lit.
   On a phone a department is one to three shelves you pull sideways.
@@ -1338,7 +1317,8 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   week, and the store's town only when another store of the chain hasn't got the offer; the same
   offer at two stores is one. What nothing is known of is a box.
 - A tap puts it on this week's list, under its ingredient's name when it's matched to one: it flies
-  into the nearest bag in sight, its shape stays on the shelf, and its place says "I kassen". A tap on that takes it out. The
+  into the nearest bag in sight, its shape stays on the shelf, and its place says "På listan". A tap on that takes it out.
+  On a phone the bag stands at the bottom right, whatever you've scrolled to. The
   item remembers its offer: if the store withdraws it before the item is ticked, Shop asks under
   the item, "Erbjudandet är borta. Behålla?", with Behåll and Ta bort. An offer that simply runs
   to its end date asks nothing.
@@ -1882,7 +1862,7 @@ Borrowed from Notion's structure, and since 2026-11-18 its look too (Papper, §4
   stays on one line under the days. A day that had the dish before shows it in plain text.
 - **At home** checks the recipe against the pantry with no model: "All of it", or what's
   missing with Put on the list. When all of it is already on this week's list (not ticked off),
-  it says "On the list" from the start, here and on Today.
+  it says so from the start, with their names, as the table does.
 - **Collections** are Dinner, Baking, Sauces & sides and Assemblies, each with a Phosphor
   icon and a tag colour (orange, yellow, green, blue). Recipes groups by them under their
   tags, in a Gallery (two to a row, 4:5 pictures, the name and time on the picture) or a List (one line
