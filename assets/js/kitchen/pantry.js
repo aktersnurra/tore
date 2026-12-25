@@ -275,7 +275,7 @@ export const pantry = (k) => {
       ...(it.soon
         ? [el("i" + (it.days > 1 ? ".mild" : ""), {}, tag(it.days))]
         : it.unsure
-        ? [el("i.ask", {}, "?")]
+        ? [el("i.ask", {}, "slut?")]
         : []),
     );
   };

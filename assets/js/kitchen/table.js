@@ -826,7 +826,7 @@ export const mount = (root, page) => {
     const all = [...dish.parts].sort((a, b) => lies.indexOf(a[2]) - lies.indexOf(b[2])),
       some = all.length > 6 ? all.slice(0, 5) : all,
       L = P.lean,
-      word = { missing: "saknas", listed: "på listan", unsure: "finns kvar?" };
+      word = { missing: "saknas", listed: "på listan", unsure: "slut?" };
     // Round the plate's lower edge from right to left, each with the room its words take, so none lies on the next.
     const many = some.length > 4,
       size = many ? 3 : 3.6,
@@ -1262,7 +1262,7 @@ export const mount = (root, page) => {
     if (!root.classList.contains("laying")) set();
   }, 6e4);
 
-  /* ---- the shelf, and the fridge and cupboards over it. A thing goes in the pan with a tap or a drag. ---- */
+  /* ---- the cupboard on the wall, and the room with all of them. A thing goes in the pan with a tap or a drag. ---- */
   const sign = el("button.board", { onclick: () => enter() }), items = new Map();
   const inPan = [],
     pan = el("button.pan", { onclick: () => pan0() }, el("span.iron")),
@@ -1271,12 +1271,14 @@ export const mount = (root, page) => {
   const shelve = () => {
     const S = P.shelf, room = scene.shelf.slice(0, S.n), more = scene.shelf.length - room.length;
     sign.replaceChildren(
+      el("span.door"),
       el("b", {}, "Hemma"),
       el(
         "i",
         {},
         more > 0 ? `${more} till i skåpen` : "Öppna skåpen",
       ),
+      el("span.door"),
     );
     at(sign, 0, S.board);
     sign.style.setProperty("--w", S.w);
@@ -1291,7 +1293,7 @@ export const mount = (root, page) => {
         cam.append(b);
       }
       at(b, S.from + i * S.step, S.y);
-      const says = it.soon ? tag(it.days) : it.unsure ? "?" : "";
+      const says = it.soon ? tag(it.days) : it.unsure ? "slut?" : "";
       b.classList.toggle("unsure", !it.soon && it.unsure);
       b.classList.toggle("mild", !!it.soon && it.days > 1);
       b.classList.toggle("past", !!it.soon && it.days < 0);

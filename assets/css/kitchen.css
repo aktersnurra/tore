@@ -319,14 +319,18 @@
   }
 }
 
-/* the shelf: what's at home */
+/* the cupboard on the wall, open, with what's at home in it: the same wood as in Hemma. This is the shelf it stands
+   on; the cupboard goes up from it, on a wide screen past the top. */
 .tb .board {
+  --tall: 16;
   width: calc(var(--u)*var(--w,98));
   height: calc(var(--u)*6);
-  background: #fff;
-  border-radius: calc(var(--u)*1);
-  box-shadow: 0 calc(var(--u)*1.4) 0 #e0917c;
-  padding: 0 calc(var(--u)*3);
+  background: linear-gradient(#eebd88 calc(var(--u)*.7),#d99a63 0);
+  border-radius: 0 0 calc(var(--u)*1.4) calc(var(--u)*1.4);
+  box-shadow: 0 calc(var(--u)*1.2) 0 #8f5229,0 calc(var(--u)*2.4) calc(var(--u)*3) #7a2b1a44;
+  isolation: isolate;
+  color: var(--ink1);
+  padding: 0 calc(var(--u)*2.4);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -334,13 +338,52 @@
   line-height: 1;
   transition: opacity .3s;
 }
+.tb.wide .board {
+  --tall: 26;
+}
+.tb .board::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  z-index: -1;
+  height: calc(var(--u)*var(--tall));
+  border: solid #c17f4c;
+  border-width: calc(var(--u)*1.5) calc(var(--u)*1.2) 0;
+  border-radius: calc(var(--u)*1.8) calc(var(--u)*1.8) 0 0;
+  background: linear-gradient(#0003,#0000 calc(var(--u)*4)) padding-box,linear-gradient(#0000 calc(100% - var(--u)*3.4),#0002) padding-box,#9a5a30;
+  box-shadow: 0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a33;
+}
 .tb .board::after {
   content: '';
   position: absolute;
   inset: 0 0 calc(var(--u)*-5);
 }
-.tb .board i {
-  color: #a3301a;
+.tb .board b {
+  padding: calc(var(--u)*.55) calc(var(--u)*1.7) calc(var(--u)*.75);
+  border-radius: calc(var(--u)*.9);
+  background: #fff;
+  box-shadow: 0 calc(var(--u)*.25) calc(var(--u)*.6) #4a162659;
+}
+/* its doors, swung open against the wall: only a wide screen has wall to show them on */
+.tb .board .door {
+  display: none;
+  position: absolute;
+  bottom: calc(var(--u)*-2.6);
+  width: calc(var(--u)*3.9);
+  height: calc(var(--u)*36);
+  background: linear-gradient(90deg,#d4935f,#ad6d3c);
+}
+.tb.wide .board .door {
+  display: block;
+}
+.tb .board .door:first-child {
+  right: 100%;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - var(--u)*2.4),0 100%);
+}
+.tb .board .door:last-child {
+  left: 100%;
+  clip-path: polygon(0 0,100% 0,100% 100%,0 calc(100% - var(--u)*2.4));
+  background: linear-gradient(90deg,#ad6d3c,#d4935f);
 }
 .tb .board i::after {
   content: '';
@@ -403,7 +446,7 @@
 .tb .item i {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + var(--u)*.4);
+  bottom: calc(100% - var(--u)*1.8);
   translate: -50% 0;
   background: #c5281a;
   color: #fff;
@@ -650,6 +693,8 @@
   color: #b3260f;
   white-space: nowrap;
   min-height: max(calc(var(--u)*8),40px);
+  /* on a small phone it's easier to hit than it looks, and the bubble stays off the cupboard */
+  margin-block: min(0px,calc((var(--u)*8 - 40px)/2));
 }
 .tb .bubble .shut {
   color: inherit;

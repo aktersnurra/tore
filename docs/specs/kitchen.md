@@ -12,7 +12,7 @@ One kitchen seen from above. Nothing scrolls, save a very long shopping list. Yo
 lean back to the table.
 
 ```md
-Wall     — what Tore has to say, in a bubble; the shelf with what's at home
+Wall     — what Tore has to say, in a bubble; an open cupboard with what's at home
 Pantry   — above the wall: the fridge, the freezer, the cupboard and the crates, doors open
 Shop     — to the left of the table: a stall with what's on the list on its shelves
 Table    — seven plates: tonight in the middle, the next six days around it. A lunch has a small
@@ -26,10 +26,10 @@ Stove    — below the table; a dinner is cooked there, one step at a time
 | A plate | the dish, what it takes and what isn't at home; Cook, Something else, Eat out, Clear |
 | A plate, dragged | trades places with the day it's dropped on, or becomes a day's lunch; Ångra in the bubble |
 | The cake stand | what's baked, and the day it's for; Bake, Another day, Something else, Remove |
-| The shelf | the pantry (below); the shelf itself holds what goes off soonest |
+| The cupboard | the pantry (below); the cupboard itself holds what goes off soonest. It's the same wood as in the pantry, and on a desk its doors stand open against the wall. "slut?" is on what's probably run out |
 | The bag | the shop (below); the bag itself says how much there is to buy |
 | The recipe book | every dish as a plate; pick one, then the day it's for |
-| The frying pan | put things from the shelf in it, and it offers dishes that use them. Ranked, no model |
+| The frying pan | put things from the cupboard in it, and it offers dishes that use them. Ranked, no model |
 | "Säg till Tore" | asks pi; the table changes through its tools, and its words come in the bubble |
 
 It is another view of the same plan, pantry and list as Plan, Hemma and Shop, and stores nothing of
