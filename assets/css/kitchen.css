@@ -1979,10 +1979,11 @@
   inset: 0;
   background:
     linear-gradient(#0f4836,#0f4836) 0 0/100% calc(var(--u)*1.6) no-repeat,
-    repeating-linear-gradient(90deg,#1f7a5e 0 calc(var(--u)*6),#fff 0 calc(var(--u)*12));
+    repeating-linear-gradient(90deg,#1f7a5e 0 calc(var(--u)*var(--stripe)),#fff 0 calc(var(--u)*var(--stripe)*2));
   mask:
     linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--u)*2.9) no-repeat,
-    radial-gradient(circle at 50% 0,#000 calc(var(--u)*2.95),#0000 calc(var(--u)*3)) 0 100%/calc(var(--u)*6) calc(var(--u)*3) repeat-x;
+    radial-gradient(circle at 50% 0,#000 calc(var(--u)*var(--stripe)*.49),#0000 calc(var(--u)*var(--stripe)*.5)) 0 100%/calc(var(--u)*var(--stripe))
+    calc(var(--u)*3) repeat-x;
 }
 .tb .goods {
   position: absolute;

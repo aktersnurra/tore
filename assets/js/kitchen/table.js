@@ -74,7 +74,7 @@ const deskOf = (W, H) => {
     make: [x, top + book + 34],
     stand: [43.5, H / 2 - 11.5, 17],
     lean: { x: -W / 4, y: -4, s: 62, r: 46, squash: 1, across: W / 2 + 2 },
-    dial: { x: 48 - W / 2, y: 2 },
+    dial: { x: 54 - W / 2, y: 2, s: .93 },
   };
 };
 // A phone taller than the scene needs a longer table: `long` more of it, what hangs above it further up and the
@@ -1044,7 +1044,7 @@ export const mount = (root, page) => {
     p.querySelectorAll(".xtra").forEach((n) => n.remove());
     at(p, ...P.table);
     p.style.setProperty("--s", 41);
-    look(...P.table, 1, P.dial.x, P.dial.y);
+    look(...P.table, P.dial.s || 1, P.dial.x, P.dial.y);
     const dial = T.dial(plan, { onturn: (m) => when(m) }),
       time = el("b", { "aria-live": "polite" }),
       line = el("p"),

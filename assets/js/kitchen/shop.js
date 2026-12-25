@@ -62,13 +62,15 @@ export const shop = (k) => {
   const arrange = () => {
     // On a desk the bag stands beside the stall, as tall as it is.
     const { W, H, wide, desk } = k.size(), foot = desk ? 29 : wide ? 32 : 39, top = wide ? 14 : 16;
-    const w = desk ? Math.floor((W - 58) / 12) * 12 : wide ? Math.floor(Math.min(W - 8, 186) / 12) * 12 : 96,
+    const w = desk ? W - 52 : wide ? Math.floor(Math.min(W - 8, 186) / 12) * 12 : 96,
       h = H - top - foot + 1.5,
       inner = h - 15;
     at(stall, away() + (desk ? (w - W) / 2 + 4 : 0), top + h / 2 - H / 2);
     stall.style.setProperty("--w", w);
+    stall.style.setProperty("--stripe", w / Math.round(w / 12) / 2);
     stall.style.setProperty("--h", h);
-    const [least, most] = wide ? [6, 9] : [3, 4], low = (c) => (w - 6) / c * .62 + RAIL;
+    const [least, most] = wide ? [Math.min(6, Math.max(4, goods.length)), 9] : [3, 4],
+      low = (c) => (w - 6) / c * .62 + RAIL;
     const room = `${w} ${h}`;
     if (!on || set0?.room !== room) {
       let c = least;

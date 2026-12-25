@@ -373,12 +373,30 @@ export const pantry = (k) => {
     if (first) firsts(false);
     unpick();
     picked = id;
+    spot = null;
     things.get(id).classList.add("picked");
     note(it);
   };
+  // On a desk its note comes up beside it, and stays there while it's turned over.
+  let spot = null;
+  const lay = (kids, again) => {
+    sheet(kids, again);
+    const b = things.get(picked), n = kids[0];
+    if (!b || !k.size().desk) return;
+    if (!spot) {
+      const u = k.u(), f = root.getBoundingClientRect(), t = b.getBoundingClientRect(), g = 3 * u;
+      const from = n.offsetParent.getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight;
+      const x = t.right + g + w < f.right - g ? t.right + g : t.x - g - w,
+        y = Math.min(f.bottom - g, Math.max(f.y + g + h, t.y + t.height / 2 + h / 2));
+      spot = [(x - from.x) / u, (from.bottom - y) / u];
+    }
+    n.style.left = `calc(var(--u)*${spot[0].toFixed(1)})`;
+    n.style.right = "auto";
+    n.style.bottom = `calc(var(--u)*${spot[1].toFixed(1)})`;
+  };
   const note = (it, again) => {
     const { id } = it, inside = k.inPan.some((q) => q.id === id);
-    sheet([grid(
+    lay([grid(
       "six",
       T.cap(it.name),
       [
@@ -400,7 +418,7 @@ export const pantry = (k) => {
   };
   // The same as carrying it, for a thumb that would rather tap.
   const moves = (it) =>
-    sheet([grid(
+    lay([grid(
       "four",
       T.cap(it.name),
       `Vart ska det? ${
@@ -420,7 +438,7 @@ export const pantry = (k) => {
       if (now.amount === undefined) return unpick();
       const date = el("input", { type: "date", value: now.date || "", "aria-label": "Bäst före" });
       date.onchange = set("best_before", () => ({ date: date.value }));
-      sheet([el(
+      lay([el(
         "div.napkin",
         {},
         el("h3", {}, T.cap(it.name)),
