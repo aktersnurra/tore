@@ -206,14 +206,12 @@
 .tb .plate .dome,
 .dish-dome {
   position: absolute;
-  inset: 3%;
+  inset: 7.5%;
   z-index: 4;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(circle at 48% 47%,#fff 0 1.5%,#fff0 3%),radial-gradient(circle,#7fa0ea 0 4.6%,#5f86de 5% 6.6%,#fff0 7.2%),radial-gradient(ellipse
-    34% 17% at 33% 24%,#ffffffd9,#fff0
-    72%),radial-gradient(ellipse
-    16% 8% at 70% 78%,#ffffff8c,#fff0 74%),radial-gradient(circle,#ffffff1a 52%,#dfeafc8f 88%,#fffffff2 96%,#b9cdf3 98%,#fff0 100%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='.3' stop-color='%23a9c5fb' stop-opacity='.2'/%3E%3Cstop offset='.86' stop-color='%23a9c5fb' stop-opacity='.46'/%3E%3Cstop offset='1' stop-color='%238fb1f6' stop-opacity='.8'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='47' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='%23fff' stroke-width='3.2'/%3E%3Ccircle cx='50' cy='50' r='49' fill='none' stroke='%236f95e6' stroke-width='1.6'/%3E%3Ccircle cx='50' cy='50' r='44.6' fill='none' stroke='%236f95e6' stroke-opacity='.55' stroke-width='.9'/%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M16 43A35 35 0 0 1 39 17' stroke-width='6' stroke-opacity='.92'/%3E%3Cpath d='M46.500 15.200A35 35 0 0 1 51 15' stroke-width='5' stroke-opacity='.92'/%3E%3Cpath d='M82 64A35 35 0 0 1 69 79.500' stroke-width='3.400' stroke-opacity='.7'/%3E%3C/g%3E%3Ccircle cx='51' cy='53' r='9' fill='%2314255c' fill-opacity='.28'/%3E%3Ccircle cx='50' cy='50' r='8.600' fill='%233f68cf'/%3E%3Ccircle cx='50' cy='49.200' r='7' fill='%237ea3f2'/%3E%3Ccircle cx='47.600' cy='46.600' r='2.200' fill='%23fff'/%3E%3C/svg%3E")
+    center/100% 100%;
   box-shadow: 0 calc(var(--u,.3rem)*.6) calc(var(--u,.3rem)*1.4) #14255c4d;
   animation: k-pop .5s var(--spring,var(--ease-spring));
 }
@@ -967,6 +965,10 @@
 }
 .tb.wide:not(.inside) .btns.six {
   grid-template-columns: 1fr 1fr;
+}
+.tb.wide:not(.inside) .btns.three {
+  grid-template-columns: repeat(3,auto);
+  gap: calc(var(--u)*1.2);
 }
 .tb .btns button:disabled:not(.x) {
   background: #eef0f5;

@@ -836,6 +836,7 @@ export const mount = (root, page) => {
     }
     // Back from the clock: everything goes back on the table before the plate is lifted again.
     if (root.classList.contains("laying")) home();
+    if (d.done) return after(key, d, dish);
     const rank = { missing: 0, listed: 1, unsure: 2, home: 3 };
     if (!again) {
       just = null;
@@ -946,6 +947,26 @@ export const mount = (root, page) => {
         shut(),
       ),
     ], again);
+  };
+  // Cooked and served: it takes nothing more, so nothing lies round the plate.
+  const after = (key, d, dish) => {
+    just = null;
+    lean0(key);
+    lift(key);
+    const at = new Date(d.done), bake = d.meal === "bake";
+    sheet([
+      grid(
+        "three",
+        dish.name,
+        `${bake ? "Nybakat" : "Lagad"} klockan ${T.clock(at.getHours() * 60 + at.getMinutes())}${
+          eaten(d) ? " och uppäten. Hoppas den smakade." : bake ? "." : ". Smaklig måltid."
+        }`,
+        slot(".main", "Receptet", () => page.go(`/recipes?id=${dish.recipe}`)),
+        slot("", bake ? "Baka igen" : "Laga igen", () => lay(key)),
+        slot("", bake ? "Byt bak" : "Byt rätt", () => choose(key)),
+        shut(),
+      ),
+    ]);
   };
   // One thing the dish takes: where it is, and what to do about it.
   const part = (key, [icon, amount, name, state, id]) => {
