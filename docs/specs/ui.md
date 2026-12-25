@@ -1,32 +1,30 @@
-It assumes Tore is **not** a CRUD planner with AI bolted on. It is a **calm, agentic kitchen operating surface**: the plan is already there, the grocery list is reliable, and the AI is visible only when useful. That lines up with your current product philosophy: good guesses, easy corrections, no nags, and the grocery list as reliability anchor.
+It assumes Tore is **not** a CRUD planner with AI bolted on. It is a **kitchen where the work is mostly done**: the plan is already there, the grocery list is reliable, and the AI is visible only when useful. That lines up with your current product philosophy: good guesses, easy corrections, no nags, and the grocery list as reliability anchor.
 
 ---
 
-# Tore UI/UX Spec — Calm Futuristic Kitchen OS
+# Tore UI/UX Spec
 
 ## 1. Product feel
 
 Tore should feel like:
 
-> **A quiet household food-control surface from the near future.**
+> **A kitchen you want to be in.**
+
+The app is one drawn kitchen seen from above (`kitchen.md`), chosen by the household on 2026-12-24 after two quieter
+redesigns were turned down as linear and plain. You move things rather than fill in lists: a plate to another day,
+chicken to the freezer, milk into the bag. When in doubt between a list and a thing that moves, build the thing.
 
 Not a chatbot.
 Not a spreadsheet.
-Not a recipe Pinterest clone.
-Not a dashboard.
-Not “AI magic.”
-
-The UI should feel **calm, precise, warm, and quietly intelligent**. The app should look futuristic through **layout, motion, restraint, and contextual intelligence**, not through neon gradients, glassmorphism spam, fake 3D, or sci-fi decoration.
-
-The product personality:
+Not a column of rows with a nicer font.
+Not emoji or generated photos.
 
 ```md
-Warm, not cute.
-Futuristic, not cyberpunk.
-Minimal, not empty.
+Playful, not noisy.
+Alive, not restless: what moves answers a touch or says something true.
+Bright, not loud.
 Intelligent, not chatty.
-Useful, not impressive.
-Calm, not sterile.
+Predictable: buttons don't move, and everything can be undone.
 ```
 
 The UX foundation is aligned with established usability guidance: users need system status, real-world language, undo/control, consistency, error prevention, recognition over recall, flexibility for power users, and aesthetic/minimal design. ([Nielsen Norman Group][1]) AI-specific UX also needs careful expectation-setting, graceful failure, learning over time, and user control, because AI systems behave probabilistically and change over time. ([Microsoft][2])
