@@ -7,6 +7,7 @@ defmodule ToreWeb.DealsLive do
   use ToreWeb, :live_view
 
   alias Tore.{Deals, Money, Shop, Streams}
+  alias Tore.Deals.Deal
 
   @impl true
   def mount(_params, _session, socket),
@@ -424,7 +425,7 @@ defmodule ToreWeb.DealsLive do
         {until(@entry.deal.valid_until, :long)}
       </span>
       <span class="num text-right leading-tight">
-        <span class="block font-semibold" style="font-size: 14.5px;">{price(@entry.deal)}</span>
+        <span class="block font-semibold" style="font-size: 14.5px;">{Deal.tag(@entry.deal)}</span>
         <span :if={was = was(@entry.deal)} class="was">{was}</span>
       </span>
       <span class="num hidden text-right text-[color:var(--muted)] lg:block" style="font-size: 13px;">
@@ -485,38 +486,14 @@ defmodule ToreWeb.DealsLive do
 
   defp sub_line(_page), do: nil
 
-  # "2 för 30", "89 kr/kg", "49,90", "89 kr".
-  defp price(%{price: nil}), do: "–"
-
-  defp price(%{price: price, quantity: q}) when q > 1,
-    do: gettext("%{n} for %{price}", n: q, price: kronor(price))
-
-  defp price(%{price: price, price_unit: unit}) when unit in ["kg", "l"],
-    do: "#{kronor(price)} kr/#{unit}"
-
-  defp price(%{price: price}), do: with_kr(price)
-
   # The regular price, per item when the offer is for several.
   defp was(%{regular_price: nil}), do: nil
-  defp was(%{regular_price: regular, quantity: q}) when q > 1, do: "#{kronor(regular)}/st"
+  defp was(%{regular_price: regular, quantity: q}) when q > 1, do: "#{Money.price(regular)}/st"
 
   defp was(%{regular_price: regular, price_unit: unit}) when unit in ["kg", "l"],
-    do: "#{kronor(regular)} kr/#{unit}"
+    do: "#{Money.price(regular)} kr/#{unit}"
 
-  defp was(%{regular_price: regular}), do: with_kr(regular)
-
-  defp with_kr(amount) do
-    if whole?(amount), do: "#{kronor(amount)} kr", else: kronor(amount)
-  end
-
-  # Whole kronor without decimals, else with öre and a decimal comma: "30", "49,90".
-  defp kronor(amount) do
-    if whole?(amount),
-      do: Money.format(amount),
-      else: amount |> Decimal.round(2) |> Decimal.to_string(:normal) |> String.replace(".", ",")
-  end
-
-  defp whole?(amount), do: Decimal.eq?(amount, Decimal.round(amount, 0))
+  defp was(%{regular_price: regular}), do: Money.tag(regular)
 
   defp until(nil, _), do: nil
 

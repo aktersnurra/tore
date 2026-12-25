@@ -149,7 +149,88 @@ defmodule Tore.KitchenTest do
       {:ok, _} = Shop.buy(home_scope(), list, "lök", 1)
 
       {%{bag: bag}, _} = Kitchen.scene(home_scope())
-      assert [%{name: "grädde", amount: "3 dl"}] = bag
+      assert [%{name: "grädde", amount: "3 dl", deal: nil}] = bag
+    end
+
+    test "what's on offer in the bag says its price, and whose it is with several stores" do
+      cream = dish("Sås", [{"grädde", 3, "dl"}]).recipe_ingredients |> hd()
+      {:ok, _} = Shop.add_item(home_scope(), Kitchen.list_id(home_scope()), "grädde", nil, nil, 1)
+
+      store = fn name ->
+        Repo.insert!(%Tore.Deals.Store{name: name, url: "https://x.test/#{name}"})
+      end
+
+      ours = fn store ->
+        Repo.insert!(%Tore.Deals.HouseholdStore{
+          household_id: home_scope().household_id,
+          store_id: store.id
+        })
+      end
+
+      ours.(store.("ICA Maxi"))
+
+      {:ok, _} =
+        Tore.Deals.upsert_deals([
+          %{chain: "ica", store: "ICA Maxi", product_name: "Vispgrädde", price: Decimal.new(35)}
+          |> Map.merge(%{quantity: 2, valid_until: Tore.Clock.today()})
+        ])
+
+      :ok = Tore.Prices.Products.put(home_scope(), "Vispgrädde", cream.ingredient_id)
+
+      assert {%{bag: [%{deal: %{price: "2 för 35", store: nil}}]}, _} =
+               Kitchen.scene(home_scope())
+
+      ours.(store.("Willys"))
+      assert {%{bag: [%{deal: %{store: "ICA Maxi"}}]}, _} = Kitchen.scene(home_scope())
+    end
+  end
+
+  describe "the till" do
+    setup do
+      %{week: Streams.monday(Tore.Clock.today()), user: user_fixture()}
+    end
+
+    defp paid(user, total, week) do
+      {:ok, _} =
+        Tore.Costs.log_receipt(home_scope(), %{
+          user_id: user.id,
+          store_name: "ICA",
+          date: Tore.Clock.today(),
+          week_start: week,
+          total_amount: Decimal.new(total)
+        })
+    end
+
+    test "says what the week has cost of its budget, once there's a receipt", %{
+      week: week,
+      user: user
+    } do
+      assert {%{money: %{paid: nil, budget: nil, over: false}}, _} = Kitchen.scene(home_scope())
+
+      :ok = Tore.Budget.set_week(home_scope(), week, Decimal.new(1400))
+      paid(user, "612", week)
+
+      assert {%{money: %{paid: "612", budget: "1 400", over: false}}, _} =
+               Kitchen.scene(home_scope())
+
+      paid(user, "900", week)
+      assert {%{money: %{paid: "1 512", over: true}}, _} = Kitchen.scene(home_scope())
+    end
+
+    test "pulled out it says where the week lands, as shares of the budget", %{
+      week: week,
+      user: user
+    } do
+      paid(user, "700", week)
+      assert %{expected: "700", paid_share: nil, over: nil} = Kitchen.till(home_scope())
+
+      :ok = Tore.Budget.set_week(home_scope(), week, Decimal.new(1400))
+
+      assert %{paid_share: 0.5, expected_share: 0.5, over: nil, offers: 0} =
+               Kitchen.till(home_scope())
+
+      paid(user, "800", week)
+      assert %{paid_share: 1.0, over: "100"} = Kitchen.till(home_scope())
     end
   end
 

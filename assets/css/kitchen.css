@@ -560,7 +560,7 @@
   line-height: 1;
   color: inherit;
 }
-.tb .bubble.busy p::after {
+.tb :is(.bubble.busy p,.said.busy)::after {
   content: '';
   display: inline-block;
   width: 1.1em;
@@ -1791,6 +1791,90 @@
 .tb .good.in span {
   text-decoration: line-through;
   text-decoration-thickness: calc(var(--u)*.35);
+}
+/* its price, when it's on offer */
+.tb .good i {
+  position: absolute;
+  right: calc(var(--u)*.6);
+  bottom: calc(var(--u)*(9.6 + var(--s)*.62));
+  background: var(--sun);
+  border-radius: calc(var(--u)*.9);
+  padding: calc(var(--u)*.2) calc(var(--u)*1.2);
+  font-size: calc(var(--u)*3.2);
+  line-height: 1.3;
+  white-space: nowrap;
+  rotate: 5deg;
+  box-shadow: 0 1px 2px #14255c55;
+}
+.tb .good i u {
+  display: block;
+  font-size: .8em;
+  line-height: 1.1;
+  text-decoration: none;
+}
+.tb.wide .good i {
+  font-size: calc(var(--u)*2.8);
+}
+.tb .good.in i {
+  visibility: hidden;
+}
+/* the slip out of the till */
+.tb .till {
+  position: relative;
+  flex: none;
+  width: calc(var(--u)*21);
+  height: calc(var(--u)*24);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--u)*.4);
+  padding-bottom: calc(var(--u)*2);
+  font-size: calc(var(--u)*3.2);
+  line-height: 1.2;
+  white-space: nowrap;
+  isolation: isolate;
+  transition: scale .25s var(--spring);
+}
+.tb .till::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#14255c26,#0000 14%),#fff;
+  clip-path: polygon(0 0,100% 0,100% 94%,92.900% 100%,85.700% 94%,78.600% 100%,71.400% 94%,64.300% 100%,57.100% 94%,50% 100%,42.900% 94%,35.700% 100%,28.600% 94%,21.400% 100%,14.300% 94%,7.100% 100%,0 94%);
+}
+.tb .till::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u)*-1.6) calc(var(--u)*-1.4) auto;
+  height: calc(var(--u)*2.4);
+  border-radius: 99px;
+  background: #0f4836;
+}
+.tb .till:active {
+  scale: .96;
+}
+.tb .till b {
+  font-size: calc(var(--u)*4.6);
+}
+.tb .till.over b {
+  color: #b3260f;
+}
+.tb .till span {
+  color: #5b4a75;
+}
+/* what's paid, and where the week lands, on the length of the budget */
+.tb .spent {
+  height: calc(var(--u)*4);
+  margin: calc(var(--u)*2.4) 0 calc(var(--u)*2);
+  border-radius: 99px;
+  background:
+    linear-gradient(var(--blue),var(--blue)) 0 0/calc(100%*var(--paid)) no-repeat,
+    linear-gradient(#a9bfef,#a9bfef) 0 0/calc(100%*var(--lands)) no-repeat,
+    #e8ecf6;
+}
+.tb .spent.over {
+  --blue: #c5281a;
 }
 .tb .below {
   position: absolute;

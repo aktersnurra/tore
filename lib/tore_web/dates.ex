@@ -65,7 +65,9 @@ defmodule ToreWeb.Dates do
   def duration(minutes) when rem(minutes, 60) == 0, do: "#{div(minutes, 60)} h"
   def duration(minutes), do: "#{div(minutes, 60)} h #{rem(minutes, 60)} min"
 
-  defp month(%Date{month: month}) do
+  @doc "The month's name, as the locale writes it in a sentence: \"december\"."
+  @spec month(Date.t()) :: String.t()
+  def month(%Date{month: month}) do
     case month do
       1 -> gettext("January")
       2 -> gettext("February")

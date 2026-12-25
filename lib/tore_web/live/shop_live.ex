@@ -7,6 +7,7 @@ defmodule ToreWeb.ShopLive do
 
   alias Tore.Shop
   alias Phoenix.PubSub
+  alias ToreWeb.ReceiptPhoto
 
   def mount(_params, session, socket) do
     week_start = Tore.Streams.monday(Tore.Clock.today())
@@ -40,48 +41,18 @@ defmodule ToreWeb.ShopLive do
      )
      |> ToreWeb.PiReply.init()
      |> assign_dinners()
-     |> allow_upload(:receipt_photo,
-       # What the model reads; an iPhone's camera sends JPEG to a web page, not HEIC. A PDF (a
-       # receipt a shop mailed) goes as pictures of its pages.
-       accept: ~w(.jpg .jpeg .png .webp .pdf),
-       max_entries: 1,
-       max_file_size: 10_000_000,
-       auto_upload: true,
-       progress: &handle_progress/3
-     )}
+     |> ReceiptPhoto.allow(&handle_progress/3)}
   end
 
-  # pi reads the receipt in the person's chat and logs it (`log_receipt`); the spending updates when
-  # it does, and what pi says shows in the note.
-  def handle_progress(:receipt_photo, %{done?: true} = entry, socket) do
-    {mime, bytes} =
-      consume_uploaded_entry(socket, entry, fn %{path: path} ->
-        # Some browsers leave the type empty; the name the upload accepted says it.
-        {:ok, {MIME.from_path(entry.client_name), File.read!(path)}}
-      end)
-
-    images = if Tore.Pdf.pdf?(bytes), do: Tore.Pdf.pages(bytes), else: {:ok, [{mime, bytes}]}
-
-    case images do
-      {:ok, images} ->
-        socket =
-          ToreWeb.PiReply.ask(
-            socket,
-            "From the Shop screen: a receipt, as a photo or the pages of a PDF. Log it, then " <>
-              "check_off what it bought from this week's list.",
-            gettext("Reading the receipt…"),
-            images: images
-          )
-
+  def handle_progress(:receipt_photo, entry, socket) do
+    case ReceiptPhoto.read(socket, entry) do
+      {:asked, socket} ->
         {:noreply, assign(socket, scanning: socket.assigns.pi_working != nil)}
 
-      {:error, _reason} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Tore couldn't open that PDF. Try a photo of it."))}
+      {:waiting, socket} ->
+        {:noreply, socket}
     end
   end
-
-  def handle_progress(:receipt_photo, _entry, socket), do: {:noreply, socket}
 
   # A tick that went through: the item is put away at home, and gone from the list. Ångra takes
   # both back.
@@ -366,16 +337,8 @@ defmodule ToreWeb.ShopLive do
         do: id
   end
 
-  # Things on offer that the week's meals call for or the household usually buys, not on the
-  # list yet: one per name, though two stores have it.
-  defp offers_to_add(scope, week_start) do
-    page = Tore.Deals.page(scope, week_start, Tore.Clock.today())
-
-    (page.meals ++ page.usual)
-    |> Enum.reject(& &1.on_list?)
-    |> Enum.uniq_by(& &1.name)
-    |> length()
-  end
+  defp offers_to_add(scope, week_start),
+    do: length(Tore.Deals.to_add(scope, week_start, Tore.Clock.today()))
 
   defp reload_spending(socket),
     do: assign(socket, spending: ToreWeb.Spending.load(socket.assigns.current_scope))

@@ -26,6 +26,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - `recipes_to_finish` (MCP): the recipes without moves or a drawing, and how to write them, so the person's own Claude finishes old recipes on their plan. It replaces `Tore.Recipes.finish_missing_moves/0`, which paid pi for each.
 - No photo is made on its own any more: `finish_recipe` draws the dish instead, and the nightly `draw_missing_pictures` job is gone. "New picture" on a recipe still asks the image model.
 - The bag opens a shop: a stall whose shelves hold the list in walking order, sized so it's all in sight. What's in the bag leaves its label crossed out; the label, the bag and Ångra each take it out again.
+- The shop's counter has a slip with what the week has cost of its budget. Pulled out, it says where the week lands, and takes a receipt's photo without leaving the kitchen. What's on offer wears its price.
 - Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 
 ### A setting for Tore planning the week (2026-12-11)

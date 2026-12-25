@@ -1302,6 +1302,9 @@ export const mount = (root, page) => {
     noted = null;
     page.push("tell", { text }).then(heard);
   };
+  // In the shop it's said on the line over the stall, since the bubble is at the table.
+  const speak = (...what) => stall.on ? stall.tell(...what) : say(...what);
+  const quieten = () => stall.on ? stall.greet() : greet();
   const heard = () => {
     const s = page.read("said");
     if (!s?.note) noted = null;
@@ -1310,20 +1313,20 @@ export const mount = (root, page) => {
       // It went wrong, or a page we came from had something to say.
       const again = told;
       told = false;
-      return say(s.note, again ? "Försök igen" : null, () => tell(again), {
-        shut: () => (page.push("dismiss_pi_reply", {}), greet()),
+      return speak(s.note, again !== true && again ? "Försök igen" : null, () => tell(again), {
+        shut: () => (page.push("dismiss_pi_reply", {}), quieten()),
       });
     }
     if (!told || !s) return;
     if (s.text) {
-      return say(s.text, null, null, {
+      return speak(s.text, null, null, {
         busy: !!s.working,
-        shut: s.working ? null : () => (told = false, page.push("dismiss_pi_reply", {}), greet()),
+        shut: s.working ? null : () => (told = false, page.push("dismiss_pi_reply", {}), quieten()),
       });
     }
-    if (s.working) return say(s.working, null, null, { busy: true });
+    if (s.working) return speak(s.working, null, null, { busy: true });
     told = false;
-    greet();
+    quieten();
   };
 
   /* ---- where a dinner laid from a recipe's own page goes back to ---- */
@@ -1368,6 +1371,11 @@ export const mount = (root, page) => {
     shop: () => shop(),
     find: find0,
     leave: home,
+    photo: () =>
+      page.photo(() => {
+        told = true;
+        noted = null;
+      }),
     scene: () => scene,
     size: () => ({ W, H, wide }),
     u: () => parseFloat(getComputedStyle(root).getPropertyValue("--u")),

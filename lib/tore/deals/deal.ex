@@ -6,7 +6,11 @@ defmodule Tore.Deals.Deal do
   """
 
   use Ecto.Schema
+  use Gettext, backend: ToreWeb.Gettext
+
   import Ecto.Changeset
+
+  alias Tore.Money
 
   schema "deals" do
     field :chain, :string
@@ -62,4 +66,16 @@ defmodule Tore.Deals.Deal do
 
   def unit_price(%__MODULE__{price: price, quantity: quantity}),
     do: price |> Decimal.div(quantity) |> Decimal.round(2)
+
+  @doc "What the offer says on its price tag: \"2 för 30\", \"89 kr/kg\", \"49,90\", \"89 kr\"."
+  @spec tag(t()) :: String.t()
+  def tag(%__MODULE__{price: nil}), do: "–"
+
+  def tag(%__MODULE__{price: price, quantity: quantity}) when quantity > 1,
+    do: gettext("%{n} for %{price}", n: quantity, price: Money.price(price))
+
+  def tag(%__MODULE__{price: price, price_unit: unit}) when unit in ["kg", "l"],
+    do: "#{Money.price(price)} kr/#{unit}"
+
+  def tag(%__MODULE__{price: price}), do: Money.tag(price)
 end

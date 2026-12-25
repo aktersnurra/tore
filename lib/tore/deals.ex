@@ -245,6 +245,44 @@ defmodule Tore.Deals do
     |> Enum.reduce(Decimal.new(0), &Decimal.add/2)
   end
 
+  @doc """
+  What's on offer that a meal of the week calls for or the household usually buys, and isn't on
+  the list yet: one deal per name, though two stores have it.
+  """
+  @spec to_add(Scope.t(), Date.t(), Date.t()) :: [entry()]
+  def to_add(%Scope{} = scope, %Date{} = week_start, %Date{} = today) do
+    page = page(scope, week_start, today)
+
+    (page.meals ++ page.usual)
+    |> Enum.reject(& &1.on_list?)
+    |> Enum.uniq_by(& &1.name)
+  end
+
+  @doc """
+  The best current deal on each of `names`, by the name's key (`Tore.Recipes.Ingredient.to_key/1`):
+  the one that saves most, for what the household's stores have an offer on.
+  """
+  @spec on_offer(Scope.t(), [String.t()]) :: %{String.t() => Deal.t()}
+  def on_offer(%Scope{} = scope, names) do
+    wanted =
+      from(i in Ingredient,
+        where: i.key in ^Enum.map(names, &Ingredient.to_key/1),
+        select: {i.id, i.key}
+      )
+      |> Repo.all(Scope.repo_opts(scope))
+      |> Map.new()
+
+    deals = if wanted == %{}, do: [], else: list_current(scope)
+    matches = Products.lookup(scope, Enum.map(deals, & &1.product_name))
+
+    deals
+    |> Enum.group_by(&wanted[matches[Ingredient.to_key(&1.product_name)]])
+    |> Map.delete(nil)
+    |> Map.new(fn {key, deals} ->
+      {key, Enum.max_by(deals, &(saving(&1) || Decimal.new(0)), Decimal)}
+    end)
+  end
+
   @history_days 26 * 7
 
   @doc "Which of `deal_ids` the store withdrew before they ended."

@@ -12,7 +12,7 @@ defmodule Tore.Kitchen do
 
   import Ecto.Query, only: [from: 2]
 
-  alias Tore.{Pantry, Planning, Recipes, Repo, Scope, Shop, Streams}
+  alias Tore.{Budget, Costs, Deals, Money, Pantry, Planning, Recipes, Repo, Scope, Shop, Streams}
   alias Tore.Pantry.{Icons, Lasts, PantryItem}
   alias Tore.Planning.State
   alias Tore.Recipes.{Ingredient, Moves, Recipe}
@@ -51,7 +51,7 @@ defmodule Tore.Kitchen do
       else: today
   end
 
-  @doc "The table, the shelf, the bag and what the sides lack, with the dishes on the table."
+  @doc "The table, the shelf, the bag, the week's money and what the sides lack, with the dishes on the table."
   @spec scene(Scope.t()) :: {scene :: map(), dishes :: [map()]}
   def scene(%Scope{} = scope) do
     dates = Enum.map(0..(@days - 1), &Date.add(first_day(), &1))
@@ -80,6 +80,7 @@ defmodule Tore.Kitchen do
        bakes: for(date <- dates, bake = bake(date, slots[date].bake, recipes), do: bake),
        shelf: shelf(kept),
        bag: bag,
+       money: money(scope),
        sides: sides_missing(scope)
      }, dishes}
   end
@@ -404,7 +405,11 @@ defmodule Tore.Kitchen do
   defp bag(scope) do
     {:ok, %{items: items}} = Shop.load_list(scope, list_id(scope))
     left = for {id, item} <- items, !item.checked, do: Map.put(item, :id, id)
-    icons = icons(scope, Enum.map(left, & &1.name))
+    names = Enum.map(left, & &1.name)
+    icons = icons(scope, names)
+    deals = Deals.on_offer(scope, names)
+    # A price is only true in its own store, so the tag names it when the household has several.
+    several? = length(Deals.list_stores(scope)) > 1
 
     for {_section, items} <- Shop.by_section(left, Shop.Walk.order(scope)), item <- items do
       %{
@@ -412,10 +417,16 @@ defmodule Tore.Kitchen do
         name: item.name,
         icon:
           icons[Ingredient.to_key(item.name)] || Icons.for_category(to_string(item[:section])),
-        amount: Shop.amount_label(item) || ""
+        amount: Shop.amount_label(item) || "",
+        deal: offer(deals[Ingredient.to_key(item.name)], several?)
       }
     end
   end
+
+  defp offer(nil, _several?), do: nil
+
+  defp offer(deal, several?),
+    do: %{price: Deals.Deal.tag(deal), store: if(several?, do: deal.store)}
 
   # The pictures of what the household has bought or cooked with before, by key.
   defp icons(scope, names) do
@@ -428,7 +439,55 @@ defmodule Tore.Kitchen do
 
   @doc "The list the bag is: this week's, as on Shop."
   @spec list_id(Scope.t()) :: String.t()
-  def list_id(%Scope{} = scope), do: Streams.shop_list(scope, Streams.monday(Tore.Clock.today()))
+  def list_id(%Scope{} = scope), do: Streams.shop_list(scope, this_week())
+
+  # ── The till ──────────────────────────────────────────────────────────────
+
+  # What this week has cost so far against its budget, for the slip on the shop's counter.
+  defp money(scope) do
+    week = this_week()
+    paid = Costs.spent_in_week(scope, week)
+    budget = Budget.amount(scope, week)
+
+    %{
+      paid: paid && Money.format(paid),
+      budget: budget && Money.format(budget),
+      over: !!(paid && budget && Decimal.gt?(paid, budget))
+    }
+  end
+
+  @doc """
+  The slip pulled out: where the week lands by the plan, how much of the budget that and what's
+  paid take (shares of it, from 0 to 1), what the month has cost, and how many things on offer the
+  household would want and hasn't put on the list.
+  """
+  @spec till(Scope.t()) :: map()
+  def till(%Scope{} = scope) do
+    today = Tore.Clock.today()
+    week = this_week()
+    status = Budget.status(scope, week)
+    paid = Costs.spent_in_week(scope, week) || Decimal.new(0)
+
+    %{
+      expected: Money.format(status.expected),
+      over: status.over && Money.format(status.over),
+      paid_share: share(paid, status.budget),
+      expected_share: share(status.expected, status.budget),
+      month: Money.format(Costs.monthly_total(scope, today.year, today.month)),
+      month_name: ToreWeb.Dates.month(today),
+      offers: length(Deals.to_add(scope, week, today))
+    }
+  end
+
+  defp share(_amount, nil), do: nil
+
+  defp share(amount, budget) do
+    if Decimal.gt?(budget, 0),
+      do: amount |> Decimal.div(budget) |> Decimal.to_float() |> min(1.0) |> Float.round(3),
+      else: 1.0
+  end
+
+  defp this_week, do: Streams.monday(Tore.Clock.today())
 
   defp sides_missing(scope) do
     %{missing: missing} =

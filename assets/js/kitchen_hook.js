@@ -18,6 +18,12 @@ export default {
       read: name => JSON.parse(this.el.dataset[name] || "null"),
       push: (event, payload) => new Promise(done => this.pushEvent(event, payload, reply => done(reply || {}))),
       go: href => this.js().navigate(href),
+      // A receipt's photo: the page holds the file field, and only a tap may open it.
+      photo: chosen => {
+        const file = document.querySelector("#receipt-photo-form input[type=file]")
+        file.oninput = chosen
+        file.click()
+      },
       // Leaned in over something, or at the stove: the bar at the foot of the screen makes room.
       busy: on => document.documentElement.toggleAttribute("data-kitchen-busy", on),
     }

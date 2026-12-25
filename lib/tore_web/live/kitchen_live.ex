@@ -15,8 +15,10 @@ defmodule ToreWeb.KitchenLive do
 
   use ToreWeb, :live_view
 
+  on_mount {ToreWeb.Live.Auth, :hears_runs}
+
   alias Tore.{Kitchen, Pantry, Planning, Recipes, Shop}
-  alias ToreWeb.{BeforeCooking, PiReply}
+  alias ToreWeb.{BeforeCooking, PiReply, ReceiptPhoto}
 
   @impl true
   def mount(params, _session, socket) do
@@ -44,6 +46,7 @@ defmodule ToreWeb.KitchenLive do
         cooked: nil
       )
       |> PiReply.init()
+      |> ReceiptPhoto.allow(&handle_progress/3)
       |> lay(params)
       |> read()
 
@@ -75,6 +78,11 @@ defmodule ToreWeb.KitchenLive do
   end
 
   defp lay(socket, _params), do: socket
+
+  defp handle_progress(:receipt_photo, entry, socket) do
+    {_asked, socket} = ReceiptPhoto.read(socket, entry)
+    {:noreply, socket}
+  end
 
   # The scene as it is now. The dishes are a piece of their own, sent again only when one changes.
   defp read(socket) do
@@ -286,6 +294,12 @@ defmodule ToreWeb.KitchenLive do
     end
   end
 
+  # The slip on the shop's counter, pulled out.
+  def handle_event("till", _params, socket),
+    do: {:reply, Kitchen.till(socket.assigns.current_scope), socket}
+
+  def handle_event("validate_upload", _params, socket), do: {:noreply, socket}
+
   # Something missing is at home after all, so it's put away there (and ticked on the list).
   def handle_event("have", %{"name" => name}, socket) do
     %{current_scope: scope, current_user: user} = socket.assigns
@@ -382,6 +396,8 @@ defmodule ToreWeb.KitchenLive do
   # The plan, the pantry, the list or a recipe changed, here or elsewhere.
   def handle_info({:events, _events}, socket), do: {:noreply, read(socket)}
   def handle_info(:pantry_changed, socket), do: {:noreply, read(socket)}
+  # A receipt logged or undone, which is what the week has cost.
+  def handle_info({:run_changed, _run}, socket), do: {:noreply, read(socket)}
 
   def handle_info({:recipe_changed, id}, socket) do
     socket =
@@ -485,6 +501,10 @@ defmodule ToreWeb.KitchenLive do
       data-wall
     >
     </main>
+    <%!-- Opened by the shop's counter, which can't hold it: the scene's own markup is the hook's. --%>
+    <form id="receipt-photo-form" phx-change="validate_upload" hidden>
+      <.live_file_input upload={@uploads.receipt_photo} />
+    </form>
     <Layouts.tab_bar socket={@socket} current_user={@current_user} />
     <%!-- What the flash has to say, Tore says in the bubble; this is for a lost connection. --%>
     <Layouts.flash_group flash={%{}} />

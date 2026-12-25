@@ -90,6 +90,11 @@ store (`Tore.Shop.Walk`), each with its label on the shelf's edge.
   says how many are further down.
 - **A name is read whole.** A long one gets smaller letters, then two lines.
 - What's written in the line goes on the last shelf.
+- **A price tag** hangs on what's on offer at the household's stores (`Tore.Deals.on_offer/2`), with the store's name
+  when there are several.
+- **The slip in the till** says what the week has cost of its budget. Pulled out it says where the week lands and what
+  the month has cost (`Tore.Kitchen.till/1`, asked for only then: it prices the week's plan), and leads to a receipt's
+  photo, the offers and Veckobudget. What Tore says of a receipt comes on the line over the stall.
 ## A recipe as moves
 
 `Tore.Recipes.Moves`. A recipe is a list of parts, one per component, each a list of steps:
@@ -185,7 +190,7 @@ visit to Shop doesn't lose it.
 `ToreWeb.KitchenLive` renders one element and never touches what's in it (`phx-update="ignore"`). The
 hook (`assets/js/kitchen_hook.js`) loads `assets/js/kitchen/index.js` the first time it's needed.
 
-- **Down**, as JSON in the element's data: `scene` (days, bakes, shelf, bag, what the sides lack), `dishes`,
+- **Down**, as JSON in the element's data: `scene` (days, bakes, shelf, bag, the week's money, what the sides lack), `dishes`,
   `lay` (a dish come to be cooked from its own page) and `said` (pi's words, that it's working, or what
   went wrong). `Tore.Kitchen` makes them; a change anywhere sends new ones.
 - **Up**, as events with a reply: `swap serve clear choices rack take pan tick add_items add_line have

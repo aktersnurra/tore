@@ -131,4 +131,37 @@ defmodule Tore.DealsPageTest do
     assert [%{deals: 0}] = page.stores
     assert page.others == []
   end
+
+  describe "on_offer/2" do
+    test "the offer that saves most on each thing the stores have one on", %{week: week} do
+      butter = dinner_tonight("Kakor", "smör")
+      offer("Bregott", "30", "40")
+      offer("Arla Smör", "35", "60")
+      for name <- ["Bregott", "Arla Smör"], do: Products.put(home_scope(), name, butter)
+
+      assert %{"smor" => %{product_name: "Arla Smör"}} =
+               found = Deals.on_offer(home_scope(), ["Smör", "mjölk"])
+
+      assert map_size(found) == 1
+
+      # Called for tonight and not on the list, so it's worth adding: once, though two are on offer.
+      assert [%{name: "smör"}] = Deals.to_add(home_scope(), week, Tore.Clock.today())
+    end
+
+    test "nothing on the list, nothing looked up" do
+      offer("Bregott", "30", "40")
+      assert Deals.on_offer(home_scope(), []) == %{}
+    end
+  end
+
+  test "a price tag says it as the shop does" do
+    tag = fn attrs -> Deals.Deal.tag(struct!(%Deals.Deal{quantity: 1}, attrs)) end
+    Gettext.put_locale(ToreWeb.Gettext, "sv")
+
+    assert tag.(price: d("35"), quantity: 2) == "2 för 35"
+    assert tag.(price: d("89"), price_unit: "kg") == "89 kr/kg"
+    assert tag.(price: d("49.9")) == "49,90"
+    assert tag.(price: d("1250")) == "1 250 kr"
+    assert tag.(price: nil) == "–"
+  end
 end

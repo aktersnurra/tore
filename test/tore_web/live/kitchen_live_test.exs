@@ -297,6 +297,26 @@ defmodule ToreWeb.KitchenLiveTest do
     end
   end
 
+  test "a receipt logged anywhere is on the slip in the till", %{conn: conn, user: user} do
+    {:ok, view, _html} = live(conn, ~p"/today")
+    assert %{"paid" => nil} = data(view, "scene")["money"]
+
+    {:ok, _} =
+      Tore.Costs.log_receipt(home_scope(), %{
+        user_id: user.id,
+        store_name: "ICA",
+        date: Tore.Clock.today(),
+        week_start: Streams.monday(Tore.Clock.today()),
+        total_amount: Decimal.new(612)
+      })
+
+    send(view.pid, {:run_changed, %{status: :applied, surface: :shop}})
+    assert %{"paid" => "612"} = data(view, "scene")["money"]
+
+    send_event(view, "till", %{})
+    assert_reply(view, %{expected: "612", month: "612"})
+  end
+
   describe "Tore" do
     setup :fake_pi
 
@@ -315,6 +335,21 @@ defmodule ToreWeb.KitchenLiveTest do
       asked = ctx.pi_log |> pi_records() |> inspect(limit: :infinity, printable_limit: :infinity)
       assert asked =~ "recipe #{soup.id}"
       assert asked =~ "Vi äter ute på fredag"
+    end
+
+    test "a receipt photographed in the shop goes to pi", ctx do
+      System.put_env("FAKE_PI_REPLY", "612 kr på ICA.")
+      {:ok, view, _html} = live(ctx.conn, ~p"/today")
+
+      photo = %{name: "kvitto.jpg", content: "\xFF\xD8\xFF", type: "image/jpeg"}
+
+      view
+      |> file_input("#receipt-photo-form", :receipt_photo, [photo])
+      |> render_upload("kvitto.jpg")
+
+      wait_for(fn -> data(view, "said")["text"] == "612 kr på ICA." end)
+      asked = ctx.pi_log |> pi_records() |> inspect(limit: :infinity, printable_limit: :infinity)
+      assert asked =~ "a receipt, as a photo"
     end
 
     test "what went wrong is said at the table, until it's put away", ctx do

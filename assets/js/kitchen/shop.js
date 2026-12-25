@@ -85,7 +85,7 @@ export const shop = (k) => {
       if (!kept.delete(g.id)) shelves.append(b);
       b.classList.toggle("in", g.in);
       b.setAttribute("aria-pressed", g.in);
-      const looks = [g.icon, g.name, g.amount, size.fit].join();
+      const looks = [g.icon, g.name, g.amount, g.deal?.price, g.deal?.store, size.fit].join();
       if (b.looks === looks) return;
       b.looks = looks;
       // A long word gets somewhat smaller letters, and a very long one is divided: a name is always read whole.
@@ -95,6 +95,7 @@ export const shop = (k) => {
       b.replaceChildren(
         food(g.icon),
         el("b", {}, el("span", {}, T.cap(name)), g.amount && el("u", {}, g.amount)),
+        ...(g.deal ? [el("i", {}, g.deal.price, g.deal.store && el("u", {}, g.deal.store))] : []),
       );
     });
     kept.forEach((n) => n.remove());
@@ -119,10 +120,18 @@ export const shop = (k) => {
       ),
     );
   };
-  const tell = (text, act, fn) => {
+  const tell = (text, act, fn, { busy, shut } = {}) => {
     clearTimeout(quiet);
-    head.replaceChildren(el("p.said", {}, text), ...(act ? [el("button.sun", { onclick: fn }, act)] : []));
-    quiet = setTimeout(greet, 5000);
+    head.replaceChildren(
+      el("p.said" + (busy ? ".busy" : ""), {}, text),
+      ...(act
+        ? [el("button.sun", { onclick: fn }, act)]
+        : shut
+        ? [el("button.sun", { onclick: shut }, "Okej")]
+        : []),
+    );
+    // What Tore says stays until it's read, or until there's more.
+    quiet = busy || shut ? -1 : setTimeout(greet, 5000);
   };
 
   /* ---- in the bag, and out of it ---- */
@@ -187,10 +196,51 @@ export const shop = (k) => {
     slip.textContent = n ? `${n} kvar` : goods.length ? "Allt med" : "Tom";
     bag.setAttribute("aria-label", last ? `Påsen. Ta upp ${last.name} igen` : `Påsen, ${slip.textContent}`);
   };
+
+  /* ---- the slip in the till: what the week has cost, and pulled out where it lands ---- */
+  const till = el("button.till", { onclick: () => pull() });
+  const ring = () => {
+    const { paid, budget, over } = k.scene().money;
+    const [sum, of] = paid || budget
+      ? [`${paid || 0} kr`, budget ? `av ${budget}` : "i veckan"]
+      : ["Kvitto", "fota det"];
+    till.classList.toggle("over", over);
+    till.replaceChildren(el("span", {}, "Veckan"), el("b", {}, sum), el("span", {}, of));
+    till.setAttribute("aria-label", `Veckan: ${sum} ${of}`);
+  };
+  const pull = async () => {
+    const m = await page.push("till", {}), { paid, budget } = k.scene().money;
+    if (!on) return;
+    const n = k.napkin(
+      budget ? `Veckan landar runt ${m.expected} kr` : `Veckan har kostat ${paid || 0} kr`,
+      [
+        budget && (m.over ? `${m.over} kr över budget.` : `Betalt ${paid || 0} av ${budget} kr.`),
+        `I ${m.month_name} har ni handlat för ${m.month} kr.`,
+      ].filter(Boolean).join(" "),
+      el("button.main", { onclick: () => (k.near.remove(), k.photo()) }, "Fota kvitto"),
+      el(
+        "button",
+        { onclick: () => page.go("/deals") },
+        m.offers ? `Erbjudanden, ${m.offers} nya` : "Erbjudanden",
+      ),
+      el("button", { onclick: () => page.go("/budget") }, "Veckobudget"),
+      k.back(() => k.near.remove()),
+    );
+    if (m.paid_share !== null) {
+      n.querySelector("h3").after(
+        el("div.spent" + (m.over ? ".over" : ""), {
+          style: { "--paid": m.paid_share, "--lands": Math.max(m.paid_share, m.expected_share) },
+        }),
+      );
+    }
+    k.near.replaceChildren(n);
+    hud.append(k.near);
+  };
+
   const strip = el(
     "div.strip",
     {},
-    el("button.receipt", { onclick: () => page.go("/shop") }, "Kvitto"),
+    till,
     el("div.two", {}, write, el("button", { onclick: () => k.leave() }, "Till bordet")),
     bag,
   );
@@ -199,6 +249,7 @@ export const shop = (k) => {
     stock();
     arrange();
     pack();
+    ring();
     if (on && !quiet) greet();
   };
 
@@ -225,6 +276,8 @@ export const shop = (k) => {
       if (on) set(), look(-(k.size().W + 8), 0);
       else arrange();
     },
+    tell,
+    greet,
     get on() {
       return on;
     },
