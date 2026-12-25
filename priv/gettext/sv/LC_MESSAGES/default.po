@@ -3629,7 +3629,7 @@ msgstr "Resten ligger på listan: %{things}"
 #: lib/tore_web/live/prep_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Yes, replace this one"
-msgstr "Ja, byt ut den här"
+msgstr "Ja, byt ut"
 
 #: lib/tore_web/components/recipe_form.ex:229
 #, elixir-autogen, elixir-format

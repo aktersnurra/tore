@@ -183,8 +183,8 @@ defmodule ToreWeb.BudgetLive do
                   phx-mounted={JS.focus()}
                   input_class="num font-semibold"
                   enterkeyhint="done"
+                  send={gettext("Save")}
                 />
-                <button type="submit" class="sr-only">{gettext("Save")}</button>
               </form>
               <button
                 :if={!@editing}

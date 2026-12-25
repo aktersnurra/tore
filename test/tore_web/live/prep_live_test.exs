@@ -60,7 +60,7 @@ defmodule ToreWeb.PrepLiveTest do
       refute has_element?(view, ~s(button[phx-click="generate_guide"]))
 
       view |> element(~s(button[phx-click="ask_new_guide"])) |> render_click()
-      assert has_element?(view, ~s(button[phx-click="generate_guide"]), "Ja, byt ut den här")
+      assert has_element?(view, ~s(button[phx-click="generate_guide"]), "Ja, byt ut")
 
       view |> element(~s(button[phx-click="keep_guide"])) |> render_click()
       refute has_element?(view, ~s(button[phx-click="generate_guide"]))
