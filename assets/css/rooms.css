@@ -354,7 +354,7 @@ html[data-theme="dark"] body {
     rotate: -2.5deg;
   }
 }
-.market .wares {
+.market :is(.wares,.is-crate > h2) {
   scroll-margin-top: 6.4rem;
 }
 html:has(.aisles) {
@@ -498,7 +498,7 @@ html:has(.aisles) {
   display: -webkit-box;
   overflow: hidden;
   margin-top: .15rem;
-  font-size: clamp(.58rem,calc((var(--cell) - 1.1rem)/(var(--l)*.65)),.84rem);
+  font-size: clamp(.69rem,calc((var(--cell) - 1.1rem)/(var(--l)*.65)),.84rem);
   line-height: 1.2;
   overflow-wrap: anywhere;
   hyphens: auto;
@@ -554,13 +554,51 @@ html:has(.aisles) {
   pointer-events: none;
   filter: drop-shadow(0 .4rem .4rem #14255c44);
 }
-/* A crate, with its lid on */
-.wares.is-crate {
+/* A crate, with its lid on. The lids stand in a row and stay there; what's in the open one lies under them all. */
+.market .is-crate {
+  display: contents;
+}
+.market .is-crate > h2 {
   flex: 1 1 18rem;
   order: 2;
 }
-.wares.is-crate:has([aria-expanded="true"]) {
-  flex-basis: 100%;
+.market .is-crate > .wares-shelves {
+  flex: 1 1 100%;
+  order: 3;
+  margin-top: .6rem;
+}
+/* There are no pictures of what isn't food: it's a box of price tags */
+.market .is-tags > .wares-shelves {
+  grid-template-columns: repeat(auto-fill,minmax(8.4rem,1fr));
+  grid-auto-rows: auto;
+  gap: .6rem;
+  padding: .4rem .7rem 0;
+  background: none;
+}
+.is-tags .ware > button {
+  grid-template-rows: 1fr;
+  height: 100%;
+  padding: 0;
+}
+.is-tags .ware-food {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+}
+.is-tags .shelf-price {
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.is-tags .shelf-price b {
+  font-size: .84rem;
+}
+.is-tags .ware-in {
+  z-index: 1;
+  top: auto;
+  bottom: -.3rem;
 }
 .wares.is-crate .wares-sign {
   width: calc(100% - 1rem);
@@ -610,8 +648,18 @@ html:has(.aisles) {
   .store-signs {
     flex-basis: 100%;
   }
+  /* and it stays at hand, so what's put in it is seen to land */
   .stall-foot .foot-bag {
-    margin: -6rem 0 0 auto;
+    position: fixed;
+    right: .5rem;
+    bottom: calc(env(safe-area-inset-bottom) + 5.4rem);
+    z-index: 20;
+    width: 4.9rem;
+  }
+  .foot-bag .bag-label {
+    bottom: 16%;
+    padding: .2rem .45rem;
+    font-size: .84rem;
   }
 }
 @media (min-width: 48rem) {

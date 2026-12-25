@@ -60,25 +60,25 @@ defmodule ToreWeb.Rooms do
   attr :count, :integer, required: true
   attr :tint, :string, required: true, doc: "one of the tags' colours"
   attr :crate, :boolean, default: false, doc: "in a crate with its lid on until it's opened"
+  attr :class, :any, default: nil
   attr :rest, :global
   slot :inner_block, required: true, doc: "each a `li.ware`"
 
   @doc "A stall's shelves of one kind of wares, under its sign; or a crate of them."
   def wares(assigns) do
+    # The lids of the crates stay where they are, side by side, and what's in the open one lies under
+    # them (rooms.css): so it's the lid that is the place to go to.
     ~H"""
     <section
-      id={"at-#{@id}"}
-      class={["wares", @crate && "is-crate"]}
+      id={!@crate && "at-#{@id}"}
+      class={["wares", @crate && "is-crate", @class]}
       style={"--n: #{max(@count, 2)}; --rows: #{rows(@count)}"}
       {@rest}
     >
-      <h2>
+      <h2 id={@crate && "at-#{@id}"}>
         <button
           type="button"
-          phx-click={
-            JS.toggle(to: "##{@id}", display: "grid")
-            |> JS.toggle_attribute({"aria-expanded", "true", "false"})
-          }
+          phx-click={@id |> toggle() |> shut_others(@crate && @id)}
           aria-expanded={to_string(!@crate)}
           aria-controls={@id}
           data-role="group-head"
@@ -93,6 +93,22 @@ defmodule ToreWeb.Rooms do
     </section>
     """
   end
+
+  defp toggle(id) do
+    JS.toggle(to: "##{id}", display: "grid")
+    |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+  end
+
+  # One crate is open at a time.
+  defp shut_others(js, id) when is_binary(id) do
+    js
+    |> JS.hide(to: ".is-crate > .wares-shelves:not(##{id})")
+    |> JS.set_attribute({"aria-expanded", "false"},
+      to: ".is-crate .wares-sign:not([aria-controls=#{id}])"
+    )
+  end
+
+  defp shut_others(js, _shelves), do: js
 
   # On a phone a kind of wares is pulled past sideways, on more shelves the more there is of it.
   defp rows(count) when count > 24, do: 3

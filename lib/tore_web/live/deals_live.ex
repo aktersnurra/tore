@@ -421,6 +421,7 @@ defmodule ToreWeb.DealsLive do
       count={length(@entries)}
       tint={group_tint(@group)}
       crate={@crate?}
+      class={@group == :home && "is-tags"}
     >
       <.deal
         :for={{entry, i} <- Enum.with_index(@entries)}
@@ -475,7 +476,7 @@ defmodule ToreWeb.DealsLive do
   attr :icon, :string, default: nil
   attr :put?, :boolean, required: true
 
-  # What it is, with its price on a sign and its name on the shelf's edge. In the bag, only the shape
+  # What it is, with its price on a sign and its name on the shelf's edge. On the list, only the shape
   # of it is left on the shelf and its label is crossed out.
   defp deal(assigns) do
     # A store's "Präst®, Herrgård®" is a mouthful.
@@ -499,9 +500,7 @@ defmodule ToreWeb.DealsLive do
         }
       >
         <.food name={@icon || "box"} class="ware-food" />
-        <span :if={@entry.on_list?} class="ware-in">
-          {if @put?, do: gettext("In the bag"), else: gettext("On the list")}
-        </span>
+        <span :if={@entry.on_list?} class="ware-in">{gettext("On the list")}</span>
         <span class="shelf-price">
           <span class="price num">{Deal.tag(@entry.deal)}</span>
           <b data-role="deal-name" style={"--l: #{Look.longest_word(@says)}"}>{@says}</b>
