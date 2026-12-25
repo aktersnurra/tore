@@ -153,6 +153,19 @@ defmodule ToreWeb.BudgetLiveTest do
       assert Decimal.eq?(Budget.amount(home_scope(), Date.add(week_start(), -7)), 900)
     end
 
+    test "Ångra puts the budget back as it was, the week's own too", %{conn: conn} do
+      :ok = Budget.set_from(home_scope(), Date.add(week_start(), -28), Decimal.new(900))
+      :ok = Budget.set_week(home_scope(), week_start(), Decimal.new(1300))
+      {:ok, view, _html} = live(conn, ~p"/budget")
+      view |> element(~s([data-role="kpi-budget"] button)) |> render_click()
+      view |> form(~s([data-role="budget-form"]), %{"amount" => "1100"}) |> render_submit()
+      view |> element("#undo-bar button") |> render_click()
+
+      assert Decimal.eq?(Budget.amount(home_scope(), week_start()), 1300)
+      assert Decimal.eq?(Budget.amount(home_scope(), Date.add(week_start(), 14)), 900)
+      refute has_element?(view, "#undo-bar")
+    end
+
     test "the budget is changed where it's shown", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/budget")
 

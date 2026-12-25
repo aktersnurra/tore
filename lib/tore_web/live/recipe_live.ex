@@ -38,6 +38,8 @@ defmodule ToreWeb.RecipeLive do
        ingredient_rows: [],
        show_recipe_menu: false,
        before_cooking: false,
+       written: false,
+       undo: nil,
        servings: nil,
        week: nil,
        put: nil
@@ -158,6 +160,8 @@ defmodule ToreWeb.RecipeLive do
      assign(socket,
        adding: false,
        form: Map.put(blank_form(), field, typed),
+       written: false,
+       undo: nil,
        selected: nil,
        error: nil,
        ingredient_rows: RecipeForm.rows([])
@@ -238,6 +242,8 @@ defmodule ToreWeb.RecipeLive do
     {:noreply,
      assign(socket,
        form: recipe_to_form(recipe),
+       written: false,
+       undo: nil,
        ingredient_rows: RecipeForm.rows(rows),
        error: nil,
        show_recipe_menu: false
@@ -403,8 +409,25 @@ defmodule ToreWeb.RecipeLive do
   end
 
   # Back to the recipe as it was, or to the book when it was a new one.
+  # What was written can be had back from the line, as long as it's up.
+  def handle_event("cancel_form", _, %{assigns: %{written: true}} = socket) do
+    text =
+      if socket.assigns.selected,
+        do: gettext("Your changes are thrown away."),
+        else: gettext("The recipe you were writing is thrown away.")
+
+    undo = %{text: text, form: socket.assigns.form}
+    {:noreply, assign(socket, form: nil, error: nil, undo: undo)}
+  end
+
   def handle_event("cancel_form", _, socket),
     do: {:noreply, assign(socket, form: nil, error: nil)}
+
+  def handle_event("undo", _, %{assigns: %{undo: %{form: form}}} = socket),
+    do: {:noreply, assign(socket, form: form, undo: nil)}
+
+  def handle_event("undo", _, socket), do: {:noreply, socket}
+  def handle_event("dismiss_undo", _, socket), do: {:noreply, assign(socket, undo: nil)}
 
   # What's written so far: every field is kept, so nothing is lost when a line comes or goes.
   def handle_event("write", %{"recipe" => written} = params, socket) do
@@ -412,12 +435,12 @@ defmodule ToreWeb.RecipeLive do
       Map.new(blank_form(), fn {field, blank} -> {field, written[to_string(field)] || blank} end)
 
     rows = params |> Map.get("ingredients", %{}) |> written_rows(socket.assigns.ingredient_rows)
-    {:noreply, assign(socket, form: form, ingredient_rows: rows)}
+    {:noreply, assign(socket, form: form, ingredient_rows: rows, written: true)}
   end
 
   def handle_event("remove_ingredient_row", %{"index" => idx}, socket) do
     rows = List.delete_at(socket.assigns.ingredient_rows, String.to_integer(idx))
-    {:noreply, assign(socket, ingredient_rows: RecipeForm.rows(rows))}
+    {:noreply, assign(socket, ingredient_rows: RecipeForm.rows(rows), written: true)}
   end
 
   # pi changed a recipe, or undo put it back: what's on screen shows it as it is now.
@@ -507,6 +530,7 @@ defmodule ToreWeb.RecipeLive do
 
   defp closed(socket) do
     assign(socket,
+      undo: nil,
       week: nil,
       put: nil,
       selected: nil,
@@ -856,6 +880,7 @@ defmodule ToreWeb.RecipeLive do
           <% end %>
         </.bottom_sheet>
       </.page>
+      <.undo_bar :if={@undo} text={@undo.text} on_undo="undo" on_dismiss="dismiss_undo" />
     </Layouts.app>
     """
   end
@@ -1295,8 +1320,8 @@ defmodule ToreWeb.RecipeLive do
               !(@selected.parts != [] and is_nil(@selected.steps))
           }>
             <h2 class="t-head mb-4">{gettext("Method")}</h2>
-            <%= if grouped_steps(@selected) != [] do %>
-              <div :for={{phase, steps} <- grouped_steps(@selected)} class="mb-7 last:mb-0">
+            <%= if (groups = grouped_steps(@selected)) != [] do %>
+              <div :for={{phase, steps} <- groups} class="mb-7 last:mb-0">
                 <h3 :if={phase} class="t-eyebrow mb-3">{phase}</h3>
                 <ol class="book-steps">
                   <li :for={step <- steps}>
@@ -1710,10 +1735,15 @@ defmodule ToreWeb.RecipeLive do
 
   defp parse_sort(s), do: String.to_existing_atom(s)
 
+  # The steps by their part of the cooking. Until Tore has written them, a method put down line by
+  # line is a step a line.
   defp grouped_steps(recipe) do
     case recipe.steps do
       nil ->
-        []
+        case written_steps(recipe.instructions || "") do
+          [_, _ | _] = steps -> [{nil, steps}]
+          _ -> []
+        end
 
       json ->
         Jason.decode!(json)
@@ -1721,6 +1751,19 @@ defmodule ToreWeb.RecipeLive do
         |> Enum.chunk_by(& &1["phase"])
         |> Enum.map(fn steps -> {hd(steps)["phase"], steps} end)
     end
+  end
+
+  # None when it's laid out in some other way: with headings, lists or bold.
+  defp written_steps(text) do
+    lines = text |> String.split("\n") |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
+
+    if Enum.any?(lines, &(&1 =~ ~r/^([#>|`]|[-*+] )|\*\*|\]\(/)),
+      do: [],
+      else:
+        for(
+          {line, i} <- Enum.with_index(lines, 1),
+          do: %{"order" => i, "action" => String.replace(line, ~r/^\d+[.)]\s+/, "")}
+        )
   end
 
   # The collections a recipe lives in. Only dinners are planned; the rest are found and started.

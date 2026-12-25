@@ -253,6 +253,11 @@ defmodule ToreWeb.RecipeForm do
               const next = done ? this.el.querySelector("textarea") : all[all.indexOf(at) + 1]
               next?.focus()
             })
+            // An iPhone leaves the cursor in its field when a button is tapped: what's in it goes first.
+            this.el.addEventListener("click", e => {
+              const at = document.activeElement
+              if (e.target.closest("button") && at?.matches("input, textarea")) at.blur()
+            }, true)
             // The method grows with what's written, where the browser doesn't see to that itself.
             const method = this.el.querySelector("textarea")
             const grow = () => { method.style.height = "auto"; method.style.height = `${method.scrollHeight}px` }

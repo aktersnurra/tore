@@ -562,6 +562,13 @@ html:has(.aisles) {
   flex: 1 1 18rem;
   order: 2;
 }
+/* The open one's lid comes along down what was in it, to shut from anywhere */
+.market .is-crate > h2:has([aria-expanded="true"]) {
+  position: sticky;
+  top: 5.1rem;
+  z-index: 2;
+  background: linear-gradient(#fff0d4 1.3rem,#0000 0);
+}
 .market .is-crate > .wares-shelves {
   flex: 1 1 100%;
   order: 3;
@@ -655,6 +662,16 @@ html:has(.aisles) {
     bottom: calc(env(safe-area-inset-bottom) + 5.4rem);
     z-index: 20;
     width: 4.9rem;
+    transition: translate .4s var(--ease-spring);
+  }
+  /* down the shelves it ducks behind the counter, as Tore does, so it covers nothing you read */
+  body:has(.kitchen-bar[data-ducks]) .stall-foot .foot-bag {
+    translate: 0 72%;
+    transition: translate .22s cubic-bezier(.4,0,.8,.4);
+  }
+  /* with a place of its own at the end of the page */
+  .stall-foot {
+    padding-bottom: 5.6rem;
   }
   .foot-bag .bag-label {
     bottom: 16%;
@@ -1023,6 +1040,58 @@ html:has(.aisles) {
 }
 .new-key > div > div {
   flex: 1;
+  min-width: 0;
+}
+.new-key input {
+  min-width: 0;
+}
+/* What Tore can't find for a dish, laid out on the cloth: tapped, it was there after all */
+.laid-out {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 1rem .4rem;
+  margin-top: .9rem;
+  padding: 1.1rem .6rem 1.2rem;
+  border-radius: 1rem;
+  box-shadow: 0 .3rem 0 #1d3f99;
+}
+.laid-out button {
+  display: grid;
+  justify-items: center;
+  min-width: 5.2rem;
+  max-width: 10rem;
+  color: #27183f;
+  font: 700 1rem/1.12 var(--font-hand);
+}
+.laid-out img {
+  filter: drop-shadow(0 .2rem .2rem #14255c40) grayscale(.75) opacity(.62);
+  transition: filter .25s,scale .35s var(--ease-spring);
+}
+.laid-out b {
+  max-width: 100%;
+  margin-top: -.15rem;
+  padding: .25rem .55rem;
+  border-radius: .7rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.laid-out i {
+  margin-top: -.1rem;
+  padding: .22rem .6rem;
+  border-radius: 99px;
+  background: #c8281c;
+  color: #fff;
+  font-size: .84rem;
+  font-style: normal;
+  transition: background .2s;
+}
+.laid-out [aria-checked="true"] img {
+  filter: drop-shadow(0 .2rem .2rem #14255c40);
+  scale: 1.12;
+}
+.laid-out [aria-checked="true"] i {
+  background: #17644d;
 }
 /* The embroidered cloth over the table */
 .bonad {

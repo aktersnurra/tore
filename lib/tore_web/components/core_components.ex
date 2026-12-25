@@ -90,7 +90,7 @@ defmodule ToreWeb.CoreComponents do
   @doc """
   The undo line: what was just done and Ångra, fixed above the tab bar where a flash shows, so
   it's in the same place whatever was done. `on_undo` puts it back; tapping the line elsewhere,
-  or a few seconds, lets it go (`on_dismiss`).
+  or a few seconds, lets it go (`on_dismiss`). A sheet opened meanwhile lies over it.
   """
   attr :text, :string, required: true
   attr :on_undo, :string, required: true
@@ -103,8 +103,8 @@ defmodule ToreWeb.CoreComponents do
       role="status"
       phx-click={@on_dismiss}
       phx-hook="AutoDismiss"
-      data-ms="6000"
-      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-6 lg:left-[var(--rail)]"
+      data-ms="7000"
+      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 flex justify-center px-4 lg:bottom-6 lg:left-[var(--rail)]"
     >
       <div class="rise-in flex w-full max-w-md items-center gap-3 rounded-[var(--r-lg)] bg-[var(--text)] py-1.5 pr-1.5 pl-4 text-[color:var(--bg)] shadow-[var(--shadow-pop)]">
         <span class="min-w-0 flex-1 truncate font-medium" style="font-size: 0.9375rem;">{@text}</span>

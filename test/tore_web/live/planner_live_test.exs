@@ -272,6 +272,26 @@ defmodule ToreWeb.PlannerLiveTest do
       refute has_element?(lv, "#undo-bar")
     end
 
+    test "Ångra goes back through each change", %{conn: conn, user: user, recipe: recipe} do
+      {:ok, other} = Tore.Recipes.create(home_scope(), %{title: "Fiskgratäng"})
+      {:ok, lv, _html} = live(authed(conn, user), "/plan")
+
+      for id <- [recipe.id, other.id] do
+        render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
+        render_click(lv, "pick_recipe", %{"id" => to_string(id)})
+      end
+
+      lv |> element("#undo-bar button") |> render_click()
+      assert has_element?(lv, "#undo-bar", "#{recipe.title} på onsdag.")
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      assert state.slots["wed_dinner"].recipe_id == recipe.id
+
+      lv |> element("#undo-bar button") |> render_click()
+      refute has_element?(lv, "#undo-bar")
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      refute state.slots["wed_dinner"][:recipe_id]
+    end
+
     test "a dinner can be taken off, and put back", %{conn: conn, user: user, recipe: recipe} do
       Planning.assign_recipe(home_scope(), this_plan_id(), "wed_dinner", recipe.id, 4)
 

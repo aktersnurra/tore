@@ -41,7 +41,7 @@ defmodule ToreWeb.PlannerLive do
        plan_id: plan_id,
        recipes: recipes,
        slot_action: nil,
-       undo: nil,
+       undo: [],
        current_week_mode: Tore.WeekMode.get_current_mode(scope),
        current_run: current_run,
        focused_slots: MapSet.new(),
@@ -245,7 +245,11 @@ defmodule ToreWeb.PlannerLive do
             day: socket |> slot_date(sk) |> ToreWeb.Dates.weekday_in_sentence()
           )
 
-        {:noreply, assign(socket, slot_action: nil, undo: Map.put(before, :text, said))}
+        {:noreply,
+         assign(socket,
+           slot_action: nil,
+           undo: [Map.put(before, :text, said) | socket.assigns.undo]
+         )}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, gettext("Couldn't save that. Check the amount."))}
@@ -274,14 +278,15 @@ defmodule ToreWeb.PlannerLive do
   def handle_event("remove_meal", %{"slot_key" => sk}, socket),
     do: {:noreply, clear_day(socket, sk)}
 
-  def handle_event("undo", _params, %{assigns: %{undo: %{} = undo}} = socket) do
-    :ok = Planning.restore_slots(socket.assigns.current_scope, undo.plan_id, undo.slots)
+  # The line then says the change before that one, if it was still up when the last was made.
+  def handle_event("undo", _params, %{assigns: %{undo: [last | before]}} = socket) do
+    :ok = Planning.restore_slots(socket.assigns.current_scope, last.plan_id, last.slots)
     :ok = Planning.announce(socket.assigns.current_scope)
-    {:noreply, assign(socket, undo: nil)}
+    {:noreply, assign(socket, undo: before)}
   end
 
   def handle_event("undo", _params, socket), do: {:noreply, socket}
-  def handle_event("dismiss_undo", _params, socket), do: {:noreply, assign(socket, undo: nil)}
+  def handle_event("dismiss_undo", _params, socket), do: {:noreply, assign(socket, undo: [])}
 
   # From one of a day's meals to another of them, saving the first one.
   def handle_event("open_beside", %{"meal" => meal}, socket)
@@ -363,7 +368,9 @@ defmodule ToreWeb.PlannerLive do
   # A change that closes the sheet, said in a line with Ångra.
   defp change_day(socket, said, change) do
     before = before(socket)
-    change.(socket) |> assign(slot_action: nil, undo: Map.put(before, :text, said))
+
+    change.(socket)
+    |> assign(slot_action: nil, undo: [Map.put(before, :text, said) | socket.assigns.undo])
   end
 
   # The whole week as it is, since a dinner's leftovers reach into other days.
@@ -672,7 +679,7 @@ defmodule ToreWeb.PlannerLive do
           recipes={@recipes}
         />
       </.page>
-      <.undo_bar :if={@undo} text={@undo.text} on_undo="undo" on_dismiss="dismiss_undo" />
+      <.undo_bar :if={@undo != []} text={hd(@undo).text} on_undo="undo" on_dismiss="dismiss_undo" />
     </Layouts.app>
     """
   end
@@ -731,7 +738,7 @@ defmodule ToreWeb.PlannerLive do
         slot: slot,
         recipe: recipe,
         is_today: is_today,
-        cooked: cooked_on?(recipe, assigns.date),
+        cooked: DaySheet.cooked_on?(recipe, assigns.date),
         made: DaySheet.made(assigns.plan_state.slots, assigns.slot_key, assigns.date),
         lunch_made: DaySheet.made(assigns.plan_state.slots, "#{assigns.day}_lunch", assigns.date),
         pinned: pinned,
@@ -818,10 +825,6 @@ defmodule ToreWeb.PlannerLive do
     </li>
     """
   end
-
-  # Cooked that day: Done in cook mode records when a recipe was last made.
-  defp cooked_on?(%{last_used_at: %DateTime{} = at}, date), do: Tore.Clock.date_of(at) == date
-  defp cooked_on?(_recipe, _date), do: false
 
   defp planned_in(weeks) do
     weeks |> List.flatten() |> Enum.count(&(&1 && &1.slot && &1.slot.recipe_id))

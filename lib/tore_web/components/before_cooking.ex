@@ -20,6 +20,7 @@ defmodule ToreWeb.BeforeCooking do
 
   use ToreWeb, :live_component
 
+  alias Tore.Pantry.Icons
   alias Tore.Pi
   alias Tore.Recipes.Swaps
 
@@ -175,7 +176,7 @@ defmodule ToreWeb.BeforeCooking do
   defp swap_line(assigns) do
     ~H"""
     <div
-      class="settle pb-1 pl-8 text-[color:var(--muted)]"
+      class="settle pb-1 text-[color:var(--muted)]"
       style="font-size: 0.9062rem; line-height: 1.45;"
       data-role="swap"
     >
@@ -204,24 +205,27 @@ defmodule ToreWeb.BeforeCooking do
     """
   end
 
+  defp pictures(recipe),
+    do:
+      Map.new(recipe.recipe_ingredients, fn %{ingredient: ingredient} ->
+        {ingredient.name, Icons.shown(ingredient.icon, ingredient.category)}
+      end)
+
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, :left, still_missing(assigns))
+    assigns = assign(assigns, left: still_missing(assigns), pictures: pictures(assigns.recipe))
 
     ~H"""
     <div>
       <.bottom_sheet id={@id} title={gettext("Before you start")} on_close={@on_close}>
         <div data-role="before-cooking">
           <p class="text-[color:var(--muted)]" style="font-size: 0.9375rem;">
-            {gettext("Tore can't find these at home. Tick what you have.")}
+            {gettext("Tore can't find these at home. Tap what you do have.")}
           </p>
 
-          <ul class="mt-3">
-            <li
-              :for={name <- @missing}
-              class={["tick-row py-1", name in @had && "is-checked"]}
-              data-missing={name}
-            >
+          <%!-- Laid out on the cloth as round the plate; what's there after all gets its colours back --%>
+          <ul class="laid-out on-cloth">
+            <li :for={name <- @missing} data-missing={name}>
               <button
                 type="button"
                 role="checkbox"
@@ -229,24 +233,27 @@ defmodule ToreWeb.BeforeCooking do
                 phx-click="tick"
                 phx-value-name={name}
                 phx-target={@myself}
-                class="press press-soft flex min-h-11 w-full items-center gap-3 text-left"
+                class="press"
               >
-                <span class="tick-box">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5.5 12.5l4.2 4.2L18.5 8" />
-                  </svg>
-                </span>
-                <span class="text-[color:var(--text)]" style="font-size: 1rem;">{name}</span>
+                <.food name={@pictures[name] || Icons.guess(name)} class="size-16" />
+                <b>{name}</b>
+                <i>{if name in @had, do: gettext("At home"), else: gettext("missing")}</i>
               </button>
-
-              <.swap_line
-                :if={name not in @had and swap_for(@swaps, name)}
-                swap={swap_for(@swaps, name)}
-                listed={name in @listed}
-                target={@myself}
-              />
             </li>
           </ul>
+
+          <div
+            :for={name <- @missing}
+            :if={name not in @had and swap_for(@swaps, name)}
+            class="mt-3"
+          >
+            <p class="font-semibold">{gettext("Instead of %{name}", name: name)}</p>
+            <.swap_line
+              swap={swap_for(@swaps, name)}
+              listed={name in @listed}
+              target={@myself}
+            />
+          </div>
 
           <form
             :if={@ai? and @left != []}

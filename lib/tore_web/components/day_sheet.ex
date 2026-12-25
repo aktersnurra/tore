@@ -67,6 +67,11 @@ defmodule ToreWeb.DaySheet do
     end
   end
 
+  @doc "Cooked that day: Done at the stove records when a recipe was last made."
+  @spec cooked_on?(Tore.Recipes.Recipe.t() | nil, Date.t()) :: boolean()
+  def cooked_on?(%{last_used_at: %DateTime{} = at}, date), do: Tore.Clock.date_of(at) == date
+  def cooked_on?(_recipe, _date), do: false
+
   defp cooked_on(slots, recipe_id, before) do
     @days
     |> Enum.take(before)
@@ -173,6 +178,9 @@ defmodule ToreWeb.DaySheet do
           end}
         </b>
         <span :if={@made && !@slot_action.skipped}>{@made}</span>
+        <span :if={!@made && !@slot_action.skipped && cooked_on?(@dish, @date)}>
+          {pgettext("dinner", "Cooked")}
+        </span>
       </p>
     </div>
     """

@@ -178,6 +178,28 @@ defmodule Tore.Budget do
     end
   end
 
+  @doc "What the week's budget is made of, to put back with `restore/3`."
+  @spec before(Scope.t(), Date.t()) :: %{own: Decimal.t() | nil, change: map() | nil}
+  def before(%Scope{} = scope, %Date{} = week_start) do
+    own = Repo.get_by(WeekBudget, [week_start: week_start], Scope.repo_opts(scope))
+    change = Repo.get_by(BudgetChange, [from_week: week_start], Scope.repo_opts(scope))
+    %{own: own && own.amount, change: change && %{amount: change.amount}}
+  end
+
+  @doc "Undoes `set_from/3` and `set_week/3` on the week."
+  @spec restore(Scope.t(), Date.t(), map()) :: :ok
+  def restore(%Scope{} = scope, %Date{} = week_start, %{own: own, change: change}) do
+    if change,
+      do: :ok = set_from(scope, week_start, change.amount),
+      else:
+        Repo.delete_all(
+          from(c in BudgetChange, where: c.from_week == ^week_start),
+          Scope.repo_opts(scope)
+        )
+
+    :ok = set_week(scope, week_start, own)
+  end
+
   @doc """
   What `plan` cooks, dinners, any lunches and baking: each slot with a recipe that isn't skipped
   or leftovers.

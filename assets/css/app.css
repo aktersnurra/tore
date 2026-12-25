@@ -489,6 +489,10 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .day-plates button:disabled .dish-plate { opacity: 0.55; }
 
 /* The tablecloth, under a plate. */
+/* While Ångra is up there's room to scroll the page clear of it. */
+@media (min-width: 64rem) {
+  main:has(#undo-bar) { padding-bottom: 6rem; }
+}
 .on-cloth {
   --wall: #7f9be4; --c: 1.875rem;
   background: linear-gradient(90deg, #2c5bd08c 50%, #0000 50%) 50% 0/var(--c) var(--c), linear-gradient(#2c5bd08c 50%, #0000 50%) 50% 0/var(--c) var(--c), #fff;

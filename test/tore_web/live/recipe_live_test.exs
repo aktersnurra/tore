@@ -636,6 +636,39 @@ defmodule ToreWeb.RecipeLiveTest do
       assert has_element?(lv, ~s([data-role="recipe-page"] h1), "Pasta")
     end
 
+    test "what was written can be had back after Cancel", %{conn: conn, user: user} do
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
+      render_click(lv, "new_recipe")
+      render_submit(lv, "import_link", %{"url" => "", "write" => ""})
+
+      written = %{
+        "recipe" => %{"title" => "Ugnspannkaka"},
+        "ingredients" => %{"0" => %{"name" => "mjöl", "quantity" => "3", "unit" => "dl"}}
+      }
+
+      render_change(lv, "write", written)
+      lv |> element(".written-foot button[type=button]") |> render_click()
+      refute has_element?(lv, ".written-foot")
+
+      lv |> element("#undo-bar button") |> render_click()
+      assert has_element?(lv, ~s(input[value="Ugnspannkaka"]))
+      assert has_element?(lv, ~s(input[value="mjöl"]))
+      refute has_element?(lv, "#undo-bar")
+    end
+
+    test "a method written line by line is a step a line on its page", %{conn: conn, user: user} do
+      {:ok, recipe} =
+        Recipes.create(home_scope(), %{
+          title: "Stekt ägg",
+          recipe_type: :meal,
+          instructions: "1. Smält smöret.\nStek äggen."
+        })
+
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
+      assert has_element?(lv, ".book-steps li:first-child", ~r/1\s+Smält smöret\.\s*$/)
+      assert has_element?(lv, ".book-steps li:last-child", ~r/2\s+Stek äggen\.\s*$/)
+    end
+
     test "remove_ingredient_row removes a row", %{conn: conn, user: user} do
       {:ok, recipe} =
         Recipes.create(home_scope(), %{

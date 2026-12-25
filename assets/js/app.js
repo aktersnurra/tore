@@ -40,9 +40,21 @@ import topbar from "../vendor/topbar"
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 // A confirmation says its piece and leaves (an undo line waits longer: data-ms); an error stays
 // until it's dismissed.
+// A line that lets go by itself. A new line has its own time, and none passes while a sheet lies over it.
 const AutoDismiss = {
-  mounted() { this.timer = setTimeout(() => this.el.click(), Number(this.el.dataset.ms) || 3500) },
+  mounted() { this.start() },
+  updated() { if (this.el.textContent !== this.said) this.start() },
   destroyed() { clearTimeout(this.timer) },
+  start() {
+    const ms = Number(this.el.dataset.ms) || 3500
+    const go = () => {
+      if (this.el.id === "undo-bar" && document.querySelector("[aria-modal=true]")) this.timer = setTimeout(go, ms)
+      else this.el.click()
+    }
+    clearTimeout(this.timer)
+    this.said = this.el.textContent
+    this.timer = setTimeout(go, ms)
+  },
 }
 
 // A page change (navigate or patch), or a `tore:transition` event, patches the page inside a view

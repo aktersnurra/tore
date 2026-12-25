@@ -11,7 +11,17 @@ addEventListener("click", e => {
   const food = e.target.closest?.("[data-flies]")?.querySelector("img")
   const bag = [...document.querySelectorAll(BAGS)].find(inSight)
   if (!food || !bag || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+  // Ducked behind the counter (rooms.css), it comes up to take it: aim for where it will stand.
+  const ducked = document.querySelector(".kitchen-bar[data-ducks]")
+  if (ducked) {
+    ducked.removeAttribute("data-ducks")
+    bag.style.transition = "none"
+  }
   const a = food.getBoundingClientRect(), b = (bag.querySelector(".thing") || bag).getBoundingClientRect()
+  if (ducked) {
+    bag.style.transition = ""
+    bag.animate([{translate: "0 72%"}, {translate: "0 0"}], {duration: 400, easing: "cubic-bezier(.3,1.5,.5,1)"})
+  }
   const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height * .35 - a.top - a.height / 2
   const up = Math.min(y, 0) - 60, time = 420 + Math.hypot(x, y) * .22
   const flying = food.cloneNode()

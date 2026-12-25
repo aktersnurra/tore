@@ -21,6 +21,7 @@ defmodule ToreWeb.BudgetLive do
     socket =
       socket
       |> assign(editing: false, budget_error: nil, budget_text: "", receipt: nil, picking: nil)
+      |> assign(undo: nil)
       |> assign(rung: Forecast.OpenDays, week: nil)
       |> load()
 
@@ -105,6 +106,8 @@ defmodule ToreWeb.BudgetLive do
     scope = socket.assigns.current_scope
     week = socket.assigns.page.week_start
 
+    before = Budget.before(scope, week)
+
     with {:ok, amount} <- parse_amount(text),
          :ok <- Budget.set_from(scope, week, amount),
          :ok <- Budget.set_week(scope, week, nil) do
@@ -117,13 +120,27 @@ defmodule ToreWeb.BudgetLive do
           else: gettext("No budget from here on.")
 
       {:noreply,
-       socket |> assign(editing: false, budget_error: nil) |> load() |> put_flash(:info, said)}
+       socket
+       |> assign(
+         editing: false,
+         budget_error: nil,
+         undo: %{text: said, week: week, before: before}
+       )
+       |> load()}
     else
       _ ->
         {:noreply,
          assign(socket, budget_error: gettext("Enter an amount in kronor."), budget_text: text)}
     end
   end
+
+  def handle_event("undo", _params, %{assigns: %{undo: %{} = undo}} = socket) do
+    :ok = Budget.restore(socket.assigns.current_scope, undo.week, undo.before)
+    {:noreply, socket |> assign(undo: nil) |> load()}
+  end
+
+  def handle_event("undo", _params, socket), do: {:noreply, socket}
+  def handle_event("dismiss_undo", _params, socket), do: {:noreply, assign(socket, undo: nil)}
 
   defp reload_receipt(socket),
     do:
@@ -218,6 +235,7 @@ defmodule ToreWeb.BudgetLive do
         </div>
       </.page>
       <.receipt_sheet :if={@receipt} receipt={@receipt} picking={@picking} />
+      <.undo_bar :if={@undo} text={@undo.text} on_undo="undo" on_dismiss="dismiss_undo" />
     </Layouts.app>
     """
   end
