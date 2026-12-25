@@ -737,7 +737,7 @@ defmodule ToreWeb.CaptureLive do
             class="absolute inset-0 size-full object-cover"
           />
           <span :if={!@card.picture} class="flex size-full items-center justify-center">
-            <.icon name="ph-cooking-pot" class="size-6 text-[color:var(--muted)]" />
+            <.icon name="ph-cooking-pot-duotone" class="size-6 text-[color:var(--muted)]" />
           </span>
         </span>
         <span class="min-w-0 flex-1">
@@ -745,7 +745,7 @@ defmodule ToreWeb.CaptureLive do
             {@card.title}
           </span>
           <span class="mt-0.5 flex items-center gap-1 text-[13px] text-[color:var(--muted)]">
-            <.icon name="ph-eye" class="size-3.5" /> {gettext("Tore can see the recipe")}
+            <.icon name="ph-book-open" class="size-3.5" /> {gettext("Tore can see the recipe")}
             <span :if={@card.minutes > 0} class="num">
               · {gettext("%{minutes} min", minutes: @card.minutes)}
             </span>

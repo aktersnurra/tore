@@ -364,9 +364,10 @@ export const pantry = (k) => {
     bag = el(
       "button.bag",
       { "aria-label": "Påsen, till inköpslistan", onclick: () => k.shop() },
-      el("span.greens", {}, food("baguette"), food("lettuce"), food("carrot")),
-      el("span.paper"),
-      el("b.slip", {}, "Köp ny"),
+      T.bag(
+        el("span.greens", {}, food("baguette"), food("lettuce"), food("carrot")),
+        el("b.slip", {}, "Köp ny"),
+      ),
     );
   const strip = el(
     "div.strip",

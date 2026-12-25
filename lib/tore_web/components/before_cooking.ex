@@ -181,7 +181,7 @@ defmodule ToreWeb.BeforeCooking do
     >
       <p :if={@swap.use} class="flex flex-wrap items-center gap-x-2">
         <span class="font-semibold text-[color:var(--text)]">
-          <.icon name="ph-arrow-right" class="size-3.5" /> {@swap.use}
+          <.icon name="ph-caret-right" class="size-3.5" /> {@swap.use}
         </span>
         <span :if={@swap.at_home} class="tag tag-green">{gettext("At home")}</span>
       </p>

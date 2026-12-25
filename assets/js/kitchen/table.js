@@ -38,7 +38,7 @@ const TALL = {
   shelf: { y: -61, from: -42, step: 12, n: 8, board: -52.5, w: 98 },
   bag: [-33, 64],
   book: [0, 63],
-  pan: [33, 62],
+  pan: [29, 66],
   make: [27, 81],
   stand: [41, 35.5, 17],
   lean: { x: 0, y: -38, s: 66, r: 50, squash: .86 },
@@ -255,7 +255,7 @@ export const mount = (root, page) => {
   /* ---- the table ---- */
   const cloth = el("div.cloth");
   cam.append(cloth);
-  const daylight = light(root, cam);
+  const daylight = light(root, cloth);
   const flags = {};
   const put = (p, q) => {
     const s = seatOf(q);
@@ -1295,9 +1295,7 @@ export const mount = (root, page) => {
     bag = el(
       "button.bag",
       { onclick: () => shop() },
-      el("span.greens", {}, food("baguette"), food("lettuce"), food("carrot")),
-      el("span.paper"),
-      slip,
+      T.bag(el("span.greens", {}, food("baguette"), food("lettuce"), food("carrot")), slip),
     ),
     counterTop = el("div.counter");
   const count = () => {
@@ -1341,6 +1339,7 @@ export const mount = (root, page) => {
   /* ---- said to Tore ---- */
   let told = false, noted = null;
   const tell = (text) => {
+    page.mood("think");
     told = text;
     say("Tore ordnar det", null, null, { busy: true });
     noted = null;
@@ -1348,7 +1347,10 @@ export const mount = (root, page) => {
   };
   // In the shop it's said on the line over the stall, since the bubble is at the table.
   const speak = (...what) => stall.on ? stall.tell(...what) : say(...what);
-  const quieten = () => stall.on ? stall.greet() : greet();
+  const quieten = () => {
+    page.mood("");
+    stall.on ? stall.greet() : greet();
+  };
   const heard = () => {
     const s = page.read("said");
     if (!s?.note) noted = null;
@@ -1357,11 +1359,13 @@ export const mount = (root, page) => {
       // It went wrong, or a page we came from had something to say.
       const again = told;
       told = false;
+      page.mood("oops");
       return speak(s.note, again !== true && again ? "Försök igen" : null, () => tell(again), {
         shut: () => (page.push("dismiss_pi_reply", {}), quieten()),
       });
     }
     if (!told || !s) return;
+    page.mood(s.text && !s.working ? "say" : "think");
     if (s.text) {
       return speak(s.text, null, null, {
         busy: !!s.working,

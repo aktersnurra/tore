@@ -45,6 +45,8 @@ export default {
       },
       // Leaned in over something, or at the stove: the bar at the foot of the screen makes room.
       busy: on => document.documentElement.toggleAttribute("data-kitchen-busy", on),
+      // How Tore, at the counter, takes it (`ToreWeb.TabBarLive`).
+      mood: mood => window.dispatchEvent(new CustomEvent("tore:mood", {detail: mood})),
       // Which room you're in. From one to another passes the table, so it's the last word that counts.
       at: room => {
         this.room = room

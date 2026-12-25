@@ -1,5 +1,26 @@
 import { FOOD, T } from "./core";
 
+/* A paper bag from a little above: its inside, what sticks up out of it, and its front and side before that. */
+{
+  const layer = (cls, body) => {
+    const n = T.el("span." + cls);
+    n.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`;
+    return n;
+  };
+  T.bag = (greens, slip) => [
+    layer(
+      "paper.back",
+      '<path d="M12 100 86 100 100 92 108 98 24 108z" fill="#0f463666"/><path d="m24 9 5-6 6 5 6-6 6 5 6-6 6 5 6-6 6 5 6-6 6 5 6-6 9 5-2 60H20z" fill="#7d4f24"/><path d="m24 9 5-6 6 5 6-6 6 5 6-6 6 5 6-6 6 5 6-6 6 5 6-6 9 5-1 7-76 4z" fill="#a8743a"/>',
+    ),
+    greens,
+    layer(
+      "paper",
+      '<path d="M80 24 98 7l-5 84-14 9z" fill="#a8743a"/><path d="M80 24 90 14.500 86 62l-7 38z" fill="#bb8547"/><path d="m90 14.500-4 47.500 7 29" fill="none" stroke="#8a5a2a" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="m2 20 5.600-5 5.600 5.500 5.600-5 5.600 5.500 5.600-5 5.600 5.500 5.600-5 5.600 5.500 5.600-5 5.600 5.500 5.600-5 5.600 5.500L74.800 19l5.200 5-1 76H7z" fill="#dcae6e"/><path d="m2 20 5.600-5 5.600 5.500L17 100H7z" fill="#e8c088"/><path d="M7 92h72.100l-.1 8H7.500z" fill="#c4924f"/>',
+    ),
+    slip,
+  ];
+}
+
 /* Pictures of food. pi draws a dish as SVG, made of named parts (harness/tasks/draw_dish.md); the kitchen reads it, keeps
    the parts and uses them again. Nothing a model writes reaches the page as it is: it is read into a dead document and
    written out again from a short list of shapes and numbers. */

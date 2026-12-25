@@ -89,8 +89,10 @@
 /* the light: a patch of sun on the table by day, the lamp over it by night (light.js) */
 .tb .sunlight {
   --gold: color-mix(in srgb,#ffb04a calc(var(--low)*100%),#ffeeb8);
-  width: calc(var(--u)*78);
-  height: calc(var(--u)*80);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
   color: var(--gold);
   opacity: calc(var(--lit)*.52);
   mix-blend-mode: screen;
@@ -98,10 +100,12 @@
   transition: opacity 4s;
 }
 .tb .sunlight svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: skewX(var(--slant));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u)*78);
+  height: calc(100% - var(--u)*10);
+  transform: translate(calc(var(--x)*var(--u) - 50%),-50%) skewX(var(--slant));
   filter: blur(calc(var(--u)*.5));
 }
 .tb .dusk {
@@ -383,6 +387,11 @@
   color: var(--ink1);
 }
 
+/* a pan's handle: a neck, a grip and the hole it hangs by */
+:is(.tb,.kk) {
+  --handle: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 32%22 preserveAspectRatio=%22none%22%3E%3Cpath fill-rule=%22evenodd%22 d=%22M0 7c8 1 12 4 20 4C36 10 48 4 64 4c9 0 15 5 15 12s-6 12-15 12c-16 0-28-6-44-7-8 0-12 3-20 4zM66 11.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 1 0 0-9z%22/%3E%3C/svg%3E");
+}
+
 /* the counter: the bag, the book and the pan */
 .tb .counter {
   --y: calc(249 + var(--long,0)/2);
@@ -393,8 +402,9 @@
   transition: translate .5s var(--out);
 }
 .tb .pan {
-  width: calc(var(--u)*27);
-  height: calc(var(--u)*27);
+  width: calc(var(--u)*25);
+  height: calc(var(--u)*25);
+  isolation: isolate;
   border-radius: 50%;
   background: #1c1b22;
   box-shadow: 0 calc(var(--u)*1.4) calc(var(--u)*2) #0006;
@@ -403,15 +413,15 @@
 .tb .pan::before {
   content: '';
   position: absolute;
-  left: 88%;
+  left: 50%;
   top: 50%;
-  width: calc(var(--u)*18);
-  height: calc(var(--u)*4.4);
+  width: calc(var(--u)*25.5);
+  height: calc(var(--u)*6.2);
   translate: 0 -50%;
-  rotate: -38deg;
+  rotate: -52deg;
   transform-origin: 0 50%;
-  background: #1c1b22;
-  border-radius: 99px;
+  background: linear-gradient(#5a5766 22%,#34323d 40% 78%,#1c1b22);
+  mask: var(--handle) 100% 50%/calc(var(--u)*16) 100% no-repeat;
   z-index: -1;
 }
 .tb .pan .iron {
@@ -487,9 +497,13 @@
 }
 .tb .bag .paper {
   position: absolute;
-  inset: 26% 0 0;
-  background: linear-gradient(90deg,#c2904f,#d9ab6b 22% 74%,#b98444);
-  clip-path: polygon(0 7%,8% 0,16% 7%,24% 0,32% 7%,40% 0,48% 7%,56% 0,64% 7%,72% 0,80% 7%,88% 0,96% 7%,100% 3%,95% 100%,5% 100%);
+  inset: 22% 0 0;
+}
+.tb .bag .paper svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 .tb .greens img {
   position: absolute;
@@ -511,7 +525,7 @@
 }
 .tb .slip {
   position: absolute;
-  left: 50%;
+  left: 46%;
   top: 58%;
   translate: -50% 0;
   background: #fff;
@@ -1651,9 +1665,14 @@
   position: relative;
   flex: none;
 }
-.tb .strip .pan::before {
-  rotate: 142deg;
-  left: 12%;
+.tb:not(.wide) .strip .pan {
+  width: calc(var(--u)*21);
+  height: calc(var(--u)*21);
+  margin: calc(var(--u)*9) calc(var(--u)*4) 0 0;
+}
+.tb:not(.wide) .strip .pan::before {
+  rotate: -62deg;
+  width: calc(var(--u)*24);
 }
 .tb .strip .bag {
   position: relative;
@@ -1813,6 +1832,41 @@
   transform-origin: 50% 90%;
   filter: drop-shadow(0 2px 1.5px #14255c44);
   transition: scale .3s var(--spring);
+}
+/* over the first thing of each department, its sign */
+.tb .good em {
+  position: absolute;
+  left: calc(var(--u)*.6);
+  top: calc(var(--u)*.3);
+  z-index: 1;
+  padding: calc(var(--u)*.35) calc(var(--u)*1.5);
+  border-radius: calc(var(--u)*1);
+  background: #efe5ee;
+  color: #5f5067;
+  font-size: calc(var(--u)*2.9);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tb.wide .good em {
+  font-size: calc(var(--u)*2.4);
+}
+.tb .good em.green {
+  background: #cbebdc;
+  color: #12523f;
+}
+.tb .good em.orange {
+  background: #ffdcc4;
+  color: #8f3d0c;
+}
+.tb .good em.blue {
+  background: #d8e2fc;
+  color: #1d3f99;
+}
+.tb .good em.yellow {
+  background: #ffe68a;
+  color: #614600;
 }
 .tb .good:active img {
   scale: .92;
@@ -2273,14 +2327,15 @@
   background: #1c1b22;
 }
 .kk .v-pan .shape::before {
-  right: 88%;
-  top: 52%;
+  left: 6%;
+  top: 68%;
   width: calc(var(--u)*22);
-  height: calc(var(--u)*5.4);
-  background: #1c1b22;
-  border-radius: 99px;
-  rotate: -42deg;
-  transform-origin: 100% 50%;
+  height: calc(var(--u)*8);
+  background: linear-gradient(#1c1b22,#34323d 60%);
+  mask: var(--handle) 0 50%/100% 100% no-repeat;
+  translate: 0 -50%;
+  rotate: 158deg;
+  transform-origin: 0 50%;
 }
 .kk .v-pan .well {
   background: radial-gradient(circle at 38% 32%,#4a4854,#2c2b34 62%);
@@ -2309,10 +2364,10 @@
 .kk .v-saucepan .shape::before {
   left: 86%;
   top: 50%;
-  width: calc(var(--u)*17);
-  height: calc(var(--u)*4);
-  background: #27183f;
-  border-radius: 99px;
+  width: calc(var(--u)*19);
+  height: calc(var(--u)*6.4);
+  background: linear-gradient(#4a3b66,#27183f 60%);
+  mask: var(--handle) 0 50%/100% 100% no-repeat;
   rotate: 38deg;
   transform-origin: 0 50%;
 }
@@ -3995,10 +4050,17 @@
 .bar-thing[aria-current] .tab-label {
   color: #ffd84d;
 }
-.bar-tell {
+.bar-line {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-width: 0;
   max-width: 440px;
+}
+.bar-tell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   display: flex;
   align-items: center;
   height: 48px;
@@ -4077,7 +4139,7 @@
     font-size: 13px;
     white-space: nowrap;
   }
-  .bar-tell {
+  .bar-line {
     margin: 0 clamp(6px,1.4vw,28px) 6px;
     max-width: 380px;
   }

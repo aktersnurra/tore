@@ -89,7 +89,7 @@ defmodule ToreWeb do
       # Core UI components
       import ToreWeb.CoreComponents
       import ToreWeb.Look, only: [box: 1, food: 1, page_icon: 1, plate: 1]
-      import ToreWeb.Things, only: [place: 1, thing: 1]
+      import ToreWeb.Things, only: [place: 1, thing: 1, tore: 1, tore_hands: 1]
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

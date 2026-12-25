@@ -165,6 +165,27 @@ defmodule Tore.KitchenTest do
       assert [%{name: "grädde", amount: "3 dl", deal: nil}] = bag
     end
 
+    test "the bag is in the order the store is walked, each thing with its department" do
+      list = Kitchen.list_id(home_scope())
+
+      # Learned departments, as Match leaves them.
+      for {name, category} <- [{"glass", "frozen"}, {"mjölk", "dairy"}, {"äpple", "produce"}] do
+        Tore.Repo.insert!(%Tore.Recipes.Ingredient{
+          name: name,
+          key: Tore.Recipes.Ingredient.to_key(name),
+          category: category,
+          household_id: home_scope().household_id
+        })
+
+        {:ok, _} = Shop.add_item(home_scope(), list, name, nil, nil, 1)
+      end
+
+      {%{bag: bag}, _} = Kitchen.scene(home_scope())
+
+      assert Enum.map(bag, &{&1.name, to_string(&1.aisle)}) ==
+               [{"äpple", "produce"}, {"mjölk", "dairy"}, {"glass", "frozen"}]
+    end
+
     test "what's on offer in the bag says its price, and whose it is with several stores" do
       cream = dish("Sås", [{"grädde", 3, "dl"}]).recipe_ingredients |> hd()
       {:ok, _} = Shop.add_item(home_scope(), Kitchen.list_id(home_scope()), "grädde", nil, nil, 1)

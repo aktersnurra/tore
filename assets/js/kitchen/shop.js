@@ -8,6 +8,22 @@ import { divided } from "./pantry";
 
 const { el, food } = T;
 const RAIL = 11; // the shelf's edge, where the labels are
+const SIGN = 3.4; // and over a department's first thing its sign
+const AISLES = {
+  produce: ["Frukt & grönt", "green"],
+  herbs_spices: ["Kryddor & örter", "green"],
+  meat: ["Kött", "orange"],
+  deli: ["Chark", "orange"],
+  fish: ["Fisk & skaldjur", "blue"],
+  dairy: ["Mejeri & ägg", "blue"],
+  frozen: ["Fryst", "blue"],
+  bread: ["Bröd", "yellow"],
+  canned: ["Konserver", "yellow"],
+  condiments: ["Såser & oljor", "yellow"],
+  dry_goods: ["Torrvaror", "yellow"],
+  beverages: ["Drycker", "grey"],
+  household: ["Hushåll", "grey"],
+};
 
 /* `k` is what the table lends: its camera and layers, and the way back. */
 export const shop = (k) => {
@@ -52,7 +68,7 @@ export const shop = (k) => {
     const row = over ? inner / (fits - .45) : inner / Math.max(need, Math.round(inner / 36));
     size.row = row;
     for (
-      const [v, q] of [["--c", c], ["--row", row], ["--s", Math.min((w - 6) / c * .8, row - RAIL - 1, 22)]]
+      const [v, q] of [["--c", c], ["--row", row], ["--s", Math.min((w - 6) / c * .8, row - RAIL - SIGN, 22)]]
     ) {
       stall.style.setProperty(v, q);
     }
@@ -85,7 +101,8 @@ export const shop = (k) => {
       if (!kept.delete(g.id)) shelves.append(b);
       b.classList.toggle("in", g.in);
       b.setAttribute("aria-pressed", g.in);
-      const looks = [g.icon, g.name, g.amount, g.deal?.price, g.deal?.store, size.fit].join();
+      const aisle = g.aisle !== goods[i - 1]?.aisle && AISLES[g.aisle];
+      const looks = [g.icon, g.name, g.amount, g.deal?.price, g.deal?.store, size.fit, aisle].join();
       if (b.looks === looks) return;
       b.looks = looks;
       // A long word gets somewhat smaller letters, and a very long one is divided: a name is always read whole.
@@ -93,6 +110,7 @@ export const shop = (k) => {
       b.style.setProperty("--f", Math.max(.84, Math.min(1, size.fit / long)).toFixed(2));
       const name = long * .84 > size.fit ? divided(g.name) : g.name;
       b.replaceChildren(
+        ...(aisle ? [el("em." + aisle[1], {}, aisle[0])] : []),
         food(g.icon),
         el("b", {}, el("span", {}, T.cap(name)), g.amount && el("u", {}, g.amount)),
         ...(g.deal ? [el("i", {}, g.deal.price, g.deal.store && el("u", {}, g.deal.store))] : []),
@@ -186,9 +204,7 @@ export const shop = (k) => {
       {
         onclick: () => lastIn.length ? toss(lastIn[lastIn.length - 1]) : tell("Tryck på en vara på hyllan."),
       },
-      got,
-      el("span.paper"),
-      slip,
+      T.bag(got, slip),
     );
   // What went in last sticks up out of the bag: that is what a tap on it takes out.
   const pack = () => {

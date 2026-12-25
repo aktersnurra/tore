@@ -144,7 +144,7 @@ places:
 ```
 
 - **Bordet** goes back to the table, and at the table it leans back out.
-- **Säg till Tore.** At the table you type right there and Tore answers in the bubble on the wall.
+- **Säg till Tore.** Tore stands behind the line (`kitchen.md`). At the table you type right there and Tore answers in the bubble on the wall.
   On another page it opens the chat over the page, which Close returns to.
 - **Lådan** slides up a wooden drawer with the rest of the app, each place a thing: the calendar
   is Plan, the bag Inköp, the jar Hemma, the book Recept, the price tag Erbjudanden, the piggy bank

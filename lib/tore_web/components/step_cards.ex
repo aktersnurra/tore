@@ -181,7 +181,7 @@ defmodule ToreWeb.StepCards do
           data-role="undo-done"
           class="press inline-flex h-14 w-[7.5rem] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sunken)] text-[16px] font-semibold text-[color:var(--text)]"
         >
-          <.icon name="ph-arrow-counter-clockwise" class="size-5" />
+          <.icon name="ph-arrows-clockwise" class="size-5" />
           {gettext("Undo")}
         </button>
         <.link

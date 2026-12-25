@@ -23,11 +23,11 @@ const PANES =
   '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h47v47H0zM53 0h47v47H53zM0 53h47v47H0zM53 53h47v47H53z" fill="currentColor"/></svg>';
 const between = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
-// `cam` is what the camera moves, `root` the screen: the patch lies on the table, the dusk is all over.
-export const light = (root, cam) => {
+// The patch lies on the cloth, the dusk is all over the screen.
+export const light = (root, cloth) => {
   const patch = el("div.sunlight"), dusk = el("div.dusk");
   patch.innerHTML = PANES;
-  cam.append(patch);
+  cloth.append(patch);
   root.append(dusk);
   const set = () => {
     const { high, turn } = sun(), low = 1 - between(4, 26, high);

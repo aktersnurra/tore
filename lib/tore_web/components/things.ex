@@ -32,6 +32,101 @@ defmodule ToreWeb.Things do
     """
   end
 
+  @doc """
+  Tore himself, behind the line you tell him things on. Which of his
+  mouths and eyes are shown is the mood's (`.tore[data-mood]` in `assets/css/walk.css`).
+  """
+  def tore(assigns) do
+    ~H"""
+    <svg viewBox="0 0 100 120" class="tore-self">
+      <path d="M8 120c0-21 14-33 42-33s42 12 42 33z" fill="#fff" />
+      <path
+        d="M50 96v24M43 104h.1M43 114h.1"
+        stroke="#cfd8ea"
+        stroke-width="3"
+        stroke-linecap="round"
+      />
+      <path d="M31 88c8 9 30 9 38 0l2 7c-9 10-33 10-42 0z" fill="#d3301b" />
+      <path d="m46 96 4-3 5 3 3 11-7-4-8 3z" fill="#a82413" />
+      <g class="t-head">
+        <circle cx="17" cy="62" r="8" fill="#eca47a" />
+        <circle cx="83" cy="62" r="8" fill="#eca47a" />
+        <path d="M17 58c0-20 13-31 33-31s33 11 33 31c0 21-14 34-33 34S17 79 17 58z" fill="#f9c39a" />
+        <path
+          d="M15 57c-2-22 13-35 35-35s37 13 35 35c-3-2-5-6-6-11-4 1-8-1-10-4-6 5-13 5-17 1-7 6-16 6-22 3-3 3-7 4-9 3-1 4-3 7-6 8z"
+          fill="#5b3a2c"
+        />
+        <g class="t-hat">
+          <path
+            d="M27 28C14 26 13 8 28 9 32-1 46-3 51 4c7-7 21-4 22 6 14 0 14 17 2 19l-2 7c-14-5-31-5-44 0z"
+            fill="#fff"
+          />
+          <path d="M27 28c14-5 33-5 48 1l-2 7c-14-5-31-5-44 0z" fill="#dfe6f5" />
+          <path
+            d="M41 21c-1-4-1-7 1-10M59 21c1-4 1-7-1-10"
+            stroke="#dfe6f5"
+            stroke-width="3"
+            stroke-linecap="round"
+            fill="none"
+          />
+        </g>
+        <ellipse cx="29" cy="72" rx="6.500" ry="4" fill="#f08f77" />
+        <ellipse cx="71" cy="72" rx="6.500" ry="4" fill="#f08f77" />
+        <path d="M27 71h.1M31 73h.1" stroke="#b9593f" stroke-width="1.800" stroke-linecap="round" />
+        <g class="t-brows" stroke="#5b3a2c" stroke-width="3" stroke-linecap="round" fill="none">
+          <path class="t-brow-l" d="M32 52c2-2 6-2 8-1" />
+          <path class="t-brow-r" d="M60 51c2-1 6-1 8 1" />
+        </g>
+        <g class="t-eyes" fill="#27183f">
+          <ellipse cx="37" cy="61" rx="3.800" ry="5" />
+          <ellipse cx="63" cy="61" rx="3.800" ry="5" />
+          <circle cx="38.300" cy="59" r="1.300" fill="#fff" />
+          <circle cx="64.300" cy="59" r="1.300" fill="#fff" />
+        </g>
+        <path
+          class="t-lids"
+          d="M32 62c3 3 7 3 10 0M58 62c3 3 7 3 10 0"
+          stroke="#27183f"
+          stroke-width="2.600"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <ellipse cx="50" cy="69" rx="4.500" ry="3.400" fill="#e58a63" />
+        <path class="t-smile" d="M39 76c6 3 16 3 22 0-1 7-5 10-11 10s-10-3-11-10z" fill="#7a2331" />
+        <ellipse class="t-oh" cx="50" cy="80" rx="4" ry="4.500" fill="#7a2331" />
+        <path
+          class="t-hmm"
+          d="M44 80c4 1.500 8 1 11-1.500"
+          stroke="#7a2331"
+          stroke-width="3"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <path
+          class="t-sad"
+          d="M43 82c4-4 10-4 14 0"
+          stroke="#7a2331"
+          stroke-width="3"
+          stroke-linecap="round"
+          fill="none"
+        />
+      </g>
+    </svg>
+    """
+  end
+
+  @doc "His hands, over the edge of the line he stands behind."
+  def tore_hands(assigns) do
+    ~H"""
+    <svg viewBox="0 0 100 20" class="tore-hands">
+      <g fill="#f9c39a" stroke="#eca47a" stroke-width="1.500">
+        <path class="t-hand-l" d="M6 14C4 4 10 1 15 4c3-4 8-3 9 1 5-1 8 4 6 9-1 5-22 6-24 0z" />
+        <path class="t-hand-r" d="M70 14c-2-5 1-10 6-9 1-4 6-5 9-1 5-3 11 0 9 10-2 6-23 5-24 0z" />
+      </g>
+    </svg>
+    """
+  end
+
   attr :thing, :atom, required: true
   attr :title, :string, required: true
   attr :title_attrs, :map, default: %{}

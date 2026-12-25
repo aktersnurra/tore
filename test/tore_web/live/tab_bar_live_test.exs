@@ -37,6 +37,16 @@ defmodule ToreWeb.TabBarLiveTest do
     refute has_element?(bar(view), ~s([data-role="tab-table"][aria-current]))
   end
 
+  test "Tore stands behind his line on every page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    for path <- ["/today", "/plan", "/settings"] do
+      render_hook(bar(view), "here", %{"path" => path})
+      assert has_element?(bar(view), ".bar-line #tore svg")
+      assert has_element?(bar(view), ".bar-line .bar-tell")
+    end
+  end
+
   test "a room in the kitchen is the place its list is", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/today")
 

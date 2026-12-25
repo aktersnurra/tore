@@ -462,12 +462,13 @@ defmodule Tore.Kitchen do
     # A price is only true in its own store, so the tag names it when the household has several.
     several? = length(Deals.list_stores(scope)) > 1
 
-    for {_section, items} <- Shop.by_section(left, Shop.Walk.order(scope)), item <- items do
+    for {section, items} <- Shop.by_section(left, Shop.Walk.order(scope)), item <- items do
       %{
         id: item.id,
         name: item.name,
         icon: icon(icons, item.name, item[:section]),
         amount: Shop.amount_label(item) || "",
+        aisle: section,
         deal: offer(deals[Ingredient.to_key(item.name)], several?)
       }
     end

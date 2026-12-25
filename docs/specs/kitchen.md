@@ -60,6 +60,14 @@ slot keys `sat_dinner`, `sat_lunch`, `sat_bake`). The scene names them after the
 - A bake counts on the list, last of its day, and in the week's expected cost. The weekly plan and
   Plan's empty days never suggest one.
 
+## Tore
+
+He stands behind the line you tell him things on (`ToreWeb.Things.tore/1`, `walk.css`), up at the table and looking over
+the edge of the counter everywhere else. What he does is always about something: he leans in and reads along while you
+write, looks up and drums his fingers while pi works, says the answer and nods, looks sorry when it went wrong, and
+sleeps from eleven to five until you touch him. The kitchen tells him how with `tore:mood`. Touching him is touching the
+line. What he says comes in the bubble on the wall.
+
 ## Rooms
 
 The shelves and the shop are rooms beside the table, and the one way in to both: `/today?at=home` and `/today?at=shop`,
@@ -96,6 +104,7 @@ store (`Tore.Shop.Walk`), each with its label on the shelf's edge.
 - **A tap** puts a thing in the bag: it's ticked on the list and put away at home. Its label stays, crossed out, so
   nothing moves under your finger. **A tap on the label, on the bag, or on Ångra** takes it out again. The last thing in
   sticks up out of the bag, so you see what the bag gives back.
+- **A department's sign** hangs over its first thing, in the tint it has on the list.
 - **Everything is in sight at once**, as big as there's room for: three across on a phone, four when there are more. A
   list that still doesn't fit is the one thing in the kitchen that scrolls: the last shelf is cut in half, and a tag
   says how many are further down.

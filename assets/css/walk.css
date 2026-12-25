@@ -337,3 +337,171 @@ a:active > .thing {
     transition: none;
   }
 }
+
+/* ── Tore, behind the line you tell him things on: up at the table, looking over the edge elsewhere ── */
+.tore {
+  position: absolute;
+  left: 30px;
+  bottom: 100%;
+  width: 62px;
+  height: 0;
+  scale: .74;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: scale .5s cubic-bezier(.3,1.4,.5,1);
+}
+.tore-self {
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 100%;
+  overflow: visible;
+  translate: 0 31%;
+  transition: translate .5s cubic-bezier(.3,1.4,.5,1);
+}
+.tore-hands {
+  position: absolute;
+  z-index: 2;
+  left: 30px;
+  top: -6px;
+  width: 62px;
+  overflow: visible;
+  scale: .74;
+  pointer-events: none;
+  transition: scale .5s cubic-bezier(.3,1.4,.5,1);
+}
+body:has(#kitchen:not(.inside)) .tore-hands {
+  scale: 1;
+}
+body:has(#kitchen:not(.inside)) .tore {
+  scale: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+body:has(#kitchen:not(.inside)) .tore-self {
+  pointer-events: auto;
+  translate: 0 0;
+}
+:is(.tore,.tore-hands) :is(.t-head,.t-hat,.t-eyes,.t-smile,.t-oh,.t-brow-l,.t-brow-r,.t-hand-l,.t-hand-r) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.tore .t-eyes {
+  transform-origin: 50% 50%;
+  animation: t-blink 5.3s infinite;
+}
+.tore .t-lids,
+.tore .t-oh,
+.tore .t-hmm,
+.tore .t-sad {
+  opacity: 0;
+}
+@keyframes t-blink {
+  0%,
+  95%,
+  100% {
+    scale: 1;
+  }
+  97% {
+    scale: 1 .08;
+  }
+}
+/* he leans in to hear, and reads along */
+.tore[data-mood="listen"] .t-head {
+  transform: translateY(-3px) rotate(-5deg);
+}
+.tore[data-mood="listen"] .t-eyes {
+  transform: translate(calc(var(--look,0)*7px - 1px),3px);
+}
+.tore[data-mood="listen"] :is(.t-brow-l,.t-brow-r) {
+  transform: translateY(-3px);
+}
+.tore:is([data-mood="listen"],[data-mood="think"],[data-mood="oops"],[data-mood="asleep"]) .t-smile {
+  opacity: 0;
+}
+.tore[data-mood="listen"] .t-oh {
+  opacity: 1;
+}
+/* he looks up and drums his fingers while pi works */
+.tore[data-mood="think"] .t-eyes {
+  transform: translate(3px,-4px);
+}
+.tore[data-mood="think"] .t-head {
+  animation: t-ponder 2.4s ease-in-out infinite alternate;
+}
+.tore[data-mood="think"] ~ .tore-hands .t-hand-r {
+  animation: t-drum .5s ease-in-out infinite;
+}
+.tore[data-mood="think"] .t-brow-r {
+  transform: translateY(-4px);
+}
+.tore[data-mood="think"] .t-hmm,
+.tore[data-mood="oops"] .t-sad {
+  opacity: 1;
+}
+@keyframes t-ponder {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes t-drum {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-2.500px) rotate(4deg);
+  }
+}
+/* he says it, and nods */
+.tore[data-mood="say"] .t-head {
+  animation: t-nod .45s ease-in-out 3;
+}
+.tore[data-mood="say"] .t-smile {
+  animation: t-talk .24s ease-in-out 9 alternate;
+  transform-origin: 50% 0;
+}
+@keyframes t-nod {
+  50% {
+    transform: translateY(3px) rotate(2deg);
+  }
+}
+@keyframes t-talk {
+  to {
+    transform: scaleY(.45);
+  }
+}
+.tore[data-mood="oops"] .t-brow-l {
+  transform: rotate(-16deg);
+}
+.tore[data-mood="oops"] .t-brow-r {
+  transform: rotate(16deg);
+}
+/* late at night */
+.tore[data-mood="asleep"] .t-eyes {
+  opacity: 0;
+}
+.tore[data-mood="asleep"] :is(.t-lids,.t-hmm) {
+  opacity: 1;
+}
+.tore[data-mood="asleep"] .t-head {
+  transform: translateY(5px) rotate(9deg);
+}
+@media (min-width: 64rem) {
+  .tore,
+  .tore-hands {
+    left: 22px;
+    width: 74px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tore,.tore-hands) * {
+    animation: none !important;
+    transition: none;
+  }
+}
