@@ -1078,7 +1078,7 @@ export const mount = (root, page) => {
       cam.append(guest);
     }
     const p = guest || plates[key];
-    const bake = isBake(id), lunch = !other && day(key).meal === "lunch";
+    const bake = isBake(id), lunch = !other && day(key).meal === "lunch", made = !other && day(key).made;
     let mine = (extras[key] || []).filter((k) => dishes[k] && !other),
       // Lunch is at noon, and buns are ready as soon as they can be.
       eat = bake ? 1 : lunch ? 12 * 60 : 0,
@@ -1102,7 +1102,8 @@ export const mount = (root, page) => {
         .reduce((a, s) => a + (["wait", "bake"].includes(s.do) && !s.take ? .5 : s.hands), 0);
       const all = Math.round(plan.eat - plan.start);
       const late = mine.find((k) => dishes[k].late),
-        lacks = [...new Set([id, ...mine].flatMap(sideLacks))],
+        // Cooked already, it takes nothing more: only what goes with it may.
+        lacks = [...new Set([...made ? [] : [id], ...mine].flatMap(sideLacks))],
         onList = just && !lacks.length;
       line.textContent = [
         `Börja ${T.clock(plan.start)}${
@@ -1117,7 +1118,7 @@ export const mount = (root, page) => {
           ? `${T.cap(list(few(lacks)))} saknas.`
           : "",
       ].filter(Boolean).join(" ");
-      const next = wanted(lacks, dish.waits, () => near.contains(buy) && tell1());
+      const next = wanted(lacks, made ? [] : dish.waits, () => near.contains(buy) && tell1());
       buy.replaceWith(next);
       buy = next;
       dial.show(plan);
