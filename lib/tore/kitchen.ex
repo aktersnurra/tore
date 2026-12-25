@@ -389,21 +389,23 @@ defmodule Tore.Kitchen do
   def swap_text(_swap, text), do: text
 
   @doc "What cooking `recipe` takes, with a swap's food in place of what it stands for."
-  @spec uses(Recipe.t(), pos_integer(), [swap()], [String.t()]) :: [Pantry.use()]
-  def uses(recipe, servings, swaps, sides) do
-    own =
-      for use <- Recipes.uses(recipe, servings) do
-        case Enum.find(swaps, &same?(&1.for, use.name)) do
-          nil -> use
-          # A swap's amount is words, so it counts as used up.
-          swap -> %{name: swap.use, quantity: nil, unit: nil}
-        end
+  @spec uses(Recipe.t(), pos_integer(), [swap()]) :: [Pantry.use()]
+  def uses(recipe, servings, swaps) do
+    for use <- Recipes.uses(recipe, servings) do
+      case Enum.find(swaps, &same?(&1.for, use.name)) do
+        nil -> use
+        # A swap's amount is words, so it counts as used up.
+        swap -> %{name: swap.use, quantity: nil, unit: nil}
       end
+    end
+  end
 
-    own ++
-      for side <- sides,
-          name <- Map.get(@sides, side, []),
-          do: %{name: name, quantity: nil, unit: nil}
+  @doc "What the simple sides made beside a dinner take."
+  @spec side_uses([String.t()]) :: [Pantry.use()]
+  def side_uses(sides) do
+    for side <- sides,
+        name <- Map.get(@sides, side, []),
+        do: %{name: name, quantity: nil, unit: nil}
   end
 
   defp same?(a, b), do: String.downcase(a) == String.downcase(b)

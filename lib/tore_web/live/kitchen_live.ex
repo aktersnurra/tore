@@ -427,6 +427,7 @@ defmodule ToreWeb.KitchenLive do
   # ── The stove ─────────────────────────────────────────────────────────────
 
   # Dinner is served: the dish was cooked today, and what it took, sides and all, leaves the shelf.
+  # What was only warmed took its share when it was cooked.
   def handle_event("cooked", %{"dish" => dish} = params, socket) do
     scope = socket.assigns.current_scope
     {:ok, id, servings} = Kitchen.from_key(dish)
@@ -442,8 +443,11 @@ defmodule ToreWeb.KitchenLive do
       |> Map.get("sides", [])
       |> Enum.split_with(&match?({:ok, _, _}, Kitchen.from_key(&1)))
 
+    taken = if params["warmed"], do: [], else: Kitchen.uses(recipe, servings, swaps)
+
     uses =
-      Kitchen.uses(recipe, servings, swaps, simple) ++
+      taken ++
+        Kitchen.side_uses(simple) ++
         Enum.flat_map(own, fn key ->
           {:ok, id, servings} = Kitchen.from_key(key)
           scope |> Recipes.get!(id) |> Recipes.uses(servings)

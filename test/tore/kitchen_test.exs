@@ -337,12 +337,12 @@ defmodule Tore.KitchenTest do
              [both.id, one.id, more.id]
   end
 
-  test "uses/4 takes the sides' things too, and a swap's instead of what it stood for" do
+  test "uses/3 takes a swap's food instead of what it stood for; side_uses/1 a side's things" do
     stew = dish("Gryta", [{"grädde", 3, "dl"}])
     swaps = [%{for: "grädde", use: "crème fraiche", note: nil}]
 
-    assert stew |> Kitchen.uses(4, swaps, ["morotter"]) |> Enum.map(& &1.name) ==
-             ["crème fraiche", "morot", "honung"]
+    assert [%{name: "crème fraiche"}] = Kitchen.uses(stew, 4, swaps)
+    assert ["morotter"] |> Kitchen.side_uses() |> Enum.map(& &1.name) == ["morot", "honung"]
   end
 
   describe "Planning.swap/3" do

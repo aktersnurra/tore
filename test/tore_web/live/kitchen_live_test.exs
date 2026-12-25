@@ -436,6 +436,26 @@ defmodule ToreWeb.KitchenLiveTest do
                view |> data("scene") |> Map.fetch!("days") |> Enum.at(1)
     end
 
+    test "what was cooked already is only warmed: its food has left the shelf, the side's hasn't",
+         %{
+           conn: conn
+         } do
+      for name <- ~w(lax gurka),
+          do: {:ok, _} = Pantry.add_item(home_scope(), %{name: name, provenance: "manual"})
+
+      salmon = plan(dish("Lax", ["lax"]), day(0))
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "cooked", %{
+        dish: "r#{salmon.id}x4",
+        sides: ["pressgurka"],
+        warmed: true
+      })
+
+      assert_reply(view, %{gone: ["gurka"]})
+      assert hd(data(view, "scene")["days"])["done"]
+    end
+
     test "a recipe's Laga lays it on the table, for the servings asked and with its swaps", %{
       conn: conn
     } do

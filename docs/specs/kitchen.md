@@ -64,7 +64,7 @@ page (`assets/js/cooking.js`).
 A dinner that has been cooked says when, and "uppäten" once it has been eaten: the recipe, cooking it again and
 another dish are what's left to do. What it took is used up, so it's never said to be missing.
 
-A dinner made ahead, or left from another day, stands under a **glass dome** until its day (`leftover` on the slot).
+A dinner made ahead, or left from another day, stands under a **glass dome** until its day (`leftover` on the slot). Its button is **Värm**: the stove gets a dish of its own (`T.warming`), the finished food back in the pan or the oven until it's hot, and only a side made with it takes anything from the shelf (`warmed` on `cooked`).
 It gets there by being cooked early (a lunch, or a second dinner when today's is eaten), or by "Rester till" on Plan.
 Nothing is bought for it, and leaned in over it's to be heated and not cooked.
 

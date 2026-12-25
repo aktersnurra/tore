@@ -825,15 +825,8 @@ export const mount = (root, page) => {
     const d = day(key);
     let dish = dishes[d.dish];
     if (!dish) return home();
-    // Cooked already, it takes nothing more.
-    if (d.made) {
-      dish = {
-        ...dish,
-        lacks: [],
-        waits: [],
-        parts: dish.parts.map(([i, a, n, , id]) => [i, a, n, "home", id]),
-      };
-    }
+    // Cooked already, it takes nothing more: it's only to be warmed.
+    if (d.made) dish = { ...dish, lacks: [], waits: [], parts: [] };
     // Back from the clock: everything goes back on the table before the plate is lifted again.
     if (root.classList.contains("laying")) home();
     if (d.done) return after(key, d, dish);
@@ -858,7 +851,7 @@ export const mount = (root, page) => {
         Math.max(12, wide(name) * f, says ? T.wide(says) * size + pad : 0)
       );
     if (all.length > 6) rooms.push(17);
-    const total = rooms.reduce((a, b) => a + b),
+    const total = rooms.reduce((a, b) => a + b, 0),
       gap = Math.min(4, (L.across - total) / (rooms.length - 1)),
       half = (total + gap * (rooms.length - 1)) / 2,
       flat = Math.max(L.r * L.squash, half - 3);
@@ -912,7 +905,7 @@ export const mount = (root, page) => {
         "six",
         dish.name,
         [
-          `${T.cap(d.name)}, ${T.long(dish.min)}, för ${dish.servings}.`,
+          `${T.cap(d.name)}, ${d.made ? "" : `${T.long(dish.min)}, `}för ${dish.servings}.`,
           beside.length > 0 && `Med ${list(beside.map((k) => low(dishes[k].name)))}.`,
           d.made
             ? "Redan lagad, bara att värma."
@@ -926,7 +919,7 @@ export const mount = (root, page) => {
             ? ""
             : "Allt finns hemma.",
         ].filter(Boolean).join(" "),
-        slot(".main", on ? "Fortsätt" : bake ? "Baka" : "Laga", () => lay(key)),
+        slot(".main", on ? "Fortsätt" : d.made ? "Värm" : bake ? "Baka" : "Laga", () => lay(key)),
         wanted(dish.lacks, dish.waits, () => open === key && lean(key, true)),
         d.meal === "dinner"
           ? slot("", "Lunch också", () => choose(`${key}-lunch`), !lunchOf(key).dish)
@@ -1066,7 +1059,7 @@ export const mount = (root, page) => {
   /* ---- the dinner clock: the table turns into a dial, and you say when you want to eat ---- */
   let guest = null;
   const lay = (key, other) => {
-    const id = other || day(key).dish, dish = dishes[id];
+    const id = !other && day(key).made ? warmed(day(key).dish) : other || day(key).dish, dish = dishes[id];
     if (!dish) return;
     const on = saved();
     if (on && on.ids[0] === id && on.day === key) return resume(on);
@@ -1078,7 +1071,7 @@ export const mount = (root, page) => {
       cam.append(guest);
     }
     const p = guest || plates[key];
-    const bake = isBake(id), lunch = !other && day(key).meal === "lunch", made = !other && day(key).made;
+    const bake = isBake(id), lunch = !other && day(key).meal === "lunch";
     let mine = (extras[key] || []).filter((k) => dishes[k] && !other),
       // Lunch is at noon, and buns are ready as soon as they can be.
       eat = bake ? 1 : lunch ? 12 * 60 : 0,
@@ -1102,8 +1095,7 @@ export const mount = (root, page) => {
         .reduce((a, s) => a + (["wait", "bake"].includes(s.do) && !s.take ? .5 : s.hands), 0);
       const all = Math.round(plan.eat - plan.start);
       const late = mine.find((k) => dishes[k].late),
-        // Cooked already, it takes nothing more: only what goes with it may.
-        lacks = [...new Set([...made ? [] : [id], ...mine].flatMap(sideLacks))],
+        lacks = [...new Set([id, ...mine].flatMap(sideLacks))],
         onList = just && !lacks.length;
       line.textContent = [
         `Börja ${T.clock(plan.start)}${
@@ -1118,7 +1110,7 @@ export const mount = (root, page) => {
           ? `${T.cap(list(few(lacks)))} saknas.`
           : "",
       ].filter(Boolean).join(" ");
-      const next = wanted(lacks, made ? [] : dish.waits, () => near.contains(buy) && tell1());
+      const next = wanted(lacks, dish.waits, () => near.contains(buy) && tell1());
       buy.replaceWith(next);
       buy = next;
       dial.show(plan);
@@ -1194,6 +1186,16 @@ export const mount = (root, page) => {
     paint();
     tell1();
   };
+  // A dish that's cooked already goes on the stove as another one, which only gets hot and takes nothing.
+  const WARM = "~",
+    warmed = (id) => {
+      const d = dishes[id];
+      if (d) {
+        learnOne({ ...JSON.parse(d.raw), id: id + WARM, min: 0, moves: T.warming(d) });
+        dishes[id + WARM].draw = d.draw;
+      }
+      return id + WARM;
+    };
   const sideLacks = (k) => scene.sides[k] || (dishes[k] && dishes[k].lacks) || [];
 
   /* ---- the stove, below the table. The plate comes along and goes back full. ---- */
@@ -1234,8 +1236,8 @@ export const mount = (root, page) => {
         watch();
         return guestFrom ? leaveFor() : greet();
       }
-      const d = day(key);
-      if (d && d.dish === plan.ids[0]) {
+      const d = day(key), dish = plan.ids[0].replace(WARM, "");
+      if (d && d.dish === dish) {
         d.done = dateOf(key) === days[0].key ? Date.now() : null;
         d.made = !d.done;
         plates[key].looks = null;
@@ -1254,7 +1256,7 @@ export const mount = (root, page) => {
           Math.max(0, (L.at - T.today) * 60000 / T.rate),
         );
       }
-      await page.push("cooked", { dish: plan.ids[0], sides: plan.ids.slice(1), day: key });
+      await page.push("cooked", { dish, sides: plan.ids.slice(1), day: key, warmed: dish !== plan.ids[0] });
     }, from);
     aim();
     setTimeout(home, T.still.matches ? 0 : 450);
@@ -1452,13 +1454,20 @@ export const mount = (root, page) => {
   );
   cover.insertAdjacentHTML("afterbegin", BOOK);
   cam.append(cover);
-  let rack = null, find = "", kind = "meal";
-  const KINDS = [["meal", "Middag"], ["baking", "Bakat"], ["component", "Såser och tillbehör"]];
+  let rack = null, find = "", kind = "all";
+  // The same five as on Recept's own page, all in sight at once.
+  const KINDS = [
+    ["all", "Alla"],
+    ["meal", "Middag", "soup"],
+    ["baking", "Bakning", "croissant"],
+    ["component", "Såser & tillbehör", "mayonnaise"],
+    ["assembly", "Hopplock", "tortilla"],
+  ];
   const book = async (forDay) => {
     if (open) home();
     lean0("book", "reading-book");
     // For a meal or for baking, only what belongs there.
-    if (forDay) kind = day(forDay).meal === "bake" ? "baking" : "meal";
+    const forKind = forDay && (day(forDay).meal === "bake" ? "baking" : "meal");
     const plates1 = el("div.rack", { "aria-busy": rack ? "false" : "true" }), foot = el("div");
     const input = el("input", {
       type: "search",
@@ -1475,21 +1484,29 @@ export const mount = (root, page) => {
     const kinds = el(
       "div.doors",
       { role: "group", "aria-label": "Sort" },
-      KINDS.map(([k, name]) =>
-        el("button", {
-          "data-k": k,
-          onclick: () => {
-            kind = k;
-            fill();
+      KINDS.map(([k, name, icon]) =>
+        el(
+          "button",
+          {
+            "data-k": k,
+            onclick: () => {
+              kind = k;
+              fill();
+            },
           },
-        }, name)
+          icon ? food(icon) : el("span.tiny"),
+          name,
+        )
       ),
     );
+    kinds.querySelector(".tiny").innerHTML = BOOK;
     const fill = () => {
       kinds.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === kind));
       const some = (rack || []).filter((d) =>
         (!find || d.name.toLowerCase().includes(find)) &&
-        ((find && !forDay) || d.type === kind || (kind === "meal" && d.type === "assembly"))
+        (forDay
+          ? d.type === forKind || (forKind === "meal" && d.type === "assembly")
+          : find || kind === "all" || d.type === kind)
       );
       plates1.replaceChildren(
         ...some.map((d, i) =>

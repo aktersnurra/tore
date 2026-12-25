@@ -83,6 +83,37 @@ import { FOOD, T } from "./core";
     );
   };
 
+  // A dish that's cooked already: what was in the pan goes back in one, done as it is ("färdig"), and gets hot. A
+  // gratin does in the oven.
+  T.warming = (d) => {
+    const held = {},
+      of = (g) => held[g] ||= new Set(),
+      // What the dish is: not its fat, its seasoning or what was boiled beside it.
+      aside = [...pours, ...boils, "butter", "onion", "red_onion", "leek", "garlic", "ginger"],
+      main = (g) => [...held[g]].filter((k) => !aside.includes(k));
+    for (const x of (T.scores[d.id] || T.guess(d)).flatMap((p) => p.steps)) {
+      if (!x.to) continue;
+      const to = of(x.to);
+      for (const k of x.food || []) if (FOOD[k]) to.add(k);
+      if (x.from && x.from !== x.to) {
+        of(x.from).forEach((k) => to.add(k));
+        if (!x.keep) delete held[x.from];
+      }
+    }
+    const from = Object.keys(held).filter((g) => ["pan", "pot", "saucepan", "dish"].includes(T.gear[g].kind))
+        .sort((a, b) => main(b).length - main(a).length)[0],
+      to = from ? T.gear[from].kind : "pan",
+      name = T.gear[to].name,
+      had = from ? main(from) : [],
+      food = (had.length ? had : d.parts.map((p) => p[0]).filter((k) => FOOD[k])).slice(0, 3);
+    return one(
+      s("drop", food, to, `Lägg den färdiga rätten i ${name}.`, to === "dish" ? "" : "Medelvärme. Lite vatten gör den mjuk"),
+      to === "dish"
+        ? s("bake", null, to, "Värm i ugnen tills det är hett rakt igenom.", "175 grader", { min: 20 })
+        : s("wait", null, to, "Värm utan att den får mer färg.", "Rör om tills allt är hett", { min: to === "pan" ? 6 : 8 }),
+    );
+  };
+
   // A recipe's moves as the server sends them (`Tore.Recipes.Moves`), read from its steps or written by pi. Whatever they
   // say, what comes out can be played: a move that doesn't add up becomes its words alone.
   // About how long moves take, for a recipe that doesn't say.

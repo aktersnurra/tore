@@ -121,7 +121,7 @@ defmodule ToreWeb.CookLive do
     %{current_scope: scope, recipe: recipe, servings: servings, swaps: swaps} = socket.assigns
 
     :ok = Recipes.record_used(scope, recipe.id)
-    used = Tore.Pantry.use_up(scope, Tore.Kitchen.uses(recipe, servings, swaps, []))
+    used = Tore.Pantry.use_up(scope, Tore.Kitchen.uses(recipe, servings, swaps))
     # Tomorrow is what's next now, so Today's note is worth picking again.
     Tore.Home.refresh(scope)
     {:noreply, assign(socket, done: %{used: used, was: recipe.last_used_at})}

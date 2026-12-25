@@ -870,6 +870,10 @@
   font-size: calc(var(--u)*6.4);
   line-height: 1.1;
   text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .tb .napkin p {
   font-size: calc(var(--u)*4);
@@ -1262,28 +1266,45 @@
   color: #fff;
 }
 .tb .doors {
-  display: flex;
-  gap: calc(var(--u)*1.6);
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 calc(var(--u)*-4);
-  padding: calc(var(--u)*1) calc(var(--u)*4) calc(var(--u)*3);
   flex: none;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  width: 100%;
+  max-width: calc(var(--u)*112);
+  margin: 0 auto calc(var(--u)*3);
+  padding: calc(var(--u)*.8);
+  border-radius: calc(var(--u)*4);
+  background: #fffdf6;
 }
 .tb .doors button {
-  flex: none;
-  min-height: max(calc(var(--u)*10.5),40px);
-  padding: 0 calc(var(--u)*4);
-  border-radius: 99px;
-  background: #ffffff2e;
-  color: #fff;
-  font-size: calc(var(--u)*4);
-  white-space: nowrap;
-  transition: background .2s,color .2s;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(var(--u)*.6);
+  min-width: 0;
+  min-height: 44px;
+  padding: calc(var(--u)*1.2) calc(var(--u)*.4);
+  border-radius: calc(var(--u)*3.4);
+  background: none;
+  color: var(--ink1);
+  font-size: max(calc(var(--u)*3.2),.7rem);
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+  transition: background .2s;
+}
+.tb .doors :is(img,.tiny,svg) {
+  display: block;
+  width: calc(var(--u)*8);
+  height: calc(var(--u)*8);
+  transition: scale .35s var(--spring),rotate .35s var(--spring);
 }
 .tb .doors [aria-pressed=true] {
-  background: #fff;
-  color: var(--ink1);
+  background: #a9cdf5;
+}
+.tb .doors [aria-pressed=true] > :first-child {
+  scale: 1.12;
+  rotate: -5deg;
 }
 .tb .rack {
   flex: 1;
@@ -1317,6 +1338,9 @@
 .tb .find {
   flex: none;
   padding-bottom: calc(var(--u)*2);
+}
+.tb .find input:focus-visible {
+  outline: calc(var(--u)*.7) solid var(--sun);
 }
 .tb .find input {
   width: 100%;
@@ -2389,6 +2413,11 @@
   padding: 0 calc(var(--u)*11) 0 calc(var(--u)*4);
   background: #fff;
   font-size: max(16px,calc(var(--u)*3.9));
+}
+.tb .line > button::after {
+  content: '';
+  position: absolute;
+  inset: -.35rem;
 }
 .tb .line button {
   position: absolute;
@@ -4209,9 +4238,14 @@
   text-wrap: pretty;
   margin-top: calc(var(--u)*1.8);
 }
+/* clear of the clock, and of when it's ready beneath it */
 .kk .told h3::before {
   content: '';
   float: right;
+  width: calc(50% - var(--u)*15);
+  height: calc(var(--u)*9);
+}
+.kk.plating .told h3::before {
   width: calc(var(--u)*20);
   height: calc(var(--u)*7);
 }
