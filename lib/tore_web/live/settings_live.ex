@@ -30,6 +30,7 @@ defmodule ToreWeb.SettingsLive do
        member_form_generation: 0,
        name_saved?: false,
        member_added: nil,
+       removing: nil,
        member_error: nil,
        households: Members.list_households(socket.assigns.current_user),
        ai: ai,
@@ -96,6 +97,14 @@ defmodule ToreWeb.SettingsLive do
          )}
     end
   end
+
+  # The first tap only takes the key off its hook: a member is brought back by nothing but adding
+  # them again, and they're signed out at once.
+  def handle_event("ask_remove_member", %{"id" => id}, socket),
+    do: {:noreply, assign(socket, removing: String.to_integer(id))}
+
+  def handle_event("keep_member", _params, socket),
+    do: {:noreply, assign(socket, removing: nil)}
 
   def handle_event("remove_member", %{"id" => id}, socket) do
     id = String.to_integer(id)
@@ -432,15 +441,42 @@ defmodule ToreWeb.SettingsLive do
               <div
                 :for={{user, i} <- Enum.with_index(@users)}
                 data-role="member"
-                class={["member-row", @member_added == {:user, user.id} && "row-added"]}
+                class={[
+                  "member-row",
+                  @member_added == {:user, user.id} && "row-added",
+                  @removing == user.id && "is-leaving"
+                ]}
               >
                 <Hall.key name={user.name} tint={i} />
-                <b>{user.name}</b>
-                <small>{user.username}</small>
+                <b :if={@removing != user.id}>{user.name}</b>
+                <small :if={@removing != user.id}>{user.username}</small>
+                <div :if={@removing == user.id} class="member-asks settle" role="group">
+                  {if user.id == @current_user.id,
+                    do: gettext("Leave %{household}?", household: @household.name),
+                    else: gettext("Remove %{name}?", name: user.name)}
+                  <span>
+                    <button
+                      type="button"
+                      phx-click="remove_member"
+                      phx-value-id={user.id}
+                      class="pill pill-sm is-removing press"
+                    >
+                      {if user.id == @current_user.id, do: gettext("Leave"), else: gettext("Remove")}
+                    </button>
+                    <button
+                      type="button"
+                      phx-click="keep_member"
+                      phx-mounted={JS.focus()}
+                      class="pill pill-sm press"
+                    >
+                      {gettext("No")}
+                    </button>
+                  </span>
+                </div>
                 <button
-                  :if={length(@users) > 1}
+                  :if={length(@users) > 1 and @removing != user.id}
                   type="button"
-                  phx-click="remove_member"
+                  phx-click="ask_remove_member"
                   phx-value-id={user.id}
                   aria-label={
                     if user.id == @current_user.id,

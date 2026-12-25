@@ -379,14 +379,20 @@ defmodule ToreWeb.DealsLiveTest do
       assert hd(Deals.list_stores(home_scope())).scrape_enabled
     end
 
-    test "removes a store", %{conn: conn} do
+    test "removes a store, and Ångra puts it back", %{conn: conn} do
       {:ok, _} = Deals.add_store(home_scope(), @store_url)
       {:ok, view, _html} = live(conn, ~p"/deals")
+      view |> element(~s(button[phx-click="toggle_store"])) |> render_click()
 
-      refute view |> element(~s(button[phx-click="remove_store"])) |> render_click() =~
-               "ICA Supermarket Danvikstull"
-
+      view |> element(~s(button[phx-click="remove_store"])) |> render_click()
+      refute has_element?(view, "[data-role=store]")
       assert Deals.list_stores(home_scope()) == []
+
+      # Ångra hangs it up again, shut if it was.
+      view |> element("#undo-bar button") |> render_click()
+      assert has_element?(view, "[data-role=store].is-shut", "ICA Supermarket Danvikstull")
+      assert [%{scrape_enabled: false}] = Deals.list_stores(home_scope())
+      refute has_element?(view, "#undo-bar")
     end
   end
 end

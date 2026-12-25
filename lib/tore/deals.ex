@@ -396,8 +396,15 @@ defmodule Tore.Deals do
   def remove_store(%Scope{} = scope, id) do
     case Repo.get(HouseholdStore, id, Scope.repo_opts(scope)) do
       nil -> {:error, :not_found}
-      household_store -> Repo.delete(household_store)
+      household_store -> household_store |> Repo.preload(:store) |> Repo.delete()
     end
+  end
+
+  @doc "Puts a store `remove_store/2` took down back where it was, switched on or off as it was."
+  @spec restore_store(Scope.t(), HouseholdStore.t()) ::
+          {:ok, HouseholdStore.t()} | {:error, Ecto.Changeset.t()}
+  def restore_store(%Scope{household_id: id}, %HouseholdStore{household_id: id} = removed) do
+    removed |> Ecto.put_meta(state: :built) |> HouseholdStore.changeset(%{}) |> Repo.insert()
   end
 
   @doc """

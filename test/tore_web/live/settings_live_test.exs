@@ -91,12 +91,17 @@ defmodule ToreWeb.SettingsLiveTest do
       ToreWeb.Endpoint.subscribe("users_sessions:#{partner.id}")
       {:ok, view, _html} = live(conn, ~p"/settings/members")
 
-      html =
-        view
-        |> element(~s(button[phx-click="remove_member"][phx-value-id="#{partner.id}"]))
-        |> render_click()
+      ask = ~s(button[phx-click="ask_remove_member"][phx-value-id="#{partner.id}"])
+      yes = ~s(button[phx-click="remove_member"][phx-value-id="#{partner.id}"])
 
-      refute html =~ "Partner"
+      # One tap only asks, and No leaves everything as it was.
+      refute has_element?(view, yes)
+      assert view |> element(ask) |> render_click() =~ "Ta bort Partner?"
+      view |> element(~s(button[phx-click="keep_member"])) |> render_click()
+      refute has_element?(view, yes)
+
+      view |> element(ask) |> render_click()
+      refute view |> element(yes) |> render_click() =~ "Partner"
       assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
       {_partner, scope} = Tore.Accounts.get_session(partner.id)
       assert scope.household_id != home_scope().household_id

@@ -934,6 +934,27 @@ html:has(.aisles) {
 .member-row .unhook {
   top: .8rem;
 }
+/* Off its hook, until you say: nothing brings a member back but adding them again */
+.member-row.is-leaving .key {
+  translate: 0 .5rem;
+  rotate: 9deg;
+  transition: translate .3s var(--ease-spring),rotate .3s var(--ease-spring);
+}
+.member-asks {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  margin-top: .4rem;
+  font: 700 1rem/1.2 var(--font-hand);
+}
+.member-asks > span {
+  display: flex;
+  gap: .4rem;
+}
+.pill.is-removing {
+  background: #a82310;
+  color: #fff;
+}
 .new-key {
   width: min(100%,30rem);
   margin-top: 2rem;
@@ -1223,6 +1244,9 @@ body:has(.place-plan) {
     max-width: 46rem;
     min-height: 2.75rem;
     margin: -3.4rem auto 0;
+    /* it stands on the page's head, which is as wide as the page */
+    position: relative;
+    z-index: 1;
   }
 }
 .month-page {

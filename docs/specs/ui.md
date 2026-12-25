@@ -1247,7 +1247,7 @@ page asks to be done.
 - **Går ut fre** (red): a date from the label or the household, two days off or less.
 - **Nog till fre** (red): the same, when Tore estimated the date from shelf life.
 - **Gick ut igår** (red): a date it has outlived. Tapping asks.
-- **Finns kvar?** (grey): Tore isn't sure any more. Tapping asks.
+- **Slut?** (grey): Tore isn't sure any more. Tapping asks.
 - Asking puts **Finns** and **Slut** where the tag was. Finns makes it sure (and drops a
   date it outlived); Slut moves it to Slut. Under Slut, **Finns** brings it back.
 

@@ -22,6 +22,7 @@ defmodule ToreWeb.DealsLive do
          store_url: "",
          store_error: nil,
          adding_store: false,
+         removed: nil,
          reading_stores: false,
          put: %{}
        )
@@ -130,9 +131,20 @@ defmodule ToreWeb.DealsLive do
   end
 
   def handle_event("remove_store", %{"id" => id}, socket) do
-    _ = Deals.remove_store(socket.assigns.current_scope, String.to_integer(id))
-    {:noreply, load(socket)}
+    case Deals.remove_store(socket.assigns.current_scope, String.to_integer(id)) do
+      {:ok, removed} -> {:noreply, socket |> assign(removed: removed) |> load()}
+      {:error, :not_found} -> {:noreply, load(socket)}
+    end
   end
+
+  def handle_event("undo", _params, %{assigns: %{removed: %{} = removed}} = socket) do
+    # Someone else at home may have hung it up again already.
+    _ = Deals.restore_store(socket.assigns.current_scope, removed)
+    {:noreply, socket |> assign(removed: nil) |> load()}
+  end
+
+  def handle_event("undo", _params, socket), do: {:noreply, socket}
+  def handle_event("dismiss_undo", _params, socket), do: {:noreply, assign(socket, removed: nil)}
 
   @impl true
   def handle_async(:read_stores, result, socket) do
@@ -275,6 +287,12 @@ defmodule ToreWeb.DealsLive do
           </.link>
         </div>
       </.page>
+      <.undo_bar
+        :if={@removed}
+        text={gettext("%{store} is taken down.", store: @removed.store.name)}
+        on_undo="undo"
+        on_dismiss="dismiss_undo"
+      />
     </Layouts.app>
     """
   end
