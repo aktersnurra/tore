@@ -183,19 +183,40 @@ defmodule ToreWeb.Things do
       <path d="M24 17H76M12 33H88M9 49H91M12 65H88M24 81H76" />
     </g>
     <circle cx="50" cy="49" r="43" fill="none" stroke="#fff" stroke-width="4" />
-    <circle cx="50" cy="51" r="27" fill="#14255c" opacity=".3" />
-    <circle cx="50" cy="48" r="27" fill="#fff" />
-    <circle cx="50" cy="48" r="23.500" fill="none" stroke="#2c5bd0" stroke-width="2.500" />
-    <g class="m-turn">
-      <circle cx="50" cy="48" r="16" fill="#f3892f" />
+    <g class="on-plate">
+      <circle cx="50" cy="51" r="27" fill="#14255c" opacity=".3" />
+      <circle cx="50" cy="48" r="27" fill="#fff" />
+      <circle cx="50" cy="48" r="23.500" fill="none" stroke="#2c5bd0" stroke-width="2.500" />
+      <g class="m-turn">
+        <circle cx="50" cy="48" r="16" fill="#f3892f" />
+        <path
+          d="M39 45c4-7 14-9 20-4s2 13-5 13-8-7-2-7"
+          fill="none"
+          stroke="#fff1d6"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <path d="M56 55c3-4 7-3 8-1-2 3-5 4-8 1z" fill="#2f8f4e" />
+      </g>
+    </g>
+    <%!-- a dinner on the stove (`assets/js/cooking.js`) --%>
+    <g class="on-stove">
+      <circle cx="48" cy="54" r="27" fill="#14255c" opacity=".3" />
+      <path d="M66 62 92 80" stroke="#1a1723" stroke-width="10" stroke-linecap="round" />
+      <circle cx="48" cy="50" r="27" fill="#1a1723" />
+      <circle cx="48" cy="50" r="21" fill="#e2792a" />
       <path
-        d="M39 45c4-7 14-9 20-4s2 13-5 13-8-7-2-7"
+        d="M37 46c4-7 14-9 20-4s2 13-5 13-8-7-2-7"
         fill="none"
-        stroke="#fff1d6"
+        stroke="#ffd9a8"
         stroke-width="3"
         stroke-linecap="round"
       />
-      <path d="M56 55c3-4 7-3 8-1-2 3-5 4-8 1z" fill="#2f8f4e" />
+      <g class="steam" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+        <path d="M38 40c-5-6 4-9 0-16" />
+        <path d="M50 37c-5-6 4-9 0-16" />
+        <path d="M62 40c-5-6 4-9 0-16" />
+      </g>
     </g>
     """
   end

@@ -176,6 +176,42 @@ a:active > .thing {
   transform-box: view-box;
   animation-delay: calc(var(--after,0s) + var(--n,0)*70ms);
 }
+/* A dinner on the stove: the way back to the table is the way back to the pan. */
+.thing .on-stove,
+html[data-cooking] .thing .on-plate {
+  display: none;
+}
+html[data-cooking] .thing .on-stove {
+  display: inline;
+}
+.thing .steam path {
+  opacity: .9;
+  animation: thing-steam 2.6s infinite;
+}
+.thing .steam path:nth-child(2) {
+  animation-delay: -.9s;
+}
+.thing .steam path:nth-child(3) {
+  animation-delay: -1.8s;
+}
+@keyframes thing-steam {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  40% {
+    opacity: .9;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thing .steam path {
+    animation: none;
+  }
+}
 .thing:is(a:hover > *, a:focus-visible > *, .place-thing) {
   .m-turn {
     transform-origin: 50px 48px;

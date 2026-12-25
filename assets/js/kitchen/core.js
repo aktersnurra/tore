@@ -155,6 +155,7 @@ export const T = {
         ? localStorage.removeItem("tore:" + name)
         : localStorage.setItem("tore:" + name, JSON.stringify(value));
     } catch {}
+    window.dispatchEvent(new Event("tore:" + name));
   },
 
   // The dinner on the stove, kept so that it is still there after a reload or a look at the shopping list.
