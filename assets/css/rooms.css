@@ -2215,7 +2215,8 @@ button.ware-says::after {
   z-index: 50;
   display: flex;
   flex-direction: column;
-  background: var(--wall-now);
+  /* the lamp hangs lower here, over him and what he says */
+  background: radial-gradient(circle 34rem at 50% 62vh,rgb(255 205 130/calc(var(--evening,0)*.8)) 20%,rgb(255 180 110/0)) no-repeat,var(--wall-now);
   color: #27183f;
 }
 .chat-head {
