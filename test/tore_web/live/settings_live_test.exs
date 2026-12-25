@@ -149,12 +149,12 @@ defmodule ToreWeb.SettingsLiveTest do
       conn = build_conn() |> Plug.Test.init_test_session(%{user_id: sponsor.id})
       {:ok, view, html} = live(conn, ~p"/settings/ai")
 
-      assert html =~ "$20.00"
+      assert html =~ "20,00 $"
       refute has_element?(view, ~s(button[phx-click="take_back_ai_extra"]))
 
       html = view |> element(~s(button[phx-click="add_ai_extra"])) |> render_click()
 
-      assert html =~ "$30.00"
+      assert html =~ "30,00 $"
       assert Tore.Household.ai_extra_this_month(home_scope()) == 10.0
 
       view |> element(~s(button[phx-click="take_back_ai_extra"])) |> render_click()
@@ -166,7 +166,7 @@ defmodule ToreWeb.SettingsLiveTest do
     test "someone who isn't the sponsor sees the limit but can't add to it", %{conn: conn} do
       {:ok, view, html} = live(conn, ~p"/settings/ai")
 
-      assert html =~ "$20.00"
+      assert html =~ "20,00 $"
       refute has_element?(view, ~s(button[phx-click="add_ai_extra"]))
     end
 
@@ -313,7 +313,7 @@ defmodule ToreWeb.SettingsLiveTest do
             {"members", "#{length(Tore.Accounts.list_members(home_scope()))} personer"},
             {"food", "Aldrig nötter"},
             {"memory", "Inga än"},
-            {"ai", "$0.00"}
+            {"ai", "0,00 $"}
           ] do
         assert view
                |> element(~s(a[data-role="setting"][href="/settings/#{section}"]))

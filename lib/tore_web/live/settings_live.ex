@@ -203,8 +203,13 @@ defmodule ToreWeb.SettingsLive do
   defp member_error(:already_member), do: gettext("They're already a member.")
   defp member_error(:already_added), do: gettext("They're already added.")
 
-  defp format_usd(nil), do: "$0.00"
-  defp format_usd(v), do: "$#{:erlang.float_to_binary(v / 1, decimals: 2)}"
+  # What AI costs is paid in dollars, written the household's way: "$0.42", "0,42 $".
+  defp format_usd(nil), do: format_usd(0)
+
+  defp format_usd(v) do
+    [whole, cents] = (v / 1) |> :erlang.float_to_binary(decimals: 2) |> String.split(".")
+    gettext("$%{whole}.%{cents}", whole: whole, cents: cents)
+  end
 
   defp section_title("name"), do: gettext("Name")
   defp section_title("members"), do: gettext("Members")

@@ -670,12 +670,12 @@ defmodule ToreWeb.CaptureLiveTest do
     assert prompts(log) == []
   end
 
-  test "without pi, sending says it couldn't", %{conn: conn} do
+  test "without pi, sending says he isn't in", %{conn: conn} do
     Application.delete_env(:tore, :pi)
     {:ok, lv, _html} = live(conn, "/capture")
 
     html = lv |> form("#chat-form", %{message: "hej"}) |> render_submit()
-    assert html =~ "Tore kunde inte slutföra det."
+    assert html =~ "Tore är inte här just nu."
   end
 
   describe "a recipe's own conversation" do

@@ -82,10 +82,10 @@ defmodule Tore.Pantry.Icons do
     {"vinegar", "vinegar, bottled sauces; vinäger, ättika, flasksåser"},
     {"mayonnaise", "mayonnaise, ketchup, sauces in tubes; majonnäs, ketchup, tubsåser"},
     {"jar",
-     "a jar: pesto, mustard, pickles, jarred sauces; burk: pesto, senap, inlagt, burksåser"},
+     "a jar: jam, pesto, mustard, pickles, jarred sauces; burk: sylt, marmelad, pesto, senap, inlagt, burksåser"},
     {"tin",
      "a tin: crushed tomatoes, coconut milk, tinned food; konservburk: krossade tomater, kokosmjölk, konserver"},
-    {"honey", "honey, jam, marmalade; honung, sylt, marmelad"},
+    {"honey", "honey; honung"},
     {"maple_syrup", "syrup; sirap"},
     {"apple", "apples; äpplen"},
     {"banana", "bananas; bananer"},
@@ -233,7 +233,7 @@ defmodule Tore.Pantry.Icons do
   @doc "A category's picture, for a row Jev hasn't been asked about."
   @spec for_category(String.t() | nil) :: String.t()
   def for_category("dairy"), do: "milk"
-  def for_category("deli"), do: "cheese"
+  def for_category("deli"), do: "ham"
   def for_category("meat"), do: "beef"
   def for_category("fish"), do: "fish"
   def for_category("produce"), do: "carrot"

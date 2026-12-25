@@ -657,6 +657,70 @@ defmodule Tore.Pantry do
 
   defp halfway(days, lasted), do: max(round((days + lasted) / 2), 1)
 
+  @typedoc "Something at home as it was, with how fast its food had been seen to go."
+  @type snapshot :: %{before: Tore.Harness.Undo.pantry_before(), rhythm: term()}
+
+  @doc """
+  Something at home as it is now, for `restore/3` after the household changed it. Slut
+  (`mark_gone/2`) teaches how long a pack lasts, and a slip of the finger shouldn't: without the
+  rhythm, milk put back would be something Tore isn't sure of.
+  """
+  @spec snapshot(Scope.t(), PantryItem.t()) :: snapshot()
+  def snapshot(%Scope{} = scope, %PantryItem{} = item),
+    do: %{before: before_image(item), rhythm: rhythm(scope, item)}
+
+  defp rhythm(_scope, %PantryItem{ingredient_id: nil}), do: nil
+
+  defp rhythm(scope, %PantryItem{ingredient_id: id}) do
+    opts = Scope.repo_opts(scope)
+
+    %{
+      ingredient: Repo.get!(Ingredient, id, opts).lasts_days,
+      basic:
+        Repo.one(
+          from(b in Tore.Basics.Basic,
+            where: b.ingredient_id == ^id and not b.stopped,
+            select: {b.id, b.interval_days}
+          ),
+          opts
+        )
+    }
+  end
+
+  @doc "Puts something back as `snapshot/2` found it (Ångra)."
+  @spec restore(Scope.t(), integer(), snapshot()) :: :ok
+  def restore(%Scope{} = scope, item_id, %{before: before, rhythm: rhythm}) do
+    opts = Scope.repo_opts(scope)
+
+    with %{ingredient: days, basic: basic} <- rhythm do
+      Repo.update_all(
+        from(i in Ingredient, where: i.id == ^before.ingredient_id),
+        [set: [lasts_days: days]],
+        opts
+      )
+
+      with {id, interval} <- basic do
+        Repo.update_all(
+          from(b in Tore.Basics.Basic, where: b.id == ^id),
+          [set: [interval_days: interval]],
+          opts
+        )
+      end
+    end
+
+    restore_item(scope, item_id, before)
+  end
+
+  @doc "What's left after `by` steps: a pack when the item knows one, else a step of its unit."
+  @spec left_after(PantryItem.t(), integer()) :: Decimal.t()
+  def left_after(%PantryItem{} = item, by) do
+    step = item.pack_size || Tore.Shop.amount_step(item.unit)
+
+    (item.quantity || Decimal.new(0))
+    |> Decimal.add(Decimal.mult(step, by))
+    |> Decimal.max(0)
+  end
+
   @doc """
   What's left of it, said by the household (some used without cooking through Tore): sure now,
   in the unit given, or its own when none is. Nothing left is gone.

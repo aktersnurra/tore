@@ -4,7 +4,7 @@ defmodule ToreWeb.KitchenLiveTest do
   import Mox
   import Tore.FakePi
 
-  alias Tore.{Kitchen, Pantry, Planning, Recipes, Streams}
+  alias Tore.{Kitchen, Pantry, Planning, Recipes, Shop, Streams}
 
   setup :verify_on_exit!
   setup :set_mox_from_context
@@ -55,6 +55,15 @@ defmodule ToreWeb.KitchenLiveTest do
       |> LazyHTML.attribute("data-#{name}")
 
     Jason.decode!(json)
+  end
+
+  # What's on the list, by name, as the bag has it.
+  defp bag(view),
+    do: view |> data("scene") |> Map.fetch!("bag") |> Map.new(&{&1["name"], &1["id"]})
+
+  defp add(name, quantity, unit) do
+    quantity = quantity && Decimal.new(quantity)
+    Shop.add_item(home_scope(), Kitchen.list_id(home_scope()), name, quantity, unit, 1)
   end
 
   defp plates(view), do: view |> data("scene") |> Map.fetch!("days") |> Enum.map(& &1["dish"])
@@ -234,6 +243,94 @@ defmodule ToreWeb.KitchenLiveTest do
 
   defp parts(view), do: view |> data("dishes") |> hd() |> Map.fetch!("parts")
 
+  describe "a label in the shop" do
+    test "says what it's for and what's at home, and the amount is changed there", %{conn: conn} do
+      plan(dish("Tacos", ["ost"]), day(0))
+      {:ok, _} = Pantry.add_item(home_scope(), %{name: "ost", quantity: 400, unit: "g"})
+      {:ok, _} = add("ost", 2, nil)
+      {:ok, view, _html} = live(conn, ~p"/today")
+      id = bag(view)["ost"]
+
+      send_event(view, "label", %{id: id})
+      assert_reply view, %{amount: "2", less: true, home: "400 g", meal: "till " <> _}
+
+      send_event(view, "amount", %{id: id, by: -1})
+      assert_reply view, %{amount: "1", less: false}
+    end
+
+    test "something is taken off the list, and Ångra puts it back as it stood", %{conn: conn} do
+      {:ok, _} = add("mjölk", 2, "l")
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "unlist", %{id: bag(view)["mjölk"]})
+      assert bag(view) == %{}
+
+      send_event(view, "undo", %{})
+      send_event(view, "label", %{id: bag(view)["mjölk"]})
+      assert_reply view, %{amount: "2 l"}
+    end
+
+    test "a line says whether it's new, and what there is of it at home", %{conn: conn} do
+      {:ok, _} = Pantry.add_item(home_scope(), %{name: "mjölk", quantity: 1, unit: "l"})
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "add_line", %{line: "mjölk"})
+      assert_reply view, %{ok: true, name: "mjölk", new: true, home: "1 l", id: id}
+
+      # Written again with an amount: it stands there already, with that amount now.
+      send_event(view, "add_line", %{line: "2 l mjölk"})
+      assert_reply view, %{ok: true, new: false, id: ^id}
+      send_event(view, "label", %{id: id})
+      assert_reply view, %{amount: "2 l"}
+
+      send_event(view, "off_list", %{names: ["Mjölk"]})
+      assert bag(view) == %{}
+    end
+
+    test "what's being written is guessed from what the household has had", %{conn: conn} do
+      dish("Pannkakor", ["mjölk", "kokosmjölk"])
+      {:ok, _} = Pantry.add_item(home_scope(), %{name: "mjölk"})
+      {:ok, _} = add("kokosmjölk", nil, nil)
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "suggest", %{text: "2 l mj"})
+
+      assert_reply view, %{
+        foods: [%{name: "mjölk", line: "2 l mjölk", home: true, listed: false}]
+      }
+
+      send_event(view, "suggest", %{text: "ko"})
+      assert_reply view, %{foods: [%{name: "kokosmjölk", listed: true}]}
+
+      send_event(view, "suggest", %{text: ""})
+      assert_reply view, %{foods: []}
+    end
+  end
+
+  test "how much is left and its date are changed in its own note, and Ångra undoes it", %{
+    conn: conn
+  } do
+    {:ok, item} = Pantry.add_item(home_scope(), %{name: "ägg", quantity: 6})
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "kept", %{id: item.id})
+    assert_reply view, %{amount: "6", less: true, date: nil}
+
+    send_event(view, "best_before", %{id: item.id, date: iso(5)})
+    send_event(view, "left", %{id: item.id, by: -1})
+    send_event(view, "kept", %{id: item.id})
+    five = iso(5)
+    assert_reply view, %{amount: "5", date: ^five}
+
+    send_event(view, "undo", %{})
+    send_event(view, "kept", %{id: item.id})
+    assert_reply view, %{amount: "6"}
+
+    send_event(view, "best_before", %{id: item.id, date: ""})
+    send_event(view, "kept", %{id: item.id})
+    assert_reply view, %{date: nil}
+  end
+
   test "something missing was at home after all", %{conn: conn} do
     plan(dish("Gryta", ["lök"]), day(0))
     {:ok, view, _html} = live(conn, ~p"/today")
@@ -339,7 +436,12 @@ defmodule ToreWeb.KitchenLiveTest do
 
       wait_for(fn ->
         data(view, "said") ==
-          %{"text" => "Då äter ni ute på fredag.", "working" => nil, "note" => nil}
+          %{
+            "text" => "Då äter ni ute på fredag.",
+            "working" => nil,
+            "note" => nil,
+            "out" => false
+          }
       end)
 
       asked = ctx.pi_log |> pi_records() |> inspect(limit: :infinity, printable_limit: :infinity)
@@ -379,6 +481,16 @@ defmodule ToreWeb.KitchenLiveTest do
       refute has_element?(view, "#flash-error")
       send_event(view, "dismiss_pi_reply", %{})
       assert data(view, "said")["note"] == nil
+    end
+
+    test "with AI off he's out, and asking again isn't offered", ctx do
+      {:ok, view, _html} = live(ctx.conn, ~p"/today")
+
+      Tore.Repo.update_all(Tore.Accounts.User, [set: [ai_enabled: false]], skip_household: true)
+      send_event(view, "tell", %{text: "Lägg till mjölk"})
+
+      assert %{"out" => true, "note" => "Tore är inte här just nu." <> _, "working" => nil} =
+               data(view, "said")
     end
   end
 end

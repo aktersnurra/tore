@@ -107,15 +107,8 @@ defmodule ToreWeb.ShopLive do
   def handle_event("step_amount", %{"by" => by}, %{assigns: %{item_sheet: item}} = socket)
       when item != nil do
     %{current_scope: scope, list_id: list_id, user_id: user_id} = socket.assigns
-    step = amount_step(item)
-
-    quantity =
-      (item.quantity || Decimal.new(1))
-      |> Decimal.add(Decimal.mult(step, String.to_integer(by)))
-      |> Decimal.max(step)
-
-    {:ok, _} = Shop.set_quantity(scope, list_id, item.id, quantity, item.unit, user_id)
-    {:noreply, assign(socket, item_sheet: %{item | quantity: quantity})}
+    stepped = Shop.step_quantity(scope, list_id, item.id, String.to_integer(by), user_id)
+    {:noreply, assign(socket, item_sheet: stepped)}
   end
 
   # Kept though its offer is gone: the list stops asking.
@@ -547,7 +540,7 @@ defmodule ToreWeb.ShopLive do
               phx-value-by="-1"
               data-role="less"
               aria-label={gettext("One less")}
-              disabled={!can_step_down?(@item_sheet)}
+              disabled={!Shop.can_step_down?(@item_sheet)}
               class="step-btn press"
             >
               <.icon name="ph-minus" class="size-5" />
@@ -824,7 +817,7 @@ defmodule ToreWeb.ShopLive do
           <.food name={@icon} />
           <span class="min-w-0 flex-1">
             <span class="tick-name block truncate font-semibold text-[var(--text)]">
-              <span :if={Map.get(@item, :pantry_belief)} class="mr-1 text-[color:var(--muted)]">?</span>{@item.name}
+              {@item.name}
             </span>
             <span
               :if={Map.get(@item, :pantry_belief)}
@@ -904,22 +897,10 @@ defmodule ToreWeb.ShopLive do
 
   defp dinner_line(dinners, item) do
     case dinners[Tore.Recipes.Ingredient.to_key(item.name)] do
-      nil ->
-        nil
-
-      %{date: date, title: title} ->
-        dish = lowercase_first(title)
-
-        if date == Tore.Clock.today(),
-          do: gettext("for tonight's %{dish}", dish: dish),
-          else:
-            gettext("for %{day} %{dish}", day: ToreWeb.Dates.weekday_possessive(date), dish: dish)
+      nil -> nil
+      meal -> Tore.Kitchen.for_meal(meal)
     end
   end
-
-  # A dish named inside a sentence: "Tacos" reads "tacos" there.
-  defp lowercase_first(<<first::utf8, rest::binary>>),
-    do: String.downcase(<<first::utf8>>) <> rest
 
   defp sorted_items(items) do
     items
@@ -945,13 +926,6 @@ defmodule ToreWeb.ShopLive do
     end
   end
 
-  defp amount_step(%{unit: unit}), do: Shop.amount_step(unit)
-
-  defp can_step_down?(%{quantity: nil}), do: false
-
-  defp can_step_down?(%{quantity: quantity} = item),
-    do: Decimal.gt?(quantity, amount_step(item))
-
   defp pantry_belief_hint(:confirmed, last_seen),
     do: gettext("confirmed at home%{when}", when: last_seen_suffix(last_seen))
 
@@ -959,7 +933,7 @@ defmodule ToreWeb.ShopLive do
     do: gettext("probably at home%{when}", when: last_seen_suffix(last_seen))
 
   defp pantry_belief_hint(:uncertain, last_seen),
-    do: gettext("unknown%{when}", when: last_seen_suffix(last_seen))
+    do: gettext("maybe at home%{when}", when: last_seen_suffix(last_seen))
 
   defp pantry_belief_hint(_, _), do: ""
 

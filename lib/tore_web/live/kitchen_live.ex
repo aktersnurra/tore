@@ -22,6 +22,7 @@ defmodule ToreWeb.KitchenLive do
   on_mount {ToreWeb.Live.Auth, :hears_runs}
 
   alias Tore.{Kitchen, Pantry, Planning, Recipes, Shop}
+  alias Tore.Recipes.Ingredient
   alias ToreWeb.{BeforeCooking, PiReply, ReceiptPhoto}
 
   @impl true
@@ -48,6 +49,7 @@ defmodule ToreWeb.KitchenLive do
         undo: nil,
         bought: %{},
         cooked: nil,
+        out: false,
         at: if(params["at"] in ~w(shop home), do: params["at"])
       )
       |> PiReply.init()
@@ -223,8 +225,15 @@ defmodule ToreWeb.KitchenLive do
   end
 
   # Something at home, put back where and as it was.
-  def handle_event("undo", _params, %{assigns: %{undo: {:kept, id, before}}} = socket) do
-    :ok = Pantry.restore_item(socket.assigns.current_scope, id, before)
+  def handle_event("undo", _params, %{assigns: %{undo: {:kept, id, was}}} = socket) do
+    :ok = Pantry.restore(socket.assigns.current_scope, id, was)
+    {:reply, %{ok: true}, socket |> assign(undo: nil) |> read()}
+  end
+
+  # Something taken off the list, back as it stood there.
+  def handle_event("undo", _params, %{assigns: %{undo: {:unlisted, item}}} = socket) do
+    %{current_scope: scope, current_user: user} = socket.assigns
+    {:ok, _events} = Shop.put_back(scope, Kitchen.list_id(scope), item, user.id)
     {:reply, %{ok: true}, socket |> assign(undo: nil) |> read()}
   end
 
@@ -289,17 +298,80 @@ defmodule ToreWeb.KitchenLive do
     {:reply, %{ok: true}, read(socket)}
   end
 
-  # Written on the bag: "2 l mjölk", as on Shop.
+  # Off it again, by name: what was just put there.
+  def handle_event("off_list", %{"names" => names}, socket) do
+    %{current_scope: scope, current_user: user, scene: scene} = socket.assigns
+    keys = Enum.map(names, &Ingredient.to_key/1)
+
+    for %{id: id, name: name} <- scene.bag,
+        Ingredient.to_key(name) in keys,
+        do: {:ok, _} = Shop.remove_item(scope, Kitchen.list_id(scope), id, user.id)
+
+    {:reply, %{ok: true}, read(socket)}
+  end
+
+  # Written on the bag: "2 l mjölk", as on Shop. The answer says where it stands, whether it stood
+  # there before (then with the amount now given), and what there is of it at home.
   def handle_event("add_line", %{"line" => line}, socket) do
     %{current_scope: scope, current_user: user} = socket.assigns
+    list_id = Kitchen.list_id(scope)
 
     case Shop.parse_line(line) do
       {"", _quantity, _unit} ->
         {:reply, %{ok: false}, socket}
 
       {name, quantity, unit} ->
-        Shop.add_item(scope, Kitchen.list_id(scope), name, quantity, unit, user.id)
-        {:reply, %{ok: true}, read(socket)}
+        {:ok, events} = Shop.add_item(scope, list_id, name, quantity, unit, user.id)
+        socket = read(socket)
+        item = Enum.find(socket.assigns.scene.bag, &(name_of(&1) == name_of(%{name: name})))
+
+        if events == [] and item != nil and quantity != nil,
+          do: {:ok, _} = Shop.set_quantity(scope, list_id, item.id, quantity, unit, user.id)
+
+        {:reply,
+         %{
+           ok: true,
+           id: item && item.id,
+           name: name,
+           new: events != [],
+           home: Kitchen.home(scope, name)
+         }, read(socket)}
+    end
+  end
+
+  # What a name being written could be, from what the household has had. No model is asked.
+  def handle_event("suggest", %{"text" => text}, socket) do
+    {name, _quantity, _unit} = Shop.parse_line(text)
+
+    foods =
+      for food <- Kitchen.suggest(socket.assigns.current_scope, name),
+          # The whole line, with the amount already written: "2 l mjö" is "2 l mjölk".
+          do: Map.put(food, :line, String.replace_suffix(text, name, food.name))
+
+    {:reply, %{foods: foods}, socket}
+  end
+
+  # A label on the shelf turned over: how much, what for, and whether there's some at home.
+  def handle_event("label", %{"id" => id}, socket),
+    do: {:reply, Kitchen.label(socket.assigns.current_scope, id) || %{}, socket}
+
+  def handle_event("amount", %{"id" => id, "by" => by}, socket) when by in [-1, 1] do
+    %{current_scope: scope, current_user: user} = socket.assigns
+    _ = Shop.step_quantity(scope, Kitchen.list_id(scope), id, by, user.id)
+    {:reply, Kitchen.label(scope, id) || %{}, read(socket)}
+  end
+
+  def handle_event("unlist", %{"id" => id}, socket) do
+    %{current_scope: scope, current_user: user} = socket.assigns
+    {:ok, %{items: items}} = Shop.load_list(scope, Kitchen.list_id(scope))
+
+    case items[id] do
+      nil ->
+        {:reply, %{ok: false}, read(socket)}
+
+      item ->
+        {:ok, _} = Shop.remove_item(scope, Kitchen.list_id(scope), id, user.id)
+        {:reply, %{ok: true}, socket |> assign(undo: {:unlisted, item}) |> read()}
     end
   end
 
@@ -327,6 +399,25 @@ defmodule ToreWeb.KitchenLive do
   # Carried from one place to another: into the freezer it keeps, out of it it doesn't.
   def handle_event("move", %{"id" => id, "place" => place}, socket),
     do: change_kept(socket, id, &Pantry.move(&1, id, place))
+
+  # Its own note: how much there is and its date, changed there.
+  def handle_event("kept", %{"id" => id}, socket) do
+    case Pantry.fetch_item(socket.assigns.current_scope, id) do
+      {:ok, item} -> {:reply, Kitchen.kept(item), socket}
+      {:error, :not_found} -> {:reply, %{}, read(socket)}
+    end
+  end
+
+  def handle_event("left", %{"id" => id, "by" => by}, socket) when by in [-1, 1] do
+    change_note(socket, id, fn scope, item ->
+      Pantry.set_left(scope, id, Pantry.left_after(item, by), item.unit)
+    end)
+  end
+
+  def handle_event("best_before", %{"id" => id, "date" => date}, socket) do
+    date = if date != "", do: Date.from_iso8601!(date)
+    change_note(socket, id, fn scope, _item -> Pantry.set_expiry(scope, id, date) end)
+  end
 
   # ── The stove ─────────────────────────────────────────────────────────────
 
@@ -374,7 +465,11 @@ defmodule ToreWeb.KitchenLive do
         "any lunches and baking, what's at home and this week's shopping list. Do what is asked with your tools, then say " <>
         "in one or two short sentences what you did: #{text}"
 
-    {:noreply, socket |> clear_flash() |> PiReply.ask(message, gettext("Tore is on it"))}
+    {:noreply,
+     socket
+     |> clear_flash()
+     |> assign(:out, Tore.Pi.check(socket.assigns.current_scope) != :ok)
+     |> PiReply.ask(message, gettext("Tore is on it"))}
   end
 
   def handle_event("tell", _params, socket), do: {:noreply, socket}
@@ -452,16 +547,30 @@ defmodule ToreWeb.KitchenLive do
   # Changes something at home, keeping it as it was for Ångra.
   defp change_kept(socket, id, change) do
     scope = socket.assigns.current_scope
-    before = scope |> Pantry.list_kept() |> Enum.find(&(&1.id == id))
 
-    with %{} <- before, {:ok, _item} <- change.(scope) do
-      undo = {:kept, id, Pantry.before_image(before)}
-      {:reply, %{ok: true}, socket |> assign(undo: undo) |> read()}
+    with {:ok, item} <- Pantry.fetch_item(scope, id),
+         was = Pantry.snapshot(scope, item),
+         {:ok, _item} <- change.(scope) do
+      {:reply, %{ok: true}, socket |> assign(undo: {:kept, id, was}) |> read()}
     else
       # It went away on another phone meanwhile.
       _ -> {:reply, %{ok: false}, read(socket)}
     end
   end
+
+  # Changes something from its own note, and answers with what the note says then.
+  defp change_note(socket, id, change) do
+    scope = socket.assigns.current_scope
+
+    with {:ok, item} <- Pantry.fetch_item(scope, id),
+         {:ok, item} <- change.(scope, item) do
+      {:reply, Kitchen.kept(item), read(socket)}
+    else
+      _ -> {:reply, %{}, read(socket)}
+    end
+  end
+
+  defp name_of(%{name: name}), do: name |> String.trim() |> String.downcase()
 
   defp slot_of(scope, {date, meal}),
     do: {Tore.Streams.plan(scope, Tore.Streams.monday(date)), Tore.Streams.slot_key(date, meal)}
@@ -502,6 +611,7 @@ defmodule ToreWeb.KitchenLive do
         Jason.encode!(%{
           text: @pi_reply,
           working: @pi_working,
+          out: @out,
           note: Phoenix.Flash.get(@flash, :error) || Phoenix.Flash.get(@flash, :info)
         })
       }

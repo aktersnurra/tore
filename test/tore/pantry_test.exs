@@ -295,6 +295,22 @@ defmodule Tore.PantryTest do
           Tore.Scope.repo_opts(home_scope())
         )
 
+    test "Ångra puts the row back, and takes back what was learned" do
+      :ok = Tore.Basics.ask(home_scope(), [%{name: "Mjölk"}])
+      {:ok, milk, _, _} = Pantry.upsert_belief(home_scope(), %{catalogue_name: "Mjölk"})
+      milk = bought_days_ago(milk, 2)
+      rhythm = fn -> {ingredient(milk).lasts_days, Tore.Basics.list(home_scope())} end
+      was = Pantry.snapshot(home_scope(), milk)
+      before = rhythm.()
+
+      {:ok, _} = Pantry.mark_gone(home_scope(), milk.id)
+      assert rhythm.() != before
+
+      assert :ok = Pantry.restore(home_scope(), milk.id, was)
+      assert rhythm.() == before
+      assert [%{name: "mjölk"}] = Pantry.list_usable(home_scope())
+    end
+
     test "a regular buy's rhythm moves halfway to how long the pack lasted" do
       :ok = Tore.Basics.ask(home_scope(), [%{name: "Mjölk"}])
       {:ok, milk, _, _} = Pantry.upsert_belief(home_scope(), %{catalogue_name: "Mjölk"})
@@ -973,6 +989,15 @@ defmodule Tore.PantryTest do
       {:ok, _} = Pantry.mark_gone(home_scope(), item.id)
 
       assert Pantry.at_home(home_scope(), ["ägg"]).missing == ["ägg"]
+    end
+
+    test "left_after/2 steps by the pack when there is one, and never below nothing" do
+      left = &Decimal.to_string(Pantry.left_after(&1, &2), :normal)
+      item = %Pantry.PantryItem{quantity: Decimal.new(300), unit: "g"}
+
+      assert left.(%{item | pack_size: Decimal.new(200)}, -1) == "100"
+      assert left.(%{item | pack_size: Decimal.new(400)}, -1) == "0"
+      assert left.(%{item | quantity: nil, pack_size: Decimal.new(200)}, 1) == "200"
     end
 
     test "another household's row can't be changed" do

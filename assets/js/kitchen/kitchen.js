@@ -326,11 +326,12 @@ import { FOOD, T } from "./core";
     const board = el("button.chopping.off", { "aria-label": "Hacka" }),
       text = el("h3", { "aria-live": "polite" }),
       sub = el("p.how"),
+      step0 = el("b.step"),
       jobsRow = el("div.jobs", { "aria-live": "polite" }),
       scale = el("div.scale");
     const told = el("div.told"),
       quit = el("button.quit", { "aria-label": "Tillbaka till bordet" }, "Bordet"),
-      whole = el("button.whole", { "aria-expanded": "false" }),
+      whole = el("button.whole", { "aria-expanded": "false" }, "Hela planen"),
       prev = el("button", {}, "Förra"),
       main = el("button.main");
     let kk = null;
@@ -390,7 +391,7 @@ import { FOOD, T } from "./core";
       el("div.btns", {}, prev, main),
     );
     kk.style.setProperty("--froth", `url("${T.pic(FROTH)}")`);
-    told.append(...[el("div.top", {}, quit, whole), text, el("div.under", {}, jobsRow, sub)]);
+    told.append(...[el("div.top", {}, quit, whole), text, el("div.under", {}, step0, jobsRow, sub)]);
     root.append(kk);
     at(knife, { x: 130, y: 40, r: 14 });
 
@@ -413,6 +414,14 @@ import { FOOD, T } from "./core";
       notch = () => parseFloat(getComputedStyle(kk).paddingTop) / unit() || 0,
       // far enough to the side to be out of sight, on a wide screen too
       aside = () => Math.max(130, root.offsetWidth / 2 / unit() + 30);
+    // On a broad screen the whole plan lies beside the stove, open where you are.
+    const follow = () => {
+      const b = root.classList.contains("broad") && list.querySelector(".now");
+      if (!b) return;
+      // The dish's name stays in sight until the first steps are behind you.
+      const top = b.offsetTop - list.clientHeight * .3;
+      list.scrollTo({ top: top < list.clientHeight * .2 ? 0 : top, behavior: still() ? "auto" : "smooth" });
+    };
     const setText = (s) => {
       text.textContent = s.text;
       const n = s.text.length;
@@ -578,6 +587,15 @@ import { FOOD, T } from "./core";
           transform: "translate(-50%,-50%) scale(1.05,.96)",
         }, { transform: "translate(-50%,-50%) scale(1)" }], { duration: 240 });
       }
+    };
+    // Its clock has rung.
+    const rattle = (g) => {
+      if (still()) return;
+      const by = (deg) => ({ transform: `translate(-50%,-50%) rotate(${deg}deg)` });
+      v[g].animate([by(0), by(-2.2), by(2.2), by(-2.2), by(2.2), by(0), by(0), by(0)], {
+        duration: 620,
+        iterations: 4,
+      });
     };
     const splash = (g) => {
       const V = pos[g];
@@ -1315,7 +1333,7 @@ import { FOOD, T } from "./core";
     const face = () => {
       const D = plan.eat;
       v.plate.style.setProperty("--done", Math.min(1, Math.max(0, (t - plan.start) / (D - plan.start || 1))));
-      const say = T.clock(D);
+      const say = `Klart ${T.clock(D)}`;
       if (due.textContent !== say) {
         due.textContent = say;
         if (due.dataset.on) {
@@ -1372,6 +1390,8 @@ import { FOOD, T } from "./core";
       rev++;
       fetch();
       fill();
+      list.querySelector(`[data-i="${now}"]`)?.classList.add("now");
+      follow();
       face();
     };
     const start = (g, min, i, more = {}) => {
@@ -1383,6 +1403,19 @@ import { FOOD, T } from "./core";
       else simmers(g, steps[i]);
       past ? stand(g) : pace(g);
       faces();
+    };
+    // What a step waited for is done: that's what the words say now, with what comes next under them.
+    const called = (s) => {
+      const say = s.do === "bake" ? "Ta ut det ur ugnen." : star ? "Klart, ta av det nu." : "Klart nu.",
+        next = steps[now + 1];
+      if (text.textContent !== say) {
+        text.textContent = say;
+        text.className = "";
+        main.classList.add("calls");
+      }
+      return next && next.do !== "rest"
+        ? `Sedan: ${next.text.charAt(0).toLowerCase()}${next.text.slice(1)}`
+        : "";
     };
     const faces = () => {
       for (const g of kit) {
@@ -1417,7 +1450,7 @@ import { FOOD, T } from "./core";
       } else if (s && note && note.i === now) {
         sub.textContent = min && note.more ? `${note.text}. ${min} min kvar.` : note.text;
       } else if (s && star && mine && mine.i === now && !min) {
-        sub.textContent = s.do === "bake" ? "Klart nu. Ta ut den." : "Klart nu.";
+        sub.textContent = called(s);
       } else if (s && star && min && star.once && !star.turned) {
         sub.textContent = `Vänd om ${Math.max(1, Math.ceil((mine.left - mine.all / 2) / 60))} min.`;
       } else if (s && star && min) {
@@ -1432,7 +1465,7 @@ import { FOOD, T } from "./core";
       } else if (s && ["wait", "bake", "mix", "flip"].includes(s.do) && !s.bg && mine && mine.i === now) {
         sub.textContent = mine.left > 0
           ? `${Math.ceil(mine.left / 60)} min kvar${s.how ? ". " + s.how : ""}`
-          : "Klart nu.";
+          : called(s);
       } else if (s && ["show", "drop", "pour", "tip"].includes(s.do) && s.min > 2) {
         sub.textContent = [s.how, `${s.min} min`].filter(Boolean).join(", ");
       } else if (s) {
@@ -1467,10 +1500,7 @@ import { FOOD, T } from "./core";
         if (!j.left) {
           j.rang = Date.now() + (REAL ? 60000 : 4000);
           T.ring();
-          if (!baking(g) && pos[g]) {
-            bump(g);
-            setTimeout(() => !gone && bump(g), 260);
-          }
+          if (pos[g]) rattle(g);
           if (s0.to === g) hush();
           // What the break was waiting for is done, so the break is over.
           const n = rest && steps[now + 1];
@@ -1573,16 +1603,15 @@ import { FOOD, T } from "./core";
       main.textContent = LABEL(s);
       prev.disabled = i === 0;
       const p = several && s.dish ? T.short(dishes[s.dish]) : partOf(s);
-      whole.textContent = s.do === "rest" || s.do === "serve"
-        ? "Hela planen"
-        : p
-        ? `${p} ${s.nth}/${s.of}`
-        : `${s.nth} av ${s.of}`;
-      whole.classList.toggle("dyed", several && !!s.task);
-      whole.style.setProperty("--dye", T.colors[s.line] || "#fff");
-      whole.setAttribute("aria-label", `Visa hela receptet. ${whole.textContent}`);
+      step0.textContent = s.do === "rest" || s.do === "serve"
+        ? ""
+        : `${p ? `${p}, ` : ""}${s.nth} av ${s.of}`;
+      step0.classList.toggle("dyed", several && !!s.task);
+      step0.style.setProperty("--dye", T.colors[s.line] || "#fff");
+      main.classList.remove("calls");
       face();
       list.querySelectorAll("[data-i]").forEach((b) => b.classList.toggle("now", +b.dataset.i === i));
+      follow();
       const f = s.food[0];
       fillPot(s);
       if (s.do === "bake") inOven(s.to);
@@ -2560,6 +2589,8 @@ import { FOOD, T } from "./core";
     return {
       leave,
       jump,
+      // One layer up: from the whole plan to the stove, and from the stove to the table, with its clocks going on.
+      up: () => quit.click(),
       // The page goes away: everything stops, and what is on the stove stays kept.
       stop() {
         gone = true;

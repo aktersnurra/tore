@@ -68,8 +68,7 @@ defmodule ToreWeb.PantryLive do
   # − and +: one pack, or a step of its unit, less or more; none left is gone.
   def handle_event("step", %{"id" => id, "by" => by}, socket) do
     item = find_item(socket, String.to_integer(id))
-    step = item |> step() |> Decimal.mult(String.to_integer(by))
-    left = (item.quantity || Decimal.new(0)) |> Decimal.add(step) |> Decimal.max(0)
+    left = Pantry.left_after(item, String.to_integer(by))
     {:noreply, set_left(socket, item, left, item.unit)}
   end
 
@@ -98,8 +97,9 @@ defmodule ToreWeb.PantryLive do
   # Slut: from the row's question, its sheet or a swipe; Ångra puts it back as it was.
   def handle_event("gone", %{"id" => id}, socket) do
     item = find_item(socket, String.to_integer(id))
+    socket = used_up(socket, item)
     {:ok, _item} = Pantry.mark_gone(socket.assigns.current_scope, item.id)
-    {:noreply, socket |> used_up(item) |> load()}
+    {:noreply, load(socket)}
   end
 
   def handle_event("remove", %{"id" => id}, socket) do
@@ -108,8 +108,8 @@ defmodule ToreWeb.PantryLive do
     {:noreply, socket |> undoable(item, gettext("%{name} removed", name: item.name)) |> load()}
   end
 
-  def handle_event("undo", _params, %{assigns: %{undo: %{item: item}}} = socket) do
-    :ok = Pantry.restore_item(socket.assigns.current_scope, item.id, Pantry.before_image(item))
+  def handle_event("undo", _params, %{assigns: %{undo: %{id: id, was: was}}} = socket) do
+    :ok = Pantry.restore(socket.assigns.current_scope, id, was)
     {:noreply, socket |> assign(undo: nil) |> load()}
   end
 
@@ -139,24 +139,23 @@ defmodule ToreWeb.PantryLive do
 
   # Nothing left of one of several packages takes its row away, so then there's Ångra, as for Slut.
   defp set_left(socket, item, quantity, unit) do
+    undoable = used_up(socket, item)
     {:ok, _item} = Pantry.set_left(socket.assigns.current_scope, item.id, quantity, unit)
     socket = load(socket)
 
     if Enum.any?(socket.assigns.rows, &(&1.item.id == item.id)),
       do: socket,
-      else: used_up(socket, item)
+      else: load(undoable)
   end
 
   defp used_up(socket, item),
     do: undoable(socket, item, gettext("%{name} is used up", name: item.name))
 
-  # The row as it was, for Ångra; the sheet it came from closes.
-  defp undoable(socket, item, text),
-    do: assign(socket, undo: %{item: item, text: text}, sheet: nil, asking: nil)
-
-  # What − and + move by: a pack when the row knows one, else a step of its unit.
-  defp step(%PantryItem{pack_size: %Decimal{} = size}), do: size
-  defp step(%PantryItem{unit: unit}), do: Tore.Shop.amount_step(unit)
+  # The row as it is, before it's changed, for Ångra; the sheet it came from closes.
+  defp undoable(socket, item, text) do
+    was = Pantry.snapshot(socket.assigns.current_scope, item)
+    assign(socket, undo: %{id: item.id, was: was, text: text}, sheet: nil, asking: nil)
+  end
 
   # One row: where it belongs, its picture (Jev's pick, otherwise its category's), a line under
   # the name, and what to say about it.

@@ -1,4 +1,5 @@
 import { T } from "./core";
+import { headline } from "./head";
 
 /* Everything at home, as you find it: the fridge with the freezer under it, the cupboard and the crates of fruit and
    vegetables, all open at once above the table. Every package is a thing of its own. What goes off soon wears a tag. A thing is carried
@@ -47,11 +48,19 @@ const stand = (W, H, wide) => {
   };
 };
 // "kyck-ling-lår-filé", "kokos-mjölk": a long word may break before what starts its next syllable.
-export const divided = (name) =>
+const divided = (name) =>
   name.replace(
     /([aeiouyåäöé][^aeiouyåäöé\s]*?)(?=(?:(?<!n)[bdfgkpt]r|(?<!n)[bdfghklmnpst]j|[^aeiouyåäöé\s])[aeiouyåäöé])/g,
     "$1\u00ad",
   );
+// A name on a label with so much room, in letters of `size`: [name, how much smaller they must be]. A long word gets
+// somewhat smaller letters, down to `least`, and a very long one is divided: a name is always read whole.
+export const fitted = (name, room, size, least) => {
+  const f = (words) => room / size / Math.max(...words.map(T.wide)), whole = f(name.split(" "));
+  if (whole >= least) return [T.cap(name), Math.min(1, whole)];
+  const parts = divided(name);
+  return [T.cap(parts), Math.max(least, Math.min(.9, f(parts.replaceAll("\u00ad", "- ").split(" "))))];
+};
 const BAND = 3.4; // the shelf's front edge, where the labels are
 
 const tilt = (i, by) => (i * 53 % (2 * by + 1)) - by;
@@ -60,7 +69,7 @@ export const tag = (days) =>
   days < 0 ? "gick ut" : days === 0 ? "i dag" : days === 1 ? "1 dag" : `${days} dgr`;
 const lasts = (days) =>
   days === null || days === undefined
-    ? ""
+    ? "Utan datum."
     : days < -1
     ? `Gick ut för ${-days} dagar sedan.`
     : days === -1
@@ -75,9 +84,12 @@ const lasts = (days) =>
 
 /* `k` is what the table lends: its camera and layers, the pan's things, and the way back. */
 export const pantry = (k) => {
-  const { root, cam, hud, near, at, look, napkin, back, shut, page, kick } = k;
+  const { root, cam, hud, at, look, napkin, grid, slot, stepper, back, shut, sheet, unsheet, page, kick } = k;
   const room = el("div.room", { lang: "sv" }), zones = {}, things = new Map();
   let RY = 230, Z = {}, at1 = null, picked = null, first = false, on = false;
+  // Who stands where: a thing keeps its place while you're here, also for when it comes back, and what's new to a
+  // place goes last.
+  let seats = {};
 
   for (const p in PLACES) {
     zones[p] = el(
@@ -106,33 +118,46 @@ export const pantry = (k) => {
     const names = {};
     for (const it of shelf()) names[it.name] = (names[it.name] || 0) + 1;
     const seen = new Set();
+    // On a phone a name may take two lines, so the shelf is that much further up.
+    const lift = wide ? 0 : 2.6, band = BAND + lift;
     for (const p in PLACES) {
-      const [x, y, w, h] = Z[p], here = shelf().filter((i) => i.place === p);
+      const [x, y, w, h] = Z[p], here = shelf().filter((i) => i.place === p), seat = seats[p] ||= { ids: [] };
+      for (const it of here) seat.ids.includes(it.id) || seat.ids.push(it.id);
       const ix = x + 2.2, iy = y + 7.5, iw = w - 4.4, ih = h - 9;
-      // As few across as there is room for, so things are as big as they can be.
-      let c = 3;
-      const rows = () => Math.max(1, Math.floor(ih / (iw / c * 1.12 + BAND)));
+      // As few across as there is room for, so things are as big as they can be; more when more comes.
+      if (seat.w !== w || seat.h !== h) Object.assign(seat, { w, h, c: 3 });
+      let c = seat.c;
+      const rows = () => Math.max(1, Math.floor(ih / (iw / c * 1.12 + band)));
       while (rows() * c < here.length && c < 8) c++;
-      const n = rows(), row = ih / n, cell = iw / c, size = Math.min(cell * .94, row - BAND - .6, 17);
+      seat.c = c;
+      const n = rows(), row = ih / n, cell = iw / c, size = Math.min(cell * .94, row - band - .6, 17);
+      // What's gone leaves its place empty, until that place is needed.
+      if (seat.ids.length > n * c) seat.ids = seat.ids.filter((id) => here.some((it) => it.id === id));
       for (const z of [zones[p], zones[p].front]) {
         if (!z) continue;
         at(z, x + w / 2, y + h / 2);
-        for (const [v, q] of [["--w", w], ["--h", h], ["--row", row]]) z.style.setProperty(v, q);
+        for (const [v, q] of [["--w", w], ["--h", h], ["--row", row], ["--sh", row - lift]]) {
+          z.style.setProperty(v, q);
+        }
       }
       zones[p].classList.toggle("empty", !here.length);
-      here.slice(0, n * c).forEach((it, i) => {
+      here.forEach((it) => {
+        const i = seat.ids.indexOf(it.id);
+        if (i >= n * c) return;
         seen.add(it.id);
         const b = things.get(it.id) || make(it), pile = p === "produce";
         at(
           b,
           ix + (i % c + .5) * cell + (pile ? tilt(i * 3, 3) * .12 : 0),
-          iy + (Math.floor(i / c) + 1) * row - BAND - size / 2 + (p === "freezer" ? 1 : .3),
+          iy + (Math.floor(i / c) + 1) * row - band - size / 2 + (p === "freezer" ? 1 : .3),
         );
+        // Too many across for their names to be read: those are for when you lean in.
+        b.classList.toggle("mute", !wide && cell < 10);
         b.style.setProperty("--s", size);
         b.style.setProperty("--c", cell);
         b.style.setProperty("--r", `${tilt(i, pile ? 14 : 4)}deg`);
         // Letters that fit its label.
-        dress(b, it, names[it.name] > 1, wide ? (cell - 1.8) / 1.52 : 10.2);
+        dress(b, it, names[it.name] > 1, cell - 1.9, wide ? 0 : zoom(Z[p]));
       });
     }
     for (const [id, b] of things) {
@@ -151,8 +176,10 @@ export const pantry = (k) => {
     room.append(b);
     return b;
   };
-  const dress = (b, it, twin, fit) => {
-    const looks = [it.icon, it.name, it.amount, it.days, it.soon, it.unsure, it.place, twin, fit].join();
+  // `zoom` is how near you come when you lean in, 0 where you don't.
+  const dress = (b, it, twin, room, zoom) => {
+    const looks = [it.icon, it.name, it.amount, it.days, it.soon, it.unsure, it.place, twin, room, zoom]
+      .join();
     b.classList.toggle("used", k.inPan.some((q) => q.id === it.id));
     b.classList.toggle("picked", picked === it.id);
     if (b.looks === looks) return;
@@ -171,13 +198,22 @@ export const pantry = (k) => {
         ", ",
       ),
     );
-    // A long word gets somewhat smaller letters, so it keeps to its own shelf; a very long one is divided.
-    const long = Math.max(...it.name.split(" ").map((w) => w.length));
-    b.style.setProperty("--f", Math.max(.8, Math.min(1, fit / long)).toFixed(2));
-    const name = long * .8 > fit ? divided(it.name) : it.name;
+    // Seen from afar a name of several words that won't fit is its last: "krossade tomater" are tomatoes.
+    const words = it.name.split(" "),
+      tight = words.length > 2 || Math.max(...words.map(T.wide)) * 2.7 * .75 > room,
+      [near, g] = fitted(it.name, room, zoom ? 3.3 / zoom : 2.3, .8),
+      [afar, f] = zoom ? fitted(tight ? words[words.length - 1] : it.name, room, 2.7, .75) : [near, g];
+    b.style.setProperty("--f", f.toFixed(2));
+    b.style.setProperty("--g", g.toFixed(2));
     b.replaceChildren(
       food(it.icon),
-      el("b", {}, el("span", {}, T.cap(name)), it.amount && el("u", {}, it.amount)),
+      el(
+        "b",
+        {},
+        el("span.near", {}, near),
+        zoom > 0 && el("span.afar", {}, afar),
+        it.amount && el("u", {}, it.amount),
+      ),
       ...(it.soon
         ? [el("i" + (it.days > 1 ? ".mild" : ""), {}, tag(it.days))]
         : it.unsure
@@ -187,22 +223,27 @@ export const pantry = (k) => {
   };
 
   /* ---- the camera: the whole room, or one place ---- */
+  const zoom = (z) => Math.min(97 / z[2], (k.size().H - 60) / z[3]);
   const frame = () => {
     if (!on) return;
-    const { H, wide } = k.size(), z = at1 && !wide && Z[at1];
-    root.classList.toggle("reading-labels", !!z || wide);
+    const z = at1 && !k.size().wide && Z[at1];
+    root.classList.add("reading-labels");
     root.classList.toggle("leaning", !!z);
     if (!z) {
       root.style.setProperty("--z", 1);
       look(0, -RY);
     } else {
-      const s = Math.min(97 / z[2], (H - 60) / z[3]);
+      const s = zoom(z);
       root.style.setProperty("--z", s);
       look(z[0] + z[2] / 2, -RY + z[1] + z[3] / 2, s, 0, -12);
     }
-    for (const p in zones) zones[p].classList.toggle("now", at1 === p);
+    for (const p in zones) {
+      zones[p].classList.toggle("now", at1 === p);
+      zones[p].front?.classList.toggle("now", at1 === p);
+    }
+    things.forEach((b, id) => b.classList.toggle("away", !!z && thing(id)?.place !== at1));
     out.textContent = z ? "Se allt" : "Bordet";
-    if (!quiet) greet();
+    head.set();
   };
   const lean = (p) => {
     if (k.size().wide) p = null;
@@ -210,16 +251,13 @@ export const pantry = (k) => {
     unpick();
     at1 = p;
     frame();
+    page.step();
   };
 
   /* ---- the line at the top: where you are, what to eat first, and what just happened ---- */
-  const head = el("div.roomhead", { "aria-live": "polite" });
-  let quiet = null; // while something just happened is being said
-  const greet = () => {
-    clearTimeout(quiet);
-    quiet = null;
+  const head = headline(() => {
     const past = soon().filter((i) => i.days < 0).length, n = soon().length - past;
-    head.replaceChildren(
+    return [
       el("h2", {}, "Hemma"),
       n || past
         ? el(
@@ -228,17 +266,10 @@ export const pantry = (k) => {
           n ? `${n} att äta först` : `${past} har gått ut`,
         )
         : el("p", {}, shelf().length ? "Inget håller på att bli gammalt." : "Det du handlar hamnar här."),
-    );
-  };
-  const tell = (text, act, fn) => {
-    clearTimeout(quiet);
-    head.replaceChildren(el("p.said", {}, text), ...(act ? [el("button.sun", { onclick: fn }, act)] : []));
-    quiet = setTimeout(greet, 7000);
-  };
-  const undo = async () => {
-    tell("Som det var.");
-    await page.push("undo", {});
-  };
+    ];
+  });
+  const { greet, tell } = head;
+  const undo = () => page.push("undo", {});
 
   /* ---- what goes off, in the light, and the rest of it in the shade ---- */
   const firsts = (yes) => {
@@ -253,7 +284,7 @@ export const pantry = (k) => {
     for (const it of soon()) groups.set(it.soon, [...groups.get(it.soon) || [], k.low(it.name)]);
     // What has gone past its date is for you to judge, so it isn't cooked without asking.
     const three = soon().filter((i) => i.days >= 0).slice(0, 3);
-    near.replaceChildren(napkin(
+    sheet([napkin(
       three.length ? "Ät det här först" : "Har gått ut",
       three.length
         ? [...groups].map(([when, names]) => `${T.cap(k.list([...new Set(names)]))}: ${when}.`).join(" ")
@@ -268,15 +299,14 @@ export const pantry = (k) => {
         },
       }, three.length > 1 ? "Hitta en rätt av det" : "Hitta en rätt"),
       shut(() => firsts(false)),
-    ));
-    hud.append(near);
+    )]);
   };
 
   /* ---- one thing in the hand ---- */
   const unpick = () => {
     picked = null;
     things.forEach((b) => b.classList.remove("picked"));
-    near.remove();
+    unsheet();
   };
   const pick = (id) => {
     const it = thing(id);
@@ -285,53 +315,84 @@ export const pantry = (k) => {
     unpick();
     picked = id;
     things.get(id).classList.add("picked");
-    const inside = k.inPan.some((q) => q.id === id);
-    near.replaceChildren(napkin(
+    note(it);
+  };
+  const note = (it, again) => {
+    const { id } = it, inside = k.inPan.some((q) => q.id === id);
+    sheet([grid(
+      "six",
       T.cap(it.name),
       [
         [it.amount, IN[it.place]].filter(Boolean).join(" ") + ".",
         lasts(it.days),
         it.unsure && "Jag är inte säker på att det finns kvar.",
       ].filter(Boolean).map(T.cap).join(" "),
-      it.unsure && el("button.main", { onclick: act("still_there", it) }, "Finns kvar"),
-      !inside && el("button" + (it.unsure ? "" : ".main"), {
-        onclick: () => {
-          unpick();
-          fling(it);
-        },
-      }, "I pannan"),
-      el("button", { onclick: () => moves(it) }, "Flytta"),
-      el("button", { onclick: act("gone", it) }, "Slut"),
-      el("button", { onclick: () => (unpick(), again(it)) }, "Köp ny"),
+      slot(it.unsure ? "" : ".main", "I pannan", () => {
+        unpick();
+        fling(it);
+      }, !inside),
+      slot("", "Köp ny", () => (unpick(), buy(it))),
+      slot("", "Slut", act("gone", it)),
+      slot("", "Flytta", () => moves(it)),
+      slot("", "Ändra", () => change(it)),
+      slot(it.unsure ? ".main" : "", "Finns kvar", act("still_there", it), it.unsure),
       shut(unpick),
-    ));
-    hud.append(near);
+    )], again);
   };
   // The same as carrying it, for a thumb that would rather tap.
-  const moves = (it) => {
-    near.replaceChildren(napkin(
-      `Vart ska ${it.amount || "det"}?`,
-      it.place === "freezer" ? "Upptinat håller det två dagar." : "I frysen håller det tre månader.",
-      ...Object.keys(PLACES).filter((p) => p !== it.place).map((p) =>
-        el("button" + (p === "freezer" ? ".main" : ""), {
-          onclick: () => (unpick(), carryTo(it, p)),
-        }, PLACES[p])
+  const moves = (it) =>
+    sheet([grid(
+      "four",
+      T.cap(it.name),
+      `Vart ska det? ${
+        it.place === "freezer" ? "Upptinat håller det i två dagar." : "I frysen håller det i tre månader."
+      }`,
+      ...Object.keys(PLACES).map((p) =>
+        slot(p === "freezer" ? ".main" : "", PLACES[p], () => (unpick(), carryTo(it, p)), p !== it.place)
       ),
-      back(() => (picked = null, pick(it.id))),
-    ));
+      back(() => note(it, true)),
+    )], true);
+  // How much there is of it, and its date.
+  const change = async (it) => {
+    const says = await page.push("kept", { id: it.id });
+    if (picked !== it.id) return;
+    const set = (event, more) => async () => paint(await page.push(event, { id: it.id, ...more() }));
+    const paint = (now) => {
+      if (now.amount === undefined) return unpick();
+      const date = el("input", { type: "date", value: now.date || "", "aria-label": "Bäst före" });
+      date.onchange = set("best_before", () => ({ date: date.value }));
+      sheet([el(
+        "div.napkin",
+        {},
+        el("h3", {}, T.cap(it.name)),
+        stepper(
+          "Mängd",
+          now.amount || "–",
+          now.less && set("left", () => ({ by: -1 })),
+          set("left", () => ({ by: 1 })),
+        ),
+        el("label.when.date", {}, el("span", {}, "Bäst före"), date),
+        el("div.btns", {}, back(() => note(thing(it.id) || it, true))),
+      )], true);
+    };
+    paint(says);
   };
   const act = (event, it) => async () => {
     unpick();
     if (event === "gone") {
       things.get(it.id)?.classList.add("gone");
-      tell(`${T.cap(it.name)} är slut.`, "Ångra", undo);
-    } else tell(`${T.cap(it.name)} finns kvar.`);
+      tell(`${T.cap(it.name)} är slut.`, { undo });
+    } else tell(`${T.cap(it.name)} finns kvar.`, { undo: null });
     await page.push(event, { id: it.id });
   };
-  const again = async (it) => {
+  const buy = async (it) => {
+    const names = [it.name];
+    if (k.scene().bag.some((i) => k.low(i.name) === k.low(it.name))) {
+      return tell(`${T.cap(it.name)} står redan på listan.`);
+    }
     kick(bag, "bump");
-    tell(`${T.cap(it.name)} står på listan.`);
-    await page.push("add_items", { names: [it.name] });
+    tell(`${T.cap(it.name)} står på listan.`, { undo: () => page.push("off_list", { names }) });
+    await page.push("add_items", { names });
   };
   const carryTo = async (it, place) => {
     if (place === it.place) return;
@@ -353,8 +414,7 @@ export const pantry = (k) => {
     tell(
       `${T.cap(it.name)} ${IN[place]}. ${cold ? "Håller i tre månader." : thaws ? "Håller i två dagar." : ""}`
         .trim(),
-      "Ångra",
-      undo,
+      { undo },
     );
     await page.push("move", { id: it.id, place });
   };
@@ -425,7 +485,11 @@ export const pantry = (k) => {
         if (n === bag) return "Köp ny";
         const p = Object.keys(zones).find((q) => zones[q] === n);
         if (!p || p === it.place) return T.cap(it.name);
-        return p === "freezer" ? "Frys in: 3 månader" : it.place === "freezer" ? "Tina: 2 dagar" : TO[p];
+        return p === "freezer"
+          ? "Frys in, håller i 3 månader"
+          : it.place === "freezer"
+          ? "Tina, håller i 2 dagar"
+          : TO[p];
       };
       const move = (ev) => {
         const x = ev.clientX, y = ev.clientY, it = thing(id);
@@ -471,7 +535,7 @@ export const pantry = (k) => {
         // It falls into place from where it was let go.
         if (to !== pan) letGo(b, ev.clientX, ev.clientY);
         if (to === pan) k.toPan(it);
-        else if (to === bag) again(it);
+        else if (to === bag) buy(it);
         else if (place) carryTo(it, place);
       };
       b.addEventListener("pointermove", move);
@@ -498,9 +562,11 @@ export const pantry = (k) => {
     open() {
       on = true;
       at1 = null;
+      seats = {};
       arrange();
       fry();
-      hud.append(head, strip);
+      hud.append(head.node, strip);
+      greet();
       // The doors swing open once you're there.
       setTimeout(() => on && room.classList.add("open"), T.still.matches ? 0 : 240);
     },
@@ -510,13 +576,22 @@ export const pantry = (k) => {
       on = first = false;
       at1 = null;
       unpick();
-      clearTimeout(quiet);
-      quiet = null;
       root.classList.remove("first", "leaning", "reading-labels");
       room.classList.remove("open");
-      head.remove();
+      head.stop();
       strip.remove();
     },
+    // Leaned in on one place: back to seeing them all.
+    up() {
+      if (!at1) return false;
+      lean(null);
+      return true;
+    },
+    // Leaned in on one place.
+    get close() {
+      return on && !!at1;
+    },
+    node: room,
     set() {
       if (on) arrange();
       else at(room, 0, -k.size().H - 6);

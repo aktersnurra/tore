@@ -122,12 +122,13 @@ defmodule Tore.PiTest do
 
   test "refusal_text names the household's refusals, also wrapped by a run, and nothing else" do
     Gettext.with_locale(ToreWeb.Gettext, "sv", fn ->
-      assert Pi.refusal_text(:ai_unavailable) == "AI är avstängt för det här hushållet."
+      assert Pi.refusal_text(:ai_unavailable) ==
+               "Tore är inte här just nu. AI är avstängt för hushållet."
     end)
 
     assert Pi.refusal_text({:step_failed, :budget_exceeded}) == Pi.refusal_text(:budget_exceeded)
     assert is_binary(Pi.refusal_text(:budget_exceeded))
-    assert Pi.refusal_text(:pi_off) == nil
+    assert is_binary(Pi.refusal_text(:pi_off))
     assert Pi.refusal_text(:timeout) == nil
   end
 

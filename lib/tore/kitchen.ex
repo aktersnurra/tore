@@ -486,13 +486,105 @@ defmodule Tore.Kitchen do
 
     from(i in Ingredient, where: i.key in ^keys, select: {i.key, i.icon, i.category})
     |> Repo.all(Scope.repo_opts(scope))
+    |> Enum.reject(fn {_key, icon, _category} -> icon in [nil, Icons.none()] end)
     |> Map.new(fn {key, icon, category} -> {key, Icons.shown(icon, category)} end)
   end
 
-  @doc "The picture of `name`: its own, or its shop section's."
+  @doc "The picture of `name`: its own, one its words give away, or its shop section's."
   @spec icon(%{String.t() => String.t()}, String.t(), atom() | String.t() | nil) :: String.t()
   def icon(icons, name, section \\ nil),
-    do: icons[Ingredient.to_key(name)] || Icons.for_category(to_string(section))
+    do:
+      icons[Ingredient.to_key(name)] || Icons.guess(name) ||
+        Icons.for_category(to_string(section))
+
+  @doc """
+  What the label of something on the list says when it's turned over: its amount and whether that
+  can go down, the meal it's for, and how much of it is at home already (`home/2`). `nil` when it's
+  no longer on the list.
+  """
+  @spec label(Scope.t(), String.t()) :: map() | nil
+  def label(%Scope{} = scope, item_id) do
+    {:ok, %{items: items}} = Shop.load_list(scope, list_id(scope))
+
+    with %{name: name} = item <- items[item_id] do
+      meal =
+        Shop.meals_for(scope, this_week(), Tore.Clock.today())[Ingredient.to_key(name)]
+
+      %{
+        amount: Shop.amount_label(item) || "",
+        less: Shop.can_step_down?(item),
+        meal: meal && for_meal(meal),
+        basic: !!item[:basic],
+        home: home(scope, name)
+      }
+    end
+  end
+
+  @doc "The meal something is bought for, as `Tore.Shop.meals_for/3` gives it: \"for Tuesday's tacos\"."
+  @spec for_meal(%{date: Date.t(), title: String.t()}) :: String.t()
+  def for_meal(%{date: date, title: <<first::utf8, rest::binary>>}) do
+    dish = String.downcase(<<first::utf8>>) <> rest
+
+    if date == Tore.Clock.today(),
+      do: gettext("for tonight's %{dish}", dish: dish),
+      else: gettext("for %{day} %{dish}", day: ToreWeb.Dates.weekday_possessive(date), dish: dish)
+  end
+
+  @doc "How much of `name` is at home: \"400 g\", \"\" when nobody has said, `nil` when there's none."
+  @spec home(Scope.t(), String.t()) :: String.t() | nil
+  def home(%Scope{} = scope, name) do
+    key = Ingredient.to_key(name)
+    rows = for row <- Pantry.list_usable(scope), Ingredient.to_key(row.name) == key, do: row
+
+    if rows != [],
+      do: rows |> Enum.map(&Shop.amount_label/1) |> Enum.reject(&is_nil/1) |> Enum.join(" + ")
+  end
+
+  @doc """
+  What `text`, on its way onto the list, could be: foods the household has had before whose name or
+  a word in it starts so. Each says whether it's on the list or at home already.
+  """
+  @spec suggest(Scope.t(), String.t()) :: [map()]
+  def suggest(%Scope{} = scope, text) do
+    key = Ingredient.to_key(text)
+
+    if key == "" do
+      []
+    else
+      found =
+        Repo.all(
+          from(i in Ingredient,
+            where: like(i.key, ^"#{key}%") or like(i.key, ^"%\\_#{key}%"),
+            order_by: [desc: like(i.key, ^"#{key}%"), asc: fragment("length(?)", i.name)],
+            limit: 4,
+            select: {i.name, i.icon, i.category}
+          ),
+          Scope.repo_opts(scope)
+        )
+
+      {:ok, %{items: items}} = Shop.load_list(scope, list_id(scope))
+      listed = for {_id, item} <- items, !item.checked, do: Ingredient.to_key(item.name)
+      %{have: have} = Pantry.at_home(scope, Enum.map(found, &elem(&1, 0)))
+
+      for {name, icon, category} <- found,
+          do: %{
+            name: name,
+            icon: Icons.shown(icon, category),
+            listed: Ingredient.to_key(name) in listed,
+            home: name in have
+          }
+    end
+  end
+
+  @doc "Something at home, for its own note: how much, whether that can go down, and its date."
+  @spec kept(PantryItem.t()) :: map()
+  def kept(%PantryItem{} = item) do
+    %{
+      amount: Shop.amount_label(item) || "",
+      less: Decimal.gt?(Pantry.left_after(item, -1), 0),
+      date: item.expires_at && Date.to_iso8601(item.expires_at)
+    }
+  end
 
   @doc "The list the bag is: this week's, as on Shop."
   @spec list_id(Scope.t()) :: String.t()

@@ -1,6 +1,6 @@
 import { T } from "./core";
 import { light } from "./light";
-import { pantry, tag } from "./pantry";
+import { fitted, pantry, tag } from "./pantry";
 import { shop as stalls } from "./shop";
 
 /* Bordet: the whole app is one kitchen you look down on. The week is seven plates on a table, with a smaller one where
@@ -26,8 +26,8 @@ const SEATS = [
 const LUNCHES = [
   { x: -19.5, y: 1, s: 14 },
   ...Array.from({ length: 6 }, (_, i) => ({
-    x: 36.5 * Math.sin((i * 60 - 27) * RAD),
-    y: -36.5 * Math.cos((i * 60 - 27) * RAD),
+    x: 38.5 * Math.sin((i * 60 - 23) * RAD),
+    y: -38.5 * Math.cos((i * 60 - 23) * RAD),
     s: 13,
   })),
 ];
@@ -240,8 +240,12 @@ export const mount = (root, page) => {
         n.text + ".",
         n.label,
         n.act === "bag" ? () => shop() : async () => {
+          bump();
+          say(`${T.cap(list(n.names))} ligger på listan.`, "Ångra", async () => {
+            await page.push("off_list", { names: n.names });
+            greet();
+          });
           await page.push(n.act, { names: n.names });
-          say("Det ligger på listan.", null, null, { ms: 3000 });
         },
       );
     }
@@ -283,7 +287,11 @@ export const mount = (root, page) => {
       d.meal === "dinner" ? d.long : d.meal === "lunch" ? T.cap(d.name) : dish ? `Bak ${d.name}` : "Kakfatet"
     }: ${
       dish
-        ? dish.name + (over ? ", uppäten" : d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
+        ? [
+          dish.name,
+          ...(extras[d.key] || []).filter((k) => dishes[k]).map((k) => `med ${low(dishes[k].name)}`),
+        ]
+          .join(" ") + (over ? ", uppäten" : d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
         : d.out
         ? "ni äter ute"
         : d.off
@@ -345,7 +353,9 @@ export const mount = (root, page) => {
       if (open !== d.key) put(p, d);
       p.setAttribute("aria-label", named(d));
       const s = seatOf(d), flag = flags[d.key];
-      at(flag, s.x, s.y + s.s / 2 - (d.meal === "dinner" ? 1.5 : .4));
+      // Tonight's hangs on its own plate, clear of the one below, and on the left a day's keeps clear of its lunch.
+      const aside = d.meal === "dinner" && d.i > 4 && hasLunch(d) ? 3.5 : 0;
+      at(flag, s.x + aside, s.y + s.s / 2 - (d.meal !== "dinner" ? .4 : d.i ? 1.5 : 4.4));
       flag.textContent = d.meal === "bake" && !d.dish
         ? "Baka"
         : d.done && d.meal === "bake"
@@ -607,7 +617,52 @@ export const mount = (root, page) => {
     root.classList.add(cls);
     page.busy(true);
     near.remove();
+    aim();
   };
+  // Only what you can see can be reached: the rest is out of the way of a keyboard and a screen reader too.
+  const aim = () => {
+    const at0 = open === "home" ? larder.node : open === "bag" ? stall.node : null;
+    for (const n of cam.children) {
+      n.inert = at0
+        ? n !== at0
+        : [larder.node, stall.node].includes(n) || (open !== null && !n.matches(".mine,.dial"));
+    }
+    talk.inert = open !== null;
+    cam.inert = hud.inert = !!stove;
+  };
+  // A note by what it's about. Set again it stays where it is, and only what changed in it moves.
+  const sheet = (kids, again) => {
+    near.classList.toggle("set", !!again);
+    near.replaceChildren(...kids);
+    hud.append(near);
+    page.step();
+    if (again) return;
+    const n = near.querySelector(".napkin");
+    n.tabIndex = -1;
+    n.focus({ preventScroll: true });
+  };
+  // The top layer put away, as by the corner of its note: Escape and the browser's back. Answers whether there was one.
+  const up = () => {
+    const x = !stove && near.isConnected && near.querySelector(".napkin .x");
+    if (stove) stove.up();
+    else if (x) x.click();
+    else if (open === "home" && larder.up()) return true;
+    else if (open !== null) home();
+    else if (moving || placing) {
+      stopMoving();
+      drop0();
+      greet();
+    } else return false;
+    return true;
+  };
+  const escape = (e) => {
+    if (
+      e.key !== "Escape" || e.defaultPrevented ||
+      (e.target.closest?.("input,textarea") && !root.contains(e.target))
+    ) return;
+    if (up()) e.preventDefault();
+  };
+  document.addEventListener("keydown", escape);
   const home = (keep) => {
     if (root.classList.contains("laying")) {
       if (plates[open]) {
@@ -622,8 +677,10 @@ export const mount = (root, page) => {
         setTimeout(() => n.remove(), 300);
       });
     }
+    const was = near.contains(document.activeElement) && plates[open];
     laid = null;
     open = null;
+    just = null;
     asked = typeof keep === "string" ? keep : null;
     larder.shut();
     stall.shut();
@@ -632,6 +689,8 @@ export const mount = (root, page) => {
     Object.values(plates).forEach((p) => p.classList.remove("mine"));
     near.remove();
     look();
+    aim();
+    was && was.focus({ preventScroll: true });
     page.busy(!!stove);
     page.at(null);
   };
@@ -648,6 +707,50 @@ export const mount = (root, page) => {
       line && el("p", {}, line),
       el("div.btns", {}, ...buttons),
     );
+  // The same buttons in the same places whatever can be done just now: what can't is grey.
+  const grid = (n, title, line, ...buttons) => {
+    const node = napkin(title, line, ...buttons);
+    node.querySelector(".btns").classList.add(n);
+    return node;
+  };
+  const slot = (sel, name, onclick, can = true) =>
+    el(`button${sel}`, { onclick, disabled: can ? null : "" }, name);
+  // An amount with less and more beside it; `less` is false when it can't go down.
+  const stepper = (name, value, less, more) =>
+    el(
+      "div.when.much",
+      {},
+      el("span", {}, name),
+      slot("", "−", less || null, !!less),
+      el("b", { "aria-live": "polite" }, value),
+      slot("", "+", more),
+    );
+  // What's missing, put on the list from where that always stands in a note. When it's there, the same place takes it
+  // off again.
+  let just = null;
+  const wanted = (lacks, waits, then) => {
+    if (just && !lacks.length) {
+      return slot(".sun.takeback", "Ångra", async () => {
+        const names = just;
+        just = null;
+        await page.push("off_list", { names });
+        then();
+      });
+    }
+    const name = lacks.length ? "Lägg på listan" : waits.length ? "På listan" : "Allt hemma";
+    const node = slot(".sun", name, async () => {
+      near.querySelectorAll(".part.missing img").forEach((img, i) =>
+        setTimeout(() => fly(img, node, .3), i * 90)
+      );
+      just = lacks;
+      await page.push("add_items", { names: just });
+      then();
+    }, lacks.length > 0);
+    return node;
+  };
+  // "lax, dill och 2 till"
+  const few = (names) =>
+    names.length > 3 ? [...names.slice(0, 2).map(low), `${names.length - 2} till`] : names.map(low);
   // Every note is put away from the same corner, as a page's sheet is: × shuts it, ‹ goes back a step.
   const corner = (word, d, onclick) => {
     const b = el("button.x", { "aria-label": word, onclick });
@@ -657,18 +760,26 @@ export const mount = (root, page) => {
   const shut = (fn = home) => corner("Stäng", "M6.5 6.5l11 11M17.5 6.5l-11 11", fn);
   const back = (fn) => corner("Tillbaka", "M14.5 5.5L8 12l6.5 6.5", fn);
 
-  // Over a plate: what it takes lies round it, what is missing first.
-  const lean = (key) => {
+  // Over a plate: what it takes lies round it, what is missing first, and stays where it was laid.
+  let lies = [];
+  const lean = (key, again) => {
     const d = day(key), dish = dishes[d.dish];
     if (!dish) return home();
-    lean0(key);
-    lift(key);
-    const rank = { missing: 0, listed: 1, unsure: 2, home: 3 },
-      all = [...dish.parts].sort((a, b) => rank[a[3]] - rank[b[3]]),
+    // Back from the clock: everything goes back on the table before the plate is lifted again.
+    if (root.classList.contains("laying")) home();
+    const rank = { missing: 0, listed: 1, unsure: 2, home: 3 };
+    if (!again) {
+      just = null;
+      lean0(key);
+      lift(key);
+      lies = [...dish.parts].sort((a, b) => rank[a[3]] - rank[b[3]]).map((p) => p[2]);
+    }
+    const all = [...dish.parts].sort((a, b) => lies.indexOf(a[2]) - lies.indexOf(b[2])),
       some = all.length > 6 ? all.slice(0, 5) : all,
       L = P.lean,
       word = { missing: "saknas", listed: "på listan", unsure: "finns kvar?" };
     const lay1 = some.map((p, i) => {
+      const [name, f] = fitted(p[2], 18, 3.6, .8);
       const a = (32 + i * (all.length > 5 ? 23.5 : 29)) * RAD;
       return el(
         `button.part.${p[3]}`,
@@ -678,7 +789,7 @@ export const mount = (root, page) => {
           onclick: () => part(key, p),
         },
         food(p[0]),
-        el("b", {}, T.cap(p[2])),
+        el("b", { style: { "--f": f.toFixed(2) } }, name),
         (word[p[3]] || p[1]) && el("i", {}, word[p[3]] || p[1]),
       );
     });
@@ -698,62 +809,53 @@ export const mount = (root, page) => {
       );
     }
     const unsure = dish.parts.filter((p) => p[3] === "unsure").length,
+      beside = (extras[key] || []).filter((k) => dishes[k]),
       bake = d.meal === "bake",
       on = saved()?.day === key;
-    near.replaceChildren(
+    const onList = just && !dish.lacks.length;
+    sheet([
       ...lay1,
-      napkin(
+      grid(
+        "six",
         dish.name,
         [
           `${T.cap(d.name)}, ${T.long(dish.min)}, för ${dish.servings}.`,
-          dish.lacks.length
-            ? `${T.cap(list(dish.lacks.slice(0, 3).map(low)))}${
-              dish.lacks.length > 3 ? ` och ${dish.lacks.length - 3} till` : ""
-            } saknas.`
+          beside.length > 0 && `Med ${list(beside.map((k) => low(dishes[k].name)))}.`,
+          onList
+            ? `${T.cap(list(few(just)))} ligger på listan.`
+            : dish.lacks.length
+            ? `${T.cap(list(few(dish.lacks)))} saknas.`
             : dish.waits.length
             ? "Resten ligger på listan."
             : unsure
             ? ""
             : "Allt finns hemma.",
         ].filter(Boolean).join(" "),
-        el(
-          "button.main",
-          { onclick: () => lay(key) },
-          T.cap(`${on ? "fortsätt " : ""}${bake ? "baka" : "laga"}`),
-        ),
-        dish.lacks.length > 0 && el("button.sun", { onclick: () => fetchAll(key) }, "Lägg på listan"),
-        el("button", {
-          onclick: () => {
-            home();
-            moving = key;
-            root.classList.add("moving");
-            set();
-            plates[key].classList.add("up");
-            say("Tryck på dagen den ska till.", "Avbryt", () => {
-              stopMoving();
-              greet();
-            });
-          },
-        }, "Byt dag"),
-        el("button", { onclick: () => choose(key) }, bake ? "Något annat" : "Byt rätt"),
-        el("button", { onclick: () => page.go(`/recipes?id=${dish.recipe}`) }, "Receptet"),
-        d.meal === "dinner" && !lunchOf(key).dish &&
-          el("button", { onclick: () => choose(`${key}-lunch`) }, "Lunch också"),
-        d.meal !== "dinner" && el("button", { onclick: () => clear(key, false) }, "Ta bort"),
+        slot(".main", on ? "Fortsätt" : bake ? "Baka" : "Laga", () => lay(key)),
+        wanted(dish.lacks, dish.waits, () => open === key && lean(key, true)),
+        d.meal === "dinner"
+          ? slot("", "Lunch också", () => choose(`${key}-lunch`), !lunchOf(key).dish)
+          : slot("", "Ta bort", () => clear(key, false)),
+        slot("", "Byt dag", () => {
+          home();
+          moving = key;
+          root.classList.add("moving");
+          set();
+          plates[key].classList.add("up");
+          say("Tryck på dagen den ska till.", "Avbryt", () => {
+            stopMoving();
+            greet();
+          });
+        }),
+        slot("", bake ? "Byt bak" : "Byt rätt", () => choose(key)),
+        slot("", "Receptet", () => page.go(`/recipes?id=${dish.recipe}`)),
         shut(),
       ),
-    );
-    hud.append(near);
-  };
-  const fetchAll = async (key) => {
-    const names = dishes[day(key).dish].lacks;
-    await page.push("add_items", { names });
-    bump();
-    if (open === key) lean(key);
+    ], again);
   };
   // One thing the dish takes: where it is, and what to do about it.
   const part = (key, [icon, amount, name, state, id]) => {
-    const then = () => open === key && lean(key), dish = dishes[day(key).dish];
+    const then = () => open === key && lean(key, true), dish = dishes[day(key).dish];
     const does = (event, more) => async () => {
       await page.push(event, more);
       then();
@@ -765,21 +867,22 @@ export const mount = (root, page) => {
       home: "Den finns hemma.",
     }[state];
     near.querySelector(".napkin").replaceWith(
-      napkin(
+      grid(
+        "three",
         T.cap(name),
         [amount && `${amount}.`, line].filter(Boolean).join(" "),
-        state === "missing" &&
-          el("button.main", { onclick: does("add_items", { names: [name] }) }, "Lägg på listan"),
-        state === "unsure" && el("button.main", { onclick: does("still_there", { id }) }, "Finns kvar"),
-        ["missing", "listed"].includes(state) &&
-          el("button", { onclick: does("have", { name }) }, "Finns hemma"),
-        state === "unsure" && el("button", { onclick: does("gone", { id }) }, "Slut"),
-        state !== "home" && el("button", {
-          onclick: () => {
-            home();
-            tell(`Vad kan jag ta i stället för ${low(name)} i ${dish.name}?`);
-          },
-        }, "Byt ut"),
+        state === "listed"
+          ? slot(".sun.takeback", "Ta av listan", does("off_list", { names: [name] }))
+          : state === "unsure"
+          ? slot("", "Slut", does("gone", { id }))
+          : slot(".sun", "Lägg på listan", does("add_items", { names: [name] })),
+        state === "unsure"
+          ? slot(".main", "Finns kvar", does("still_there", { id }))
+          : slot("", "Finns hemma", does("have", { name }), state !== "home"),
+        slot("", "Byt ut", () => {
+          home();
+          tell(`Vad kan jag ta i stället för ${low(name)} i ${dish.name}?`);
+        }),
         back(then),
       ),
     );
@@ -797,9 +900,10 @@ export const mount = (root, page) => {
     lean0(key);
     lift(key);
     const row = el("div.picks", { "aria-busy": "true" });
-    near.replaceChildren(
+    sheet([
       row,
-      napkin(
+      grid(
+        eats ? "four" : "one",
         d.meal === "bake"
           ? was ? "Baka något annat?" : `Vad ska du baka ${d.name}?`
           : was
@@ -808,15 +912,17 @@ export const mount = (root, page) => {
           ? `Ni äter ute ${d.name}`
           : `Vad blir det ${d.name}?`,
         null,
-        el("button.main", { onclick: () => book(key) }, "Ur receptboken"),
-        eats && !d.out && el("button", { onclick: () => clear(key, true) }, "Vi äter ute"),
-        eats && (was || d.out) && el("button", { onclick: () => clear(key, false) }, "Ingen middag"),
-        eats && !was && !lunchOf(key).dish &&
-          el("button", { onclick: () => choose(`${key}-lunch`) }, "Lunch"),
+        slot(".main", "Ur receptboken", () => book(key)),
+        ...(eats
+          ? [
+            slot("", "Vi äter ute", () => clear(key, true), !d.out),
+            slot("", "Ingen middag", () => clear(key, false), !!(was || d.out)),
+            slot("", "Lunch också", () => choose(`${key}-lunch`), !lunchOf(key).dish),
+          ]
+          : []),
         was ? back(() => (home(), lean(key))) : shut(),
       ),
-    );
-    hud.append(near);
+    ]);
     const { dishes: ids = [] } = await page.push("choices", { day: key });
     if (open !== key || !row.isConnected) return;
     learn();
@@ -880,22 +986,29 @@ export const mount = (root, page) => {
       less.disabled = plan.eat - 5 < plan.soon;
       const work = plan.steps.filter((s) => s.do !== "rest" && s.do !== "serve")
         .reduce((a, s) => a + (["wait", "bake"].includes(s.do) && !s.take ? .5 : s.hands), 0);
-      const late = mine.find((k) => dishes[k].late), lacks = mine.flatMap((k) => sideLacks(k));
+      const all = Math.round(plan.eat - plan.start);
+      const late = mine.find((k) => dishes[k].late),
+        lacks = [...new Set([id, ...mine].flatMap(sideLacks))],
+        onList = just && !lacks.length;
       line.textContent = [
-        `Börja ${T.clock(plan.start)}. ${Math.max(1, Math.round(work))} minuters arbete${
-          late ? `, och ${low(T.short(dishes[late]))} är klar ${T.clock(plan.eat + dishes[late].late)}` : ""
+        `Börja ${T.clock(plan.start)}${
+          late ? `, så är ${low(T.short(dishes[late]))} klar ${T.clock(plan.eat + dishes[late].late)}` : ""
         }.`,
-        lacks.length ? `${T.cap(list([...new Set(lacks)]))} saknas.` : "",
+        // Worth knowing when much of it looks after itself.
+        all - work >= 10 && `Av ${T.long(all)} behövs du i ${Math.max(1, Math.round(work))}.`,
+        !mine.length && row.length > 0 && "Tryck på det du vill ha till.",
+        onList
+          ? `${T.cap(list(few(just)))} ligger på listan.`
+          : lacks.length
+          ? `${T.cap(list(few(lacks)))} saknas.`
+          : "",
       ].filter(Boolean).join(" ");
-      buy.hidden = !lacks.length;
-      buy.onclick = async () => {
-        await page.push("add_items", { names: [...new Set(lacks)] });
-        bump();
-        line.textContent = "Det ligger på listan.";
-        buy.hidden = true;
-      };
+      const next = wanted(lacks, dish.waits, () => near.contains(buy) && tell1());
+      buy.replaceWith(next);
+      buy = next;
       dial.show(plan);
     };
+
     // The plan from this minute. The clock may have gone on while you looked, or there may be time to spare: a little
     // is a break before the first step, and with a lot of it you cook now and eat when it's done.
     const ready = () => {
@@ -944,9 +1057,9 @@ export const mount = (root, page) => {
         b.setAttribute("aria-pressed", i >= 0);
         b.style.setProperty("--c", i >= 0 ? T.colors[i + 1] : "#fff");
       });
-    const buy = el("button.sun", { hidden: "" }, "Lägg på listan"),
-      begin = el("button.main", { onclick: () => cook(key, ready()) });
-    near.replaceChildren(
+    let buy = el("button");
+    const begin = el("button.main", { onclick: () => cook(key, ready()) });
+    sheet([
       ...offers,
       el(
         "div.napkin",
@@ -955,15 +1068,14 @@ export const mount = (root, page) => {
         line,
         el("div.when", {}, el("span", {}, bake ? "Klart" : "Ät"), less, time, more),
         el(
-          "div.btns",
+          "div.btns.pair",
           {},
           begin,
           buy,
           back(other ? leaveFor : () => lean(key)),
         ),
       ),
-    );
-    hud.append(near);
+    ]);
     paint();
     tell1();
   };
@@ -1026,6 +1138,7 @@ export const mount = (root, page) => {
       }
       await page.push("cooked", { dish: plan.ids[0], sides: plan.ids.slice(1) });
     }, from);
+    aim();
     setTimeout(home, T.still.matches ? 0 : 450);
   };
   // A dinner left on the stove: its clocks go on, and the table keeps an eye on them.
@@ -1113,7 +1226,11 @@ export const mount = (root, page) => {
         "aria-label",
         `${it.name}${it.soon ? `, ${it.soon}` : it.unsure ? ", kanske slut" : ""}, lägg i pannan`,
       );
-      b.replaceChildren(food(it.icon), ...(says ? [el("i", {}, says)] : []));
+      b.replaceChildren(
+        food(it.icon),
+        el("span.name", { "aria-hidden": "true" }, T.cap(it.name)),
+        ...(says ? [el("i", {}, says)] : []),
+      );
       const used = inPan.some((q) => q.id === it.id);
       b.classList.toggle("used", used);
       b.disabled = used;
@@ -1174,7 +1291,7 @@ export const mount = (root, page) => {
     lean0("pan");
     const row = el("div.picks");
     offer(row, ids, hold);
-    near.replaceChildren(
+    sheet([
       row,
       napkin(
         `Med ${list(what)}`,
@@ -1182,8 +1299,7 @@ export const mount = (root, page) => {
         el("button", { onclick: ask }, "Hitta på något nytt"),
         shut(),
       ),
-    );
-    hud.append(near);
+    ]);
   };
 
   /* ---- everything at home, up the wall from the table ---- */
@@ -1287,13 +1403,12 @@ export const mount = (root, page) => {
         el("button", { onclick: () => page.go(`/recipes?id=${d.recipe}`) }, "Receptet"),
         back(rest),
       ));
-    near.replaceChildren(
-      el("div.closet.opening.shelfed", {}, el("div.find", {}, input), !forDay && kinds, plates1),
-      foot,
-    );
     rest();
     fill();
-    hud.append(near);
+    sheet([
+      el("div.closet.opening.shelfed", {}, el("div.find", {}, input), !forDay && kinds, plates1),
+      foot,
+    ]);
     const { dishes: all, cuts } = await page.push("rack", {});
     T.learnFoods(cuts);
     rack = all;
@@ -1316,6 +1431,7 @@ export const mount = (root, page) => {
       T.bag(el("span.greens", {}, food("baguette"), food("lettuce"), food("carrot")), slip),
     ),
     counterTop = el("div.counter");
+  const bump = () => kick(bag, "bump");
   const count = () => {
     const n = scene.bag.length;
     slip.textContent = n ? `${n} att köpa` : "Tom lista";
@@ -1378,7 +1494,15 @@ export const mount = (root, page) => {
       const again = told;
       told = false;
       page.mood("oops");
-      return speak(s.note, again !== true && again ? "Försök igen" : null, () => tell(again), {
+      // Off, or out of money: asking again won't help, so what was written goes back on the line.
+      const mine = typeof again === "string";
+      if (mine && s.out) page.unsaid(again);
+      const act = !mine
+        ? []
+        : s.out
+        ? ["Inställningar", () => page.go("/settings/ai")]
+        : ["Försök igen", () => tell(again)];
+      return speak(s.note, act[0], act[1], {
         shut: () => (page.push("dismiss_pi_reply", {}), quieten()),
       });
     }
@@ -1404,7 +1528,8 @@ export const mount = (root, page) => {
     to && to !== "/today" ? page.go(to) : greet();
   };
 
-  hud.append(el("div.talk", {}, bubble, chip));
+  const talk = el("div.talk", {}, bubble, chip);
+  hud.append(talk);
   root.append(cam, hud);
   const stage = () => {
     at(cloth, ...P.table);
@@ -1416,16 +1541,21 @@ export const mount = (root, page) => {
     shelve();
     larder.set();
     stall.set();
+    aim();
   };
   const lent = {
     root,
     cam,
     hud,
-    near,
+    sheet,
+    unsheet: () => (near.remove(), page.step()),
     page,
     at,
     look,
     napkin,
+    grid,
+    slot,
+    stepper,
     back,
     shut,
     kick,
@@ -1499,6 +1629,11 @@ export const mount = (root, page) => {
   return {
     tell,
     room,
+    up,
+    // Leaned in on something: the browser's back puts it away first.
+    get over() {
+      return !!stove || (open !== null && (near.isConnected || larder.close || !(larder.on || stall.on)));
+    },
     home: () => stove || home(),
     update() {
       scene = page.read("scene");
@@ -1510,6 +1645,7 @@ export const mount = (root, page) => {
       shelve();
       larder.set();
       stall.set();
+      aim();
       count();
       heard();
       if (
@@ -1518,6 +1654,7 @@ export const mount = (root, page) => {
       ) home();
     },
     destroy() {
+      document.removeEventListener("keydown", escape);
       clearInterval(watching);
       clearInterval(passing);
       clearTimeout(quiet);

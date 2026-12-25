@@ -374,4 +374,18 @@ defmodule Tore.ShopTest do
     assert label.(nil, "st") == "st"
     assert label.(nil, nil) == nil
   end
+
+  test "step_quantity/5 steps by the unit, starts from one, and stops at the smallest amount" do
+    step = fn id, by -> Shop.step_quantity(home_scope(), list_id(), id, by, 1) end
+    {:ok, [%{item_id: milk}]} = Shop.add_item(home_scope(), list_id(), "mjölk", nil, nil, 1)
+
+    assert Decimal.equal?(step.(milk, 1).quantity, 2)
+    assert Decimal.equal?(step.(milk, -1).quantity, 1)
+    refute Shop.can_step_down?(step.(milk, -1))
+    assert Shop.can_step_down?(step.(milk, 1))
+
+    {:ok, %{items: items}} = Shop.load_list(home_scope(), list_id())
+    assert Decimal.equal?(items[milk].quantity, 2)
+    assert step.("gone", 1) == nil
+  end
 end

@@ -329,6 +329,34 @@ defmodule Tore.Shop do
   end
 
   @doc """
+  Steps an item's amount by `by` steps of its unit (`amount_step/1`), never below one of them. No
+  amount counts as one. Answers the item as it is then, or nil when it's no longer on the list.
+  """
+  @spec step_quantity(Scope.t(), String.t(), String.t(), integer(), integer()) :: map() | nil
+  def step_quantity(%Scope{} = scope, list_id, item_id, by, user_id) do
+    {:ok, %{items: items}} = load_list(scope, list_id)
+
+    with %{unit: unit} = item <- items[item_id] do
+      step = amount_step(unit)
+
+      quantity =
+        (item.quantity || Decimal.new(1))
+        |> Decimal.add(Decimal.mult(step, by))
+        |> Decimal.max(step)
+
+      {:ok, _} = set_quantity(scope, list_id, item_id, quantity, unit, user_id)
+      %{item | quantity: quantity}
+    end
+  end
+
+  @doc "Whether an item's amount can be stepped down."
+  @spec can_step_down?(map()) :: boolean()
+  def can_step_down?(%{quantity: nil}), do: false
+
+  def can_step_down?(%{quantity: quantity, unit: unit}),
+    do: Decimal.gt?(quantity, amount_step(unit))
+
+  @doc """
   Puts a removed item back as it was on the list (Ångra), under its own id: its amount, section
   and the offer it was for.
   """

@@ -15,19 +15,25 @@ export const load = () =>
   }))
 
 /* The shop and the shelves are rooms with an address each (`/today?at=shop`), so a reload stays where you are and the
-   browser's back takes you to the table. The kitchen moves at once and says where it is; the address follows, with no
-   round to the server. */
+   browser's back takes you to the table. What you lean in over, a plate, the stove or a thing on a shelf, back puts away
+   first: that has a step of its own in the history, on top of `base`, the room the page stands on without it. The kitchen
+   moves at once and says where it is; the address follows, with no round to the server. */
 const roomNow = () => new URLSearchParams(location.search).get("at")
+const hrefOf = room => (room ? `/today?at=${room}` : "/today")
 const address = hook => {
-  const room = hook.room || null, was = roomNow()
-  if (location.pathname !== "/today" || room === was) return
-  if (room && !was) {
-    history.pushState(history.state, "", `/today?at=${room}`)
+  if (location.pathname !== "/today") return
+  const room = hook.room || null, on = hook.table?.over || room !== null && room !== hook.base
+  if (on && !hook.stepped) {
+    history.pushState(history.state, "", hrefOf(room))
     hook.stepped = true
-  } else if (!room && hook.stepped) {
+  } else if (!on && hook.stepped) {
     hook.stepped = false
+    hook.stepping = true
     return history.back()
-  } else history.replaceState(history.state, "", room ? `/today?at=${room}` : "/today")
+  } else if (room !== roomNow()) {
+    history.replaceState(history.state, "", hrefOf(room))
+    if (!hook.stepped) hook.base = room
+  } else return
   window.dispatchEvent(new Event("tore:here"))
 }
 
@@ -44,19 +50,40 @@ export default {
         file.click()
       },
       // Leaned in over something, or at the stove: the bar at the foot of the screen makes room.
-      busy: on => document.documentElement.toggleAttribute("data-kitchen-busy", on),
+      busy: on => {
+        document.documentElement.toggleAttribute("data-kitchen-busy", on)
+        page.step()
+      },
+      // Something was put on top, or taken away again.
+      step: () => queueMicrotask(() => address(this)),
       // How Tore, at the counter, takes it (`ToreWeb.TabBarLive`).
       mood: mood => window.dispatchEvent(new CustomEvent("tore:mood", {detail: mood})),
+      // What was said to him while he's out goes back on the line.
+      unsaid: text => window.dispatchEvent(new CustomEvent("tore:unsaid", {detail: text})),
       // Which room you're in. From one to another passes the table, so it's the last word that counts.
       at: room => {
         this.room = room
         queueMicrotask(() => address(this))
       },
     }
+    this.base = roomNow()
     this.back = () => {
       if (location.pathname !== "/today") return
-      this.stepped = !!roomNow()
-      this.table?.room(roomNow())
+      if (this.stepping) {
+        // The kitchen's own step back: it's already where it should be.
+        this.stepping = false
+        this.base = this.room || null
+        if (roomNow() !== this.base) history.replaceState(history.state, "", hrefOf(this.base))
+      } else if (this.table?.over || this.room && this.stepped) {
+        // What lies on top goes first; when there's more under it, that has its step again.
+        this.stepped = false
+        this.table.up()
+        address(this)
+      } else {
+        this.base = roomNow()
+        this.stepped = false
+        this.table?.room(this.base)
+      }
       window.dispatchEvent(new Event("tore:here"))
     }
     // The counter's things for the kitchen's own rooms: a walk, not a new page.

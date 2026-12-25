@@ -364,7 +364,7 @@ defmodule ToreWeb.PlannerLiveTest do
       {:ok, view, _} = live(authed(conn, user), "/plan")
 
       html = view |> element(~s([data-role="plan-week"])) |> render_click()
-      assert html =~ "Tore kunde inte slutföra det."
+      assert html =~ "Tore är inte här just nu."
       refute has_element?(view, ~s([data-role="pi-reply"]))
     end
 
@@ -465,7 +465,7 @@ defmodule ToreWeb.PlannerLiveTest do
       Application.delete_env(:tore, :pi)
       {:ok, view, _} = live(conn, "/plan")
 
-      assert ask_about_monday(view, "skip it") =~ "Tore kunde inte slutföra det."
+      assert ask_about_monday(view, "skip it") =~ "Tore är inte här just nu."
       refute has_element?(view, ~s([data-role="pi-working"]))
     end
   end

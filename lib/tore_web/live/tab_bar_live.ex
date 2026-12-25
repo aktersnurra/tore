@@ -215,11 +215,15 @@ defmodule ToreWeb.TabBarLive do
             input.blur()
             window.dispatchEvent(new CustomEvent("tore:tell", {detail: {text}}))
           })
+          // He wasn't in: what you wrote is still there.
+          this.unsaid = e => { if (line() && !line().value) line().value = e.detail }
+          window.addEventListener("tore:unsaid", this.unsaid)
         },
         destroyed() {
           window.removeEventListener("phx:page-loading-stop", this.report)
           window.removeEventListener("tore:here", this.report)
           window.removeEventListener("tore:mood", this.mood)
+          window.removeEventListener("tore:unsaid", this.unsaid)
         }
       }
     </script>

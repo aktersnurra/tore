@@ -75,6 +75,8 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%,-50%) translate(calc(var(--u)*var(--x,0)),calc(var(--u)*var(--y,0)));
+  /* it grows from its own middle, wherever it has been put */
+  transform-origin: calc(var(--u)*var(--x,0)) calc(var(--u)*var(--y,0));
 }
 .tb .hud {
   position: absolute;
@@ -141,8 +143,8 @@
   border-radius: 50%;
   background: radial-gradient(circle closest-side,#fff 0 70%,#e4e9f5 72%,#fff 75% 90%,var(--blue) 91% 96%,#fff 97%);
   box-shadow: 0 calc(var(--u)*.9) calc(var(--u)*1.2) #14255c66;
-  transition: transform .55s var(--spring),width .5s var(--out),height .5s var(--out),scale .25s var(--out),translate .5s var(--spring),box-shadow .25s,opacity
-    .3s,rotate .25s;
+  transition: transform .55s var(--spring),transform-origin .55s var(--spring),width .5s var(--out),height .5s var(--out),scale .25s var(--out),
+    translate .5s var(--spring),box-shadow .25s,opacity .3s,rotate .25s;
   touch-action: none;
   z-index: 2;
 }
@@ -363,6 +365,35 @@
 }
 .tb .item.unsure img {
   opacity: .62;
+}
+/* what it's called, while you point at it */
+.tb .item .name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--u)*.4);
+  translate: -50% 0;
+  z-index: 5;
+  background: var(--ink1);
+  color: #fff;
+  border-radius: 99px;
+  padding: calc(var(--u)*.3) calc(var(--u)*1.8);
+  font-size: calc(var(--u)*3);
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.tb .item:focus-visible .name {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .tb .item:hover {
+    z-index: 6;
+  }
+  .tb .item:hover .name {
+    opacity: 1;
+  }
 }
 .tb .item i {
   position: absolute;
@@ -589,6 +620,11 @@
   text-wrap: pretty;
   transition: opacity .2s;
 }
+/* room for two lines, so what you can press stays where it is when the words change */
+.tb .bubble:has(button:not(.shut)) p {
+  min-width: 100%;
+  min-height: 2lh;
+}
 .tb .bubble.pop {
   animation: k-pop .4s var(--spring);
 }
@@ -632,7 +668,8 @@
   background: var(--ink1);
   color: #fff;
   font-size: calc(var(--u)*4);
-  white-space: nowrap;
+  text-align: left;
+  line-height: 1.1;
   box-shadow: 0 4px 14px #0005;
   animation: k-rise .45s var(--out);
 }
@@ -690,14 +727,27 @@
   max-width: 100%;
   margin: 0 auto;
   background: #fff;
-  padding: 0 calc(var(--u)*1.5);
-  border-radius: 99px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: calc(var(--u)*.2) calc(var(--u)*1.5);
+  border-radius: calc(var(--u)*1.8);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.tb .part b {
+  font-size: calc(var(--u)*3.6*var(--f,1));
 }
 .tb .part i {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--u)*-.2);
   background: #f3e9f7;
+  white-space: nowrap;
+}
+/* set again where it is: only what's new to say moves */
+.tb .set > * {
+  animation: none;
+}
+.tb .set .part.listed i {
+  animation: k-pop .4s var(--spring);
 }
 .tb .part.missing i {
   background: #c5281a;
@@ -805,6 +855,40 @@
 }
 .tb .btns .sun {
   background: var(--sun);
+}
+.tb .btns .takeback {
+  background: #fff;
+  box-shadow: inset 0 0 0 calc(var(--u)*.6) var(--sun);
+}
+.tb .napkin:focus {
+  outline: none;
+}
+/* a note's buttons keep their places: what can't be done just now is grey */
+.tb .btns:is(.six,.four,.three,.pair) {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: calc(var(--u)*1.8);
+  button:not(.x) {
+    padding: 0 calc(var(--u)*.6);
+    min-width: 0;
+  }
+}
+.tb .btns:is(.six,.three) button:not(.x) {
+  font-size: calc(var(--u)*3.7);
+}
+.tb .btns.pair {
+  grid-template-columns: 1fr 1fr;
+}
+.tb .btns.four {
+  grid-template-columns: 1fr 1fr;
+}
+.tb.wide:not(.inside) .btns.six {
+  grid-template-columns: 1fr 1fr;
+}
+.tb .btns button:disabled:not(.x) {
+  background: #eef0f5;
+  color: #6d6883;
+  cursor: default;
 }
 .tb.close .cam :is(.plate:not(.mine),.daytag,.item,.board,.bag,.pan,.make,.book) {
   opacity: 0;
@@ -1044,6 +1128,20 @@
   line-height: 1;
   transition: scale .25s var(--spring),opacity .2s;
 }
+.tb .when.much b {
+  font-size: calc(var(--u)*5.4);
+  min-width: calc(var(--u)*22);
+}
+.tb .when input {
+  border: 0;
+  border-radius: 99px;
+  min-height: max(calc(var(--u)*11),42px);
+  padding: 0 calc(var(--u)*4);
+  background: #e9eefb;
+  color: inherit;
+  font: inherit;
+  font-size: max(16px,calc(var(--u)*4));
+}
 .tb .when button:active {
   scale: .9;
 }
@@ -1157,6 +1255,7 @@
 .tb .room > * {
   position: absolute;
   transform: translate(-50%,-50%) translate(calc(var(--u)*var(--x,0)),calc(var(--u)*var(--y,0)));
+  transform-origin: calc(var(--u)*var(--x,0)) calc(var(--u)*var(--y,0));
 }
 .tb .zone {
   width: calc(var(--u)*var(--w));
@@ -1178,8 +1277,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--row) - 3.4)),var(--edge0) 0 calc(var(--u)*(var(--row) - 2.9)),var(--edge) 0
-    calc(var(--u)*(var(--row) - var(--lip))),#0000 0 calc(var(--u)*var(--row)));
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 3.4)),var(--edge0) 0 calc(var(--u)*(var(--sh) - 2.9)),var(--edge) 0
+    calc(var(--u)*(var(--sh) - var(--lip))),#0000 0 calc(var(--u)*var(--row)));
 }
 .tb .zone .sign {
   position: absolute;
@@ -1256,7 +1355,7 @@
 }
 .tb .produce .in {
   inset-inline: 0;
-  background: repeating-linear-gradient(#0000 0 calc(var(--u)*var(--row)*.28),#7d4a25 0 calc(var(--u)*(var(--row) - 3.2)),#0000 0 calc(var(--u)*var(--row)));
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*var(--row)*.28),#7d4a25 0 calc(var(--u)*(var(--sh) - 3.2)),#0000 0 calc(var(--u)*var(--row)));
 }
 .tb .front {
   width: calc(var(--u)*var(--w));
@@ -1283,8 +1382,8 @@
   background: none;
 }
 .tb .front.produce::before {
-  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--row) - 6)),#e2a76f 0 calc(var(--u)*(var(--row) - 3.5)),#8f5229 0 calc(var(--u)*(var(--row)
-    - 3)),#0000 0 calc(var(--u)*var(--row)));
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 6)),#e2a76f 0 calc(var(--u)*(var(--sh) - 3.5)),#8f5229 0 calc(var(--u)*(var(--sh) -
+    3)),#0000 0 calc(var(--u)*var(--row)));
 }
 .tb .front.freezer {
   background: none;
@@ -1292,8 +1391,8 @@
 }
 .tb .front.freezer::before {
   inset-inline: calc(var(--u)*1.6);
-  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--row) - 8.4)),#fff 0 calc(var(--u)*(var(--row) - 7.8)),#e9f6fdb0 0 calc(var(--u)*(var(--row)
-    - 3.6)),#7fb4d4 0 calc(var(--u)*(var(--row) - 3.1)),#0000 0 calc(var(--u)*var(--row)));
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 8.4)),#fff 0 calc(var(--u)*(var(--sh) - 7.8)),#e9f6fdb0 0 calc(var(--u)*(var(--sh) -
+    3.6)),#7fb4d4 0 calc(var(--u)*(var(--sh) - 3.1)),#0000 0 calc(var(--u)*var(--row)));
 }
 .tb .zone.empty::after {
   content: 'Tomt';
@@ -1379,13 +1478,20 @@
   transform: translateY(-14%) skewX(14deg) scale(1,.04);
 }
 
+/* leaned in on one place, the others step back */
+.tb.leaning .zone:not(.now),
+.tb.leaning .front:not(.now),
+.tb.leaning .kept.away {
+  opacity: 0;
+}
+
 /* a thing at home */
 .tb .kept {
   width: calc(var(--u)*var(--s));
   height: calc(var(--u)*var(--s));
   z-index: 3;
   touch-action: none;
-  transition: transform .55s var(--spring),opacity .3s,scale .3s var(--spring),filter .3s;
+  transition: transform .55s var(--spring),transform-origin .55s var(--spring),opacity .3s,scale .3s var(--spring),filter .3s;
 }
 .tb .kept::before {
   content: '';
@@ -1445,8 +1551,23 @@
 }
 .tb.reading-labels .kept b {
   display: block;
-  font-size: calc(var(--u)*3.3*var(--f,1)/var(--z));
+  font-size: calc(var(--u)*2.7*var(--f,1));
+  line-height: 1;
   animation: k-pop .3s .25s var(--out) backwards;
+}
+.tb.leaning .kept b {
+  font-size: calc(var(--u)*3.3*var(--g,1)/var(--z));
+}
+.tb:not(.wide,.leaning) .kept:not(.twin) u,
+.tb:not(.wide,.leaning) .kept.twin span,
+.tb:not(.wide,.leaning) .kept span.near,
+.tb.leaning .kept span.afar,
+.tb:not(.wide,.leaning) .kept.mute b {
+  display: none !important;
+}
+.tb.wide .roomhead p,
+.tb .roomhead .said {
+  max-width: none;
 }
 .tb.reading-labels .kept b span {
   display: block;
@@ -1634,15 +1755,26 @@
   gap: calc(var(--u)*3);
   animation: k-pop .4s .2s var(--out) backwards;
 }
+.tb .roomhead .words {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u)*3);
+}
+.tb .roomhead .undo:disabled {
+  display: none;
+}
 .tb .roomhead h2 {
+  flex: none;
   margin: 0;
   font-size: calc(var(--u)*7.4);
   line-height: 1;
   white-space: nowrap;
 }
 .tb .roomhead p {
+  max-width: calc(var(--u)*37);
   font-size: calc(var(--u)*3.7);
-  text-align: right;
+  line-height: 1.15;
   text-wrap: balance;
 }
 .tb .roomhead .said {
@@ -1836,6 +1968,43 @@
   height: calc(var(--u)*var(--row));
   animation: fan0 .45s calc(.2s + var(--i)*25ms) var(--spring) backwards;
 }
+.tb .good.off {
+  visibility: hidden;
+}
+.tb .good.lands {
+  animation: lands .55s var(--spring) backwards;
+}
+@keyframes lands {
+  from {
+    translate: 0 calc(var(--u)*-26);
+    opacity: 0;
+  }
+}
+/* it's there already */
+.tb .good.waves img {
+  animation: waves .7s var(--out);
+}
+@keyframes waves {
+  20%,
+  60% {
+    rotate: -14deg;
+  }
+  40%,
+  80% {
+    rotate: 14deg;
+  }
+}
+.tb .good .thing {
+  position: absolute;
+  inset: 0;
+}
+.tb .good .label {
+  position: absolute;
+  inset: calc(100% - var(--u)*11) 0 0;
+}
+.tb .good .label:active b {
+  scale: .94;
+}
 .tb .good img {
   position: absolute;
   left: 50%;
@@ -1883,15 +2052,16 @@
   background: #ffe68a;
   color: #614600;
 }
-.tb .good:active img {
+.tb .good .thing:active img {
   scale: .92;
 }
-/* its label on the shelf's edge: crossed out when it's in the bag, and a tap on it takes it out again */
+/* its label on the shelf's edge, to turn over: crossed out when it's in the bag */
 .tb .good b {
   position: absolute;
   left: 50%;
-  top: calc(100% - var(--u)*10.2);
+  top: calc(var(--u)*.8);
   translate: -50% 0;
+  transition: scale .2s var(--spring);
   width: max-content;
   max-width: calc(100% - var(--u)*1.2);
   background: #fff;
@@ -2032,9 +2202,52 @@
   border-width: 0 calc(var(--u)*.55) calc(var(--u)*.55) 0;
   rotate: 45deg;
 }
-/* a line to write on, in the counter's middle */
+/* a line to write on, in the counter's middle, and over it what it could be */
 .tb .line {
   position: relative;
+}
+.tb .hints {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--u)*3);
+  translate: -50% 0;
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u)*2);
+  width: calc(var(--u)*94);
+  pointer-events: none;
+}
+.tb .line .hints button {
+  position: relative;
+  inset: auto;
+  aspect-ratio: auto;
+  width: calc(var(--u)*22);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(var(--u)*.6);
+  min-height: 0;
+  padding: calc(var(--u)*1.6) calc(var(--u)*1);
+  border-radius: calc(var(--u)*4);
+  background: #fff;
+  font-size: calc(var(--u)*3.4);
+  line-height: 1.1;
+  box-shadow: 0 2px 10px #14255c44;
+  pointer-events: auto;
+  animation: k-pop .25s var(--out);
+}
+.tb .hints img {
+  width: calc(var(--u)*11);
+  height: calc(var(--u)*11);
+}
+.tb .hints b {
+  overflow-wrap: anywhere;
+}
+.tb .hints i {
+  background: var(--sun);
+  border-radius: 99px;
+  padding: 0 calc(var(--u)*1.6);
+  font-size: calc(var(--u)*2.9);
 }
 .tb .line input {
   width: 100%;
@@ -2128,6 +2341,9 @@
   min-height: calc(var(--u)*6.4);
 }
 
+.tb.wide .kk .floor {
+  bottom: calc(50% + var(--u)*43);
+}
 .tb.wide .kk > .btns {
   left: 50%;
   right: auto;
@@ -2137,10 +2353,31 @@
 .tb.wide .kk:not(.reading) .told {
   left: auto;
   right: calc(50% + var(--u)*50);
-  width: min(calc(var(--u)*66),calc(50% - var(--u)*54));
+  width: min(calc(var(--u)*86),calc(50% - var(--u)*54));
 }
 .tb.wide .kk:not(.reading) .top {
   margin: 0;
+}
+/* read from the stove, which is further from a wide screen */
+.tb.wide .kk:not(.reading) .told {
+  h3 {
+    font-size: calc(var(--u)*10);
+  }
+  h3.s {
+    font-size: calc(var(--u)*8.8);
+  }
+  h3.xs {
+    font-size: calc(var(--u)*7.4);
+  }
+  h3.xxs {
+    font-size: calc(var(--u)*6.2);
+  }
+  .how {
+    font-size: calc(var(--u)*5.2);
+  }
+  :is(.step,.jobs span) {
+    font-size: calc(var(--u)*4.6);
+  }
 }
 .tb.wide .kk:not(.reading) .told h3::before {
   content: none;
@@ -3396,7 +3633,7 @@
 .kk .due {
   left: 50%;
   top: 0;
-  translate: calc(var(--u)*37 - 50%) calc(var(--u)*20);
+  translate: calc(var(--u)*46 - 100%) calc(var(--u)*20);
   z-index: 9;
   background: #ffd84d;
   color: #27183f;
@@ -3431,9 +3668,27 @@
 .kk .oven .deg:empty {
   display: none;
 }
-.tb .kk .top .whole.dyed {
+/* which dish this is for, and how far it has come */
+.kk .step {
+  background: #ffffff80;
+  border-radius: 99px;
+  padding: calc(var(--u)*.7) calc(var(--u)*3);
+  font-size: calc(var(--u)*3.7);
+}
+.kk .step:empty {
+  display: none;
+}
+.kk .step.dyed {
   background: var(--dye);
   color: #fff;
+}
+.tb .kk > .btns .calls {
+  animation: calls .7s ease-in-out 6 alternate;
+}
+@keyframes calls {
+  to {
+    box-shadow: 0 0 0 calc(var(--u)*1.6) #ffd84d88;
+  }
 }
 .kk .sidep .art {
   inset: auto;
@@ -3686,6 +3941,35 @@
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* a broad screen: the whole plan is a card on the counter beside the stove */
+.tb.broad .kk .top .whole {
+  display: none;
+}
+.tb.broad .kk .all {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  inset: calc(var(--u)*46) auto calc(var(--u)*8) calc(50% + var(--u)*60);
+  width: min(calc(var(--u)*92),calc(50% - var(--u)*68));
+  padding: calc(var(--u)*7) calc(var(--u)*5);
+  border-radius: calc(var(--u)*3);
+  background: #fff8f3;
+  box-shadow: 0 calc(var(--u)*2) calc(var(--u)*6) #0a2e2366;
+  .face {
+    display: none;
+  }
+  h3 {
+    margin: 0 calc(var(--u)*1.8) calc(var(--u)*3);
+  }
+  .stop {
+    margin-top: calc(var(--u)*4);
+  }
+}
+.tb.broad .kk:is(.plating,.served) .all {
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* long names on small plates */

@@ -63,7 +63,10 @@ defmodule Tore.Pi do
   @spec refusal_text(term()) :: String.t() | nil
   def refusal_text({:step_failed, reason}), do: refusal_text(reason)
 
-  def refusal_text(:ai_unavailable), do: gettext("AI is off for this household.")
+  def refusal_text(:pi_off), do: gettext("Tore isn't in right now.")
+
+  def refusal_text(:ai_unavailable),
+    do: gettext("Tore isn't in right now. AI is off for this household.")
 
   def refusal_text(:budget_exceeded),
     do:

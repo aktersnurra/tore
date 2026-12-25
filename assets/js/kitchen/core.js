@@ -133,6 +133,13 @@ export const T = {
     return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
   },
 
+  // How wide a word is in the kitchen's own bold letters, at a size of 1.
+  wide(word) {
+    const pen = T.pen ||= document.createElement("canvas").getContext("2d");
+    pen.font = `900 100px ${getComputedStyle(document.querySelector(".tb")).fontFamily}`;
+    return pen.measureText(word).width / 95;
+  },
+
   // Small things kept on this phone.
   kept(name) {
     try {
@@ -237,6 +244,7 @@ export const T = {
       const v = wide ? Math.min(H / 132, W / 190) : u;
       root.style.setProperty("--k", u + "px"); // the stove keeps its own proportions
       root.classList.toggle("wide", wide);
+      root.classList.toggle("broad", W / H > 1.3);
       root.style.setProperty("--u", v + "px");
       fn(W / v, H / v, wide);
     };
