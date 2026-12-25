@@ -235,6 +235,24 @@ defmodule Tore.KitchenTest do
   end
 
   describe "dish/4" do
+    test "brings what it's cooked with that the stove didn't come with, cut and all" do
+      slice = ~s|<g id="kohlrabi-slice"><circle r="13" fill="#e6efc0"/></g>|
+
+      svg =
+        ~s|<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs>#{slice}</defs>| <>
+          ~s|<circle r="38" fill="#a3d050"/><circle r="8" fill="#e6f3c0"/></svg>|
+
+      soup = dish("Soppa", [{"kålrabbi", 2, "st"}, {"smör", 1, "msk"}])
+      assert Kitchen.dish(home_scope(), soup, 4).cuts == %{}
+
+      food = %{name: "kohlrabi", stands_for: "kohlrabi; kålrabbi", svg: svg}
+      {:ok, [_]} = Tore.PictureBank.add_food(home_scope(), Map.put(food, :shown_on, ["kålrabbi"]))
+
+      soup = Recipes.get!(home_scope(), soup.id)
+      assert %{cuts: cuts, parts: [["kohlrabi" | _] | _]} = Kitchen.dish(home_scope(), soup, 4)
+      assert cuts == %{"kohlrabi" => slice}
+    end
+
     test "says of each thing whether it's at home, on the list, or missing" do
       stew = dish("Gryta", [{"lök", 2, "st"}, {"grädde", 3, "dl"}, {"ris", 4, "dl"}])
       stock("lök")

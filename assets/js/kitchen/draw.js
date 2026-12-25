@@ -1,4 +1,4 @@
-import { T } from "./core";
+import { FOOD, T } from "./core";
 
 /* Pictures of food. pi draws a dish as SVG, made of named parts (harness/tasks/draw_dish.md); the kitchen reads it, keeps
    the parts and uses them again. Nothing a model writes reaches the page as it is: it is read into a dead document and
@@ -231,6 +231,13 @@ import { T } from "./core";
     pancake: ["pancake"],
     egg: ["boiled-egg-half"],
     butter: ["butter-knob"],
+    leek: ["spring-onion"],
+    cabbage: ["lettuce-leaf"],
+    sweet_potato: ["carrot-piece"],
+    eggplant: ["aubergine-slice"],
+    asparagus: ["asparagus-spear"],
+    peas: ["pea"],
+    pear: ["apple-slice"],
   };
   const WHOLE = {
     salmon: ["salmon-fillet", 1, 20],
@@ -261,10 +268,22 @@ import { T } from "./core";
     butter: ["butter-knob", 1, 13],
     lettuce: ["lettuce-leaf", 6, 11],
     kale: ["kale-leaf", 7, 10],
+    peas: ["pea", 16, 4],
+    asparagus: ["asparagus-spear", 6, 14],
   };
   const mince = (k, words) =>
       ["beef", "pork", "lamb", "chicken", "turkey"].includes(k) && /färs|taco/i.test(words),
     steak = /entrec|biff|steak|oxfil|kotlett/i;
+  // Foods from the picture bank a dish is made of, each with the piece it becomes under the knife, if it has one.
+  T.learnFoods = (cuts) => {
+    for (const [k, piece] of Object.entries(cuts || {})) {
+      FOOD[k] = true;
+      const d = piece && T.readDrawing(`<svg><defs>${piece}</defs></svg>`), id = d && Object.keys(d.parts)[0];
+      if (!id) continue;
+      T.keepParts(d);
+      CUT[k] = [id];
+    }
+  };
   const have = (id) => T.parts[id] ? id : null;
   T.cut = (k, words, i = 0) => {
     if (mince(k, words)) return have("mince-crumb");

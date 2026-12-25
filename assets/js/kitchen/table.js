@@ -168,6 +168,7 @@ export const mount = (root, page) => {
     for (const d of page.read("dishes") || []) {
       const was = dishes[d.id], raw = JSON.stringify(d);
       if (was && was.raw === raw) continue;
+      T.learnFoods(d.cuts);
       const read = T.readScore({ name: d.name, min: d.min, art: d.art, parts: d.moves });
       dishes[d.id] = {
         ...d,
@@ -981,6 +982,7 @@ export const mount = (root, page) => {
     cook(day(s.day) ? s.day : days[0].key, s.snap.plan, s);
   };
   const learnOne = (d) => {
+    T.learnFoods(d.cuts);
     const read = T.readScore({ name: d.name, min: d.min, art: d.art, parts: d.moves });
     dishes[d.id] = {
       ...d,

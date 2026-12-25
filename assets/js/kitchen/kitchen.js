@@ -28,6 +28,7 @@ import { FOOD, T } from "./core";
     tomato: "#c43a22",
     fish: "#d9a066",
     soda: "#4a2a18",
+    soy: "#3a1c10",
   };
   const dry = {
       yeast: "#d8bf8e",
@@ -54,8 +55,9 @@ import { FOOD, T } from "./core";
       chili: "#c5281a",
       chocolate: "#5a3420",
       ginger: "#e6b85c",
+      spices: "#b5601c",
     },
-    dash = ["lemon", "lime", "olive_oil", "vinegar", "honey"];
+    dash = ["lemon", "lime", "olive_oil", "vinegar", "honey", "soy"];
   const WATER = wet.water,
     // Stays itself when it is stirred in a pan; flour and sugar go into what they lie in.
     GRAINS = ["rice", "lentil", "quinoa", "corn", "peanut", "almond", "walnut"],

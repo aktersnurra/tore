@@ -12,7 +12,21 @@ defmodule Tore.Kitchen do
 
   import Ecto.Query, only: [from: 2]
 
-  alias Tore.{Budget, Costs, Deals, Money, Pantry, Planning, Recipes, Repo, Scope, Shop, Streams}
+  alias Tore.{
+    Budget,
+    Costs,
+    Deals,
+    Money,
+    Pantry,
+    PictureBank,
+    Planning,
+    Recipes,
+    Repo,
+    Scope,
+    Shop,
+    Streams
+  }
+
   alias Tore.Pantry.{Icons, Lasts, PantryItem}
   alias Tore.Planning.State
   alias Tore.Recipes.{Ingredient, Moves, Recipe}
@@ -234,6 +248,8 @@ defmodule Tore.Kitchen do
     home = Pantry.at_home(scope, names(recipe))
     unsure = Map.new(home.unsure, &{&1.name, &1.id})
 
+    moves = recipe |> Moves.for_recipe(servings) |> swapped(swaps)
+
     recipe
     |> face(servings)
     |> Map.merge(%{
@@ -259,9 +275,21 @@ defmodule Tore.Kitchen do
             unsure[name]
           ]
         end,
-      moves: recipe |> Moves.for_recipe(servings) |> swapped(swaps)
+      moves: moves,
+      # What it's cooked with that isn't among the pictures the stove came with.
+      cuts: PictureBank.cuts(foods(moves) ++ Enum.map(recipe.recipe_ingredients, &icon/1))
     })
   end
+
+  defp foods(moves),
+    do:
+      for(
+        %{"steps" => steps} <- moves,
+        step <- steps,
+        food <- List.wrap(step["food"]),
+        uniq: true,
+        do: food
+      )
 
   @doc "A recipe as a plate on the rack: what it's called and how it looks, and not how it's made."
   @spec face(Recipe.t(), pos_integer() | nil) :: map()

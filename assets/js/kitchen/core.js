@@ -103,6 +103,21 @@ export const T = {
     walnut: "valnötter",
     water: "vatten",
     watermelon: "vattenmelon",
+    leek: "purjolök",
+    cauliflower: "blomkål",
+    cabbage: "kål",
+    beetroot: "rödbetor",
+    sweet_potato: "sötpotatis",
+    eggplant: "aubergine",
+    asparagus: "sparris",
+    peas: "ärtor",
+    pumpkin: "pumpa",
+    pear: "päron",
+    raspberry: "hallon",
+    pineapple: "ananas",
+    mango: "mango",
+    spices: "kryddor",
+    soy: "soja",
   },
   still: matchMedia("(prefers-reduced-motion: reduce)"),
   long: (min) =>
@@ -189,7 +204,7 @@ export const T = {
     n.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
     return n;
   },
-  src: (key) => `/images/food/${FOOD[key] ? key : "jar"}.svg`,
+  src: (key) => `/images/food/${key}.svg`,
   food: (key, cls = "") => {
     const i = T.el("img", { src: T.src(key), alt: "", draggable: "false" });
     i.className = cls;
@@ -226,5 +241,6 @@ export const T = {
   },
 };
 
-/* The foods there are pictures of (`Tore.Pantry.Icons`), as keys. */
+/* The foods there are pictures of (`Tore.Pantry.Icons`), as keys. Those drawn since the app was made are added when a
+   dish that uses one comes (`T.learnFoods`). */
 export const FOOD = Object.fromEntries(Object.keys(T.sv).map((k) => [k, true]));
