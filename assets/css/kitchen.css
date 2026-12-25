@@ -116,6 +116,7 @@
   z-index: 12;
   pointer-events: none;
   background: radial-gradient(circle at 50% 46%,#ffd98a24 0 18%,#0000 46%,#1b1650 135%);
+  opacity: var(--evening,0);
 }
 /* on a desk the lamp reaches what lies beside the table too */
 .tb.desk .dusk {
