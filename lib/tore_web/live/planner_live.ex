@@ -513,31 +513,12 @@ defmodule ToreWeb.PlannerLive do
 
         <%!-- The two views, then planning what's still open --%>
         <div class="mt-7 flex items-center gap-1 pb-1.5">
-          <div class="flex gap-1" role="tablist">
-            <button
-              :for={
-                {view, icon, label} <- [
-                  {:week, "ph-list-bullets", gettext("Week")},
-                  {:month, "ph-calendar-blank", gettext("Month")}
-                ]
-              }
-              type="button"
-              phx-click="set_plan_view"
-              phx-value-view={view}
-              role="tab"
-              aria-selected={to_string(@view == view)}
-              data-plan-view={view}
-              class={[
-                "view-tab press inline-flex h-8 items-center gap-1.5 rounded-[var(--r-sm)] px-2",
-                @view == view && "is-open",
-                @view != view && "text-[color:var(--muted)]"
-              ]}
-              style="font-size: 14px; font-weight: 600;"
-            >
-              <.icon name={icon} class="size-4" />
-              {label}
-            </button>
-          </div>
+          <.tabs
+            items={[%{id: "week", label: gettext("Week")}, %{id: "month", label: gettext("Month")}]}
+            active={to_string(@view)}
+            event="set_plan_view"
+            param="view"
+          />
           <span class="flex-1"></span>
           <button
             :if={@view == :week and open_days(@plan_state, @week_start, @today) > 0}
@@ -545,7 +526,7 @@ defmodule ToreWeb.PlannerLive do
             phx-click="plan_week"
             disabled={@pi_working != nil}
             data-role="plan-week"
-            class="pill pill-lamp press h-8 px-3"
+            class="pill pill-lamp press"
           >
             {ngettext(
               "Plan %{count} day",
@@ -571,7 +552,7 @@ defmodule ToreWeb.PlannerLive do
           <button
             type="button"
             phx-click="undo_auto_plan"
-            class="press h-11 shrink-0 rounded-[var(--r-pill)] px-3 font-semibold text-[color:var(--accent-ink)] phx-click-loading:opacity-60"
+            class="pill press"
           >
             {gettext("Undo")}
           </button>
@@ -625,12 +606,7 @@ defmodule ToreWeb.PlannerLive do
               phx-click="set_week_mode"
               phx-value-mode={mode}
               aria-pressed={to_string(@current_week_mode == mode)}
-              class={[
-                "press h-9 rounded-full px-3.5 text-[14px] font-semibold",
-                @current_week_mode == mode && "bg-[color:var(--text)] text-[color:var(--bg)]",
-                @current_week_mode != mode &&
-                  "bg-[var(--sunken)] text-[color:var(--muted)] hover:text-[var(--text)]"
-              ]}
+              class="pill pill-sm press"
             >
               {week_mode_label(mode)}
             </button>
@@ -887,7 +863,7 @@ defmodule ToreWeb.PlannerLive do
       end)
 
     case next do
-      {d, _} -> String.capitalize(d)
+      {d, _} -> day_name(d)
       nil -> nil
     end
   end
@@ -917,403 +893,289 @@ defmodule ToreWeb.PlannerLive do
       )
 
     ~H"""
-    <%!-- Backdrop: JS-only dismiss so phx-click on backdrop can't swallow card clicks --%>
-    <div class="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4">
-      <%!-- The actual dimmed backdrop, purely decorative — dismiss handled below --%>
-      <div class="absolute inset-0 bg-black/40" phx-click="close_slot"></div>
+    <.bottom_sheet
+      id="day-sheet"
+      title={
+        if @slot_action.flipped,
+          do: gettext("Choose a recipe"),
+          else: slot_label(@slot_action.slot_key)
+      }
+      back={@slot_action.flipped && "flip_slot"}
+      on_close="close_slot"
+      class=""
+    >
+      <div :if={!@slot_action.flipped} class="settle">
+        <%= if @selected_recipe do %>
+          <div class="on-cloth flex justify-center py-5">
+            <.plate dish={@selected_recipe} class="size-44" width={720} />
+          </div>
+          <div class="px-5 pt-4">
+            <p class="t-head">
+              {@selected_recipe.title}
+            </p>
+            <div :if={@selected_recipe.tags != []} class="flex flex-wrap gap-1.5 mt-2">
+              <.chip :for={tag <- Enum.take(@selected_recipe.tags, 3)} tone={:accent}>
+                {tag.name}
+              </.chip>
+            </div>
+          </div>
+        <% else %>
+          <div class="px-5">
+            <p class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
+              {if @slot_action.eating_out,
+                do: gettext("Eating out. Change recipe to cook instead."),
+                else: gettext("No meal chosen yet — tap Change recipe to pick one.")}
+            </p>
+          </div>
+        <% end %>
 
-      <%!-- Card wrapper sits above the backdrop; ESC closes, outside-click closes --%>
-      <div
-        class="relative w-full md:max-w-md"
-        phx-window-keydown="close_slot"
-        phx-key="Escape"
-      >
         <div class={[
-          "slot-panel-wrap bg-[var(--surface)] rounded-[var(--r-xl)] shadow-[var(--shadow-pop)]",
-          @slot_action.flipped && "is-flipped"
+          "px-5 py-4 space-y-4",
+          @slot_action.skipped && "opacity-40 pointer-events-none"
         ]}>
-          <%!-- FRONT PANEL --%>
-          <div class="slot-panel slot-panel-front overflow-hidden rounded-[var(--r-xl)]">
-            <header class="flex items-center justify-between px-6 py-4 border-b border-[color:var(--hairline)]">
-              <h2 class="t-head">
-                {slot_label(@slot_action.slot_key)}
-              </h2>
-              <button
-                type="button"
-                phx-click="close_slot"
-                class="size-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[color:var(--muted)] hover:bg-[color:var(--hairline)]"
-              >
-                <.icon name="ph-x" class="size-5" />
-              </button>
-            </header>
-
-            <%= if @selected_recipe do %>
-              <div class="on-cloth flex justify-center py-5">
-                <.plate dish={@selected_recipe} class="size-44" width={720} />
-              </div>
-              <div class="px-6 pt-4">
-                <p class="t-head">
-                  {@selected_recipe.title}
-                </p>
-                <div :if={@selected_recipe.tags != []} class="flex flex-wrap gap-1.5 mt-2">
-                  <.chip :for={tag <- Enum.take(@selected_recipe.tags, 3)} tone={:accent}>
-                    {tag.name}
-                  </.chip>
-                </div>
-              </div>
-            <% else %>
-              <div class="px-6 pt-6 pb-2">
-                <p class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
-                  {if @slot_action.eating_out,
-                    do: gettext("Eating out. Change recipe to cook instead."),
-                    else: gettext("No meal chosen yet — tap Change recipe to pick one.")}
-                </p>
-              </div>
-            <% end %>
-
-            <div class={[
-              "px-6 py-5 space-y-4",
-              @slot_action.skipped && "opacity-40 pointer-events-none"
-            ]}>
-              <div class="flex items-center justify-between">
-                <span
-                  class="text-[color:var(--muted)]"
-                  style="font-size: var(--t-meta); font-weight: 500;"
-                >
-                  {gettext("Portions")}
-                </span>
-                <div class="inline-flex items-center gap-3">
-                  <button
-                    type="button"
-                    phx-click="dec_servings"
-                    class="size-9 inline-flex items-center justify-center rounded-[var(--r-md)] border border-[color:var(--border)] hover:border-[color:var(--subtle)]"
-                  >
-                    <.icon name="ph-minus" class="size-4" />
-                  </button>
-                  <span class="t-head w-6 text-center tabular-nums">
-                    {@slot_action.servings}
-                  </span>
-                  <button
-                    type="button"
-                    phx-click="inc_servings"
-                    class="size-9 inline-flex items-center justify-center rounded-[var(--r-md)] border border-[color:var(--border)] hover:border-[color:var(--subtle)]"
-                  >
-                    <.icon name="ph-plus" class="size-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div
-                :if={@days_after != [] and @slot_action.selected_recipe_id}
-                class="flex items-start gap-3"
-              >
-                <span
-                  class="text-[color:var(--muted)] mt-1.5"
-                  style="font-size: var(--t-meta); font-weight: 500;"
-                >
-                  {gettext("Leftovers for")}
-                </span>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    :for={d <- @days_after}
-                    type="button"
-                    phx-click="toggle_leftover_day"
-                    phx-value-day={"#{d}_dinner"}
-                    class={[
-                      "h-7 px-2.5 rounded-[var(--r-pill)] capitalize transition-colors",
-                      MapSet.member?(@slot_action.leftover_days, "#{d}_dinner") &&
-                        "bg-[color:var(--accent-soft)] text-[color:var(--accent-ink)] font-medium",
-                      !MapSet.member?(@slot_action.leftover_days, "#{d}_dinner") &&
-                        "bg-[color:var(--hairline)] text-[color:var(--muted)] hover:text-[var(--text)]"
-                    ]}
-                    style="font-size: var(--t-meta);"
-                  >
-                    {String.capitalize(d)}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="px-6 pb-5 border-t border-[color:var(--hairline)] pt-4 flex flex-wrap items-center gap-x-2 gap-y-2 [&>button]:whitespace-nowrap">
-              <button
-                type="button"
-                phx-click="flip_slot"
-                class="inline-flex items-center gap-1.5 text-[color:var(--accent)] hover:underline"
-                style="font-size: var(--t-meta); font-weight: 500;"
-              >
-                <.icon name="ph-arrows-clockwise" class="size-4" /> {gettext("Change recipe")}
-              </button>
-
-              <button
-                :if={!@dinner? and Map.has_key?(@plan_state.slots, @slot_action.slot_key)}
-                type="button"
-                phx-click="remove_meal"
-                phx-value-slot_key={@slot_action.slot_key}
-                data-role={"remove-#{meal(@slot_action.slot_key)}"}
-                aria-label={
-                  if meal(@slot_action.slot_key) == "bake",
-                    do: gettext("Remove baking"),
-                    else: gettext("Remove lunch")
-                }
-                class="inline-grid size-8 place-items-center rounded-[var(--r-pill)] text-[color:var(--muted)] transition-colors hover:text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
-              >
-                <.icon name="ph-trash" class="size-4" />
-              </button>
-
-              <button
-                :for={beside <- ~w(lunch bake)}
-                :if={
-                  @dinner? and
-                    !Map.has_key?(@plan_state.slots, same_day(@slot_action.slot_key, beside))
-                }
-                type="button"
-                phx-click="open_beside"
-                phx-value-meal={beside}
-                data-role={"add-#{beside}"}
-                class="inline-flex items-center gap-2 rounded-[var(--r-pill)] px-3 h-8 text-[color:var(--muted)] transition-colors hover:text-[var(--text)] hover:bg-[color:var(--hairline)]"
-                style="font-size: var(--t-meta);"
-              >
-                <.icon name="ph-plus" class="size-4" /> {meal_name(beside)}
-              </button>
-
-              <button
-                :if={@dinner?}
-                type="button"
-                phx-click="toggle_skipped"
-                class={[
-                  "inline-flex items-center gap-2 rounded-[var(--r-pill)] px-3 h-8 transition-colors",
-                  @slot_action.skipped &&
-                    "bg-[color:var(--warn-soft)] text-[color:var(--warn)] font-medium",
-                  !@slot_action.skipped &&
-                    "text-[color:var(--muted)] hover:text-[var(--text)] hover:bg-[color:var(--hairline)]"
-                ]}
-                style="font-size: var(--t-meta);"
-              >
-                <.icon
-                  name={if @slot_action.skipped, do: "ph-x-circle", else: "ph-x-circle"}
-                  class="size-4"
-                />
-                {if @slot_action.skipped, do: gettext("Skipped"), else: gettext("Skip dinner")}
-              </button>
-
-              <button
-                :if={@dinner?}
-                type="button"
-                phx-click="toggle_eating_out"
-                class={[
-                  "inline-flex items-center gap-2 rounded-[var(--r-pill)] px-3 h-8 transition-colors",
-                  @slot_action.eating_out_open &&
-                    "bg-[color:var(--accent-soft)] text-[color:var(--accent)] font-medium",
-                  !@slot_action.eating_out_open &&
-                    "text-[color:var(--muted)] hover:text-[var(--text)] hover:bg-[color:var(--hairline)]"
-                ]}
-                style="font-size: var(--t-meta);"
-              >
-                <.icon name="ph-storefront" class="size-4" />
-                {gettext("Eating out")}
-              </button>
-
-              <button
-                type="button"
-                phx-click="toggle_pinned"
-                class={[
-                  "inline-flex items-center gap-2 rounded-[var(--r-pill)] px-3 h-8 transition-colors",
-                  @slot_action.pinned &&
-                    "bg-[color:var(--accent-soft)] text-[color:var(--accent)] font-medium",
-                  !@slot_action.pinned &&
-                    "text-[color:var(--muted)] hover:text-[var(--text)] hover:bg-[color:var(--hairline)]"
-                ]}
-                style="font-size: var(--t-meta);"
-              >
-                <.icon
-                  name={if @slot_action.pinned, do: "ph-lock", else: "ph-lock-open"}
-                  class="size-4"
-                />
-                {if @slot_action.pinned, do: gettext("Pinned"), else: gettext("Pin this day")}
-              </button>
-            </div>
-
-            <form
-              :if={@slot_action.eating_out_open}
-              id="eating-out-form"
-              phx-submit="save_eating_out"
-              class="px-6 pb-5 space-y-3"
+          <div class="flex items-center justify-between">
+            <span
+              class="text-[color:var(--muted)]"
+              style="font-size: var(--t-meta); font-weight: 500;"
             >
-              <.field
-                name="place"
-                label={gettext("Place (optional)")}
-                value={@slot_action.dining && @slot_action.dining.place}
-              />
-              <.field
-                name="amount"
-                type="number"
-                step="0.01"
-                min="0"
-                label={gettext("Total, kr (optional)")}
-                value={@slot_action.dining && @slot_action.dining.amount}
-              />
-              <div class="flex gap-3">
-                <.button type="submit" variant={:primary} size={:md} full>
-                  {gettext("Save")}
-                </.button>
-                <.button
-                  :if={@slot_action.eating_out}
-                  type="button"
-                  phx-click="clear_eating_out"
-                  variant={:ghost}
-                  size={:md}
-                >
-                  {gettext("Not eating out")}
-                </.button>
-              </div>
-            </form>
-
-            <form phx-submit="slot_command" class="px-6 pb-6">
-              <.field
-                id="slot-command"
-                name="command"
-                autocomplete="off"
-                placeholder={gettext("Anything about this day…")}
-                aria-label={gettext("Anything about this day…")}
-                send={gettext("Send")}
-                enterkeyhint="send"
-              />
-            </form>
+              {gettext("Portions")}
+            </span>
+            <div class="inline-flex items-center gap-3">
+              <button
+                type="button"
+                phx-click="dec_servings"
+                class="step-btn press"
+              >
+                <.icon name="ph-minus" class="size-4" />
+              </button>
+              <span class="t-head w-6 text-center tabular-nums">
+                {@slot_action.servings}
+              </span>
+              <button
+                type="button"
+                phx-click="inc_servings"
+                class="step-btn press"
+              >
+                <.icon name="ph-plus" class="size-4" />
+              </button>
+            </div>
           </div>
 
-          <%!-- BACK PANEL (recipe browser) --%>
           <div
-            class="slot-panel slot-panel-back overflow-hidden rounded-[var(--r-xl)] flex flex-col"
-            style="max-height: 80vh;"
+            :if={@days_after != [] and @slot_action.selected_recipe_id}
+            class="flex items-start gap-3"
           >
-            <header class="flex items-center gap-3 px-6 py-4 border-b border-[color:var(--hairline)] shrink-0">
+            <span
+              class="text-[color:var(--muted)] mt-1.5"
+              style="font-size: var(--t-meta); font-weight: 500;"
+            >
+              {gettext("Leftovers for")}
+            </span>
+            <div class="flex flex-wrap gap-1.5">
               <button
+                :for={d <- @days_after}
                 type="button"
-                phx-click="flip_slot"
-                class="size-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[color:var(--muted)] hover:bg-[color:var(--hairline)]"
+                phx-click="toggle_leftover_day"
+                phx-value-day={"#{d}_dinner"}
+                aria-pressed={to_string(MapSet.member?(@slot_action.leftover_days, "#{d}_dinner"))}
+                class="pill pill-sm press"
               >
-                <.icon name="ph-caret-left" class="size-5" />
+                {day_name(d)}
               </button>
-              <h2 class="t-head">
-                {gettext("Choose a recipe")}
-              </h2>
-            </header>
-
-            <div class="flex-1 overflow-y-auto px-6 pt-4 pb-6 space-y-4">
-              <form phx-change="search_slot_recipes">
-                <.field
-                  id="slot-search"
-                  name="q"
-                  value={@slot_action.search}
-                  placeholder={gettext("Search recipes…")}
-                  aria-label={gettext("Search recipes…")}
-                >
-                  <:leading>
-                    <.icon
-                      name="ph-magnifying-glass"
-                      class="size-5 shrink-0 text-[color:var(--muted)]"
-                    />
-                  </:leading>
-                </.field>
-              </form>
-
-              <%= if @slot_action.search == "" do %>
-                <section>
-                  <h3 class="section-label mb-2">
-                    {gettext("Suggested")}
-                  </h3>
-
-                  <ToreWeb.DishChoices.dish_choices
-                    choices={@slot_action.suggestions}
-                    event="pick_recipe"
-                    prices={@slot_action.prices}
-                    selected_id={@slot_action.selected_recipe_id}
-                    loading={@slot_action.loading_suggestions}
-                  />
-                </section>
-              <% end %>
-
-              <section>
-                <h3 class="section-label mb-2">
-                  {if @slot_action.search == "", do: gettext("All recipes"), else: gettext("Results")}
-                </h3>
-                <ul class="space-y-2">
-                  <.recipe_pick_row
-                    :for={r <- @other_recipes}
-                    recipe={r}
-                    reasons={[]}
-                    selected={@slot_action.selected_recipe_id == r.id}
-                  />
-                </ul>
-                <p
-                  :if={@other_recipes == [] and @slot_action.search != ""}
-                  class="text-[color:var(--muted)] py-2"
-                  style="font-size: var(--t-meta);"
-                >
-                  {gettext("No recipes match.")}
-                </p>
-              </section>
             </div>
           </div>
         </div>
+
+        <div class="flex flex-wrap items-center gap-2 px-5 pb-4">
+          <button
+            type="button"
+            phx-click="flip_slot"
+            class="pill pill-lamp press w-full"
+          >
+            <.icon name="ph-arrows-clockwise" /> {gettext("Change recipe")}
+          </button>
+
+          <button
+            :if={!@dinner? and Map.has_key?(@plan_state.slots, @slot_action.slot_key)}
+            type="button"
+            phx-click="remove_meal"
+            phx-value-slot_key={@slot_action.slot_key}
+            data-role={"remove-#{meal(@slot_action.slot_key)}"}
+            aria-label={
+              if meal(@slot_action.slot_key) == "bake",
+                do: gettext("Remove baking"),
+                else: gettext("Remove lunch")
+            }
+            class="pill pill-danger press"
+          >
+            <.icon name="ph-trash" />
+          </button>
+
+          <button
+            :for={beside <- ~w(lunch bake)}
+            :if={
+              @dinner? and
+                !Map.has_key?(@plan_state.slots, same_day(@slot_action.slot_key, beside))
+            }
+            type="button"
+            phx-click="open_beside"
+            phx-value-meal={beside}
+            data-role={"add-#{beside}"}
+            class="pill press"
+          >
+            <.icon name="ph-plus" /> {meal_name(beside)}
+          </button>
+
+          <button
+            :if={@dinner?}
+            type="button"
+            phx-click="toggle_skipped"
+            aria-pressed={to_string(@slot_action.skipped)}
+            class="pill press"
+          >
+            <.icon name="ph-x-circle" />
+            {if @slot_action.skipped, do: gettext("Skipped"), else: gettext("Skip dinner")}
+          </button>
+
+          <button
+            :if={@dinner?}
+            type="button"
+            phx-click="toggle_eating_out"
+            aria-pressed={to_string(@slot_action.eating_out_open)}
+            class="pill press"
+          >
+            <.icon name="ph-storefront" class="size-4" />
+            {gettext("Eating out")}
+          </button>
+
+          <button
+            type="button"
+            phx-click="toggle_pinned"
+            aria-pressed={to_string(@slot_action.pinned)}
+            class="pill press"
+          >
+            <.icon
+              name={if @slot_action.pinned, do: "ph-lock", else: "ph-lock-open"}
+              class="size-4"
+            />
+            {if @slot_action.pinned, do: gettext("Pinned"), else: gettext("Pin this day")}
+          </button>
+        </div>
+
+        <form
+          :if={@slot_action.eating_out_open}
+          id="eating-out-form"
+          phx-submit="save_eating_out"
+          class="px-5 pb-5 space-y-3"
+        >
+          <.field
+            name="place"
+            label={gettext("Place (optional)")}
+            value={@slot_action.dining && @slot_action.dining.place}
+          />
+          <.field
+            name="amount"
+            type="number"
+            step="0.01"
+            min="0"
+            label={gettext("Total, kr (optional)")}
+            value={@slot_action.dining && @slot_action.dining.amount}
+          />
+          <div class="flex gap-3">
+            <.button type="submit" variant={:primary} size={:md} full>
+              {gettext("Save")}
+            </.button>
+            <.button
+              :if={@slot_action.eating_out}
+              type="button"
+              phx-click="clear_eating_out"
+              variant={:ghost}
+              size={:md}
+            >
+              {gettext("Not eating out")}
+            </.button>
+          </div>
+        </form>
+
+        <form phx-submit="slot_command" class="px-5">
+          <.field
+            id="slot-command"
+            name="command"
+            autocomplete="off"
+            placeholder={gettext("Anything about this day…")}
+            aria-label={gettext("Anything about this day…")}
+            send={gettext("Send")}
+            enterkeyhint="send"
+          />
+        </form>
       </div>
-    </div>
+
+      <div :if={@slot_action.flipped} class="settle space-y-4 px-5">
+        <form phx-change="search_slot_recipes">
+          <.field
+            id="slot-search"
+            name="q"
+            value={@slot_action.search}
+            placeholder={gettext("Search recipes…")}
+            aria-label={gettext("Search recipes…")}
+          >
+            <:leading>
+              <.icon
+                name="ph-magnifying-glass"
+                class="size-5 shrink-0 text-[color:var(--muted)]"
+              />
+            </:leading>
+          </.field>
+        </form>
+
+        <%= if @slot_action.search == "" do %>
+          <section>
+            <h3 class="section-label mb-2">
+              {gettext("Suggested")}
+            </h3>
+
+            <ToreWeb.DishChoices.dish_choices
+              choices={@slot_action.suggestions}
+              event="pick_recipe"
+              prices={@slot_action.prices}
+              selected_id={@slot_action.selected_recipe_id}
+              loading={@slot_action.loading_suggestions}
+            />
+          </section>
+        <% end %>
+
+        <section>
+          <h3 class="section-label mb-2">
+            {if @slot_action.search == "", do: gettext("All recipes"), else: gettext("Results")}
+          </h3>
+          <ToreWeb.DishChoices.dish_choices
+            choices={Enum.map(@other_recipes, &%{recipe: &1, reasons: time_and_portions(&1)})}
+            event="pick_recipe"
+            selected_id={@slot_action.selected_recipe_id}
+          />
+          <p
+            :if={@other_recipes == [] and @slot_action.search != ""}
+            class="text-[color:var(--muted)] py-2"
+            style="font-size: var(--t-meta);"
+          >
+            {gettext("No recipes match.")}
+          </p>
+        </section>
+      </div>
+    </.bottom_sheet>
     """
   end
 
-  attr :recipe, :any, required: true
-  attr :reasons, :list, default: []
-  attr :price, :string, default: nil
-  attr :selected, :boolean, default: false
+  defp time_and_portions(recipe) do
+    minutes = (recipe.prep_time_minutes || 0) + (recipe.cook_time_minutes || 0)
 
-  defp recipe_pick_row(assigns) do
-    total = (assigns.recipe.prep_time_minutes || 0) + (assigns.recipe.cook_time_minutes || 0)
-    assigns = assign(assigns, total_min: total)
-
-    ~H"""
-    <li>
-      <button
-        type="button"
-        phx-click="pick_recipe"
-        phx-value-id={@recipe.id}
-        class={[
-          "w-full flex items-start gap-3 p-3 rounded-[var(--r-lg)] border text-left transition-colors",
-          @selected && "border-[color:var(--accent)] bg-[color:var(--accent-soft)]/40",
-          !@selected && "border-[color:var(--border)] hover:border-[color:var(--subtle)]"
-        ]}
-      >
-        <.plate dish={@recipe} class="size-14" />
-        <div class="flex-1 min-w-0">
-          <p class="font-semibold text-[var(--text)] truncate" style="font-size: var(--t-body);">
-            {@recipe.title}
-          </p>
-          <p class="mt-0.5 text-[color:var(--muted)] truncate" style="font-size: var(--t-meta);">
-            <%= if @reasons != [] do %>
-              {Enum.join(@reasons, " · ")}
-            <% else %>
-              {if @total_min > 0, do: gettext("%{n} min", n: @total_min), else: ""}{if @recipe.base_servings,
-                do: " · #{gettext("%{n} portions", n: @recipe.base_servings)}",
-                else: ""}
-            <% end %>
-          </p>
-        </div>
-        <span
-          :if={@price}
-          data-role="price-diff"
-          class={[
-            "num shrink-0 self-center",
-            if(String.starts_with?(@price, "−"),
-              do: "text-[color:var(--done)] font-medium",
-              else: "text-[color:var(--muted)]"
-            )
-          ]}
-          style="font-size: var(--t-meta);"
-        >
-          {@price}
-        </span>
-      </button>
-    </li>
-    """
+    [
+      minutes > 0 && gettext("%{n} min", n: minutes),
+      recipe.base_servings && gettext("%{n} portions", n: recipe.base_servings)
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" · ")
+    |> List.wrap()
   end
 
   # A month as weeks of seven days, Monday first; the days of the months around it are nil.

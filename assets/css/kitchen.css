@@ -714,6 +714,35 @@
   margin-top: calc(var(--u)*1.2);
   text-wrap: pretty;
 }
+.tb .napkin .x {
+  position: absolute;
+  top: calc(var(--u)*3);
+  right: calc(var(--u)*3);
+  display: grid;
+  place-items: center;
+  width: max(calc(var(--u)*9.5),36px);
+  height: max(calc(var(--u)*9.5),36px);
+  min-height: 0;
+  padding: 0;
+}
+.tb .napkin .x svg {
+  width: 52%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tb .napkin h3 {
+  padding-right: calc(var(--u)*11);
+}
+.tb .napkin > .btns:only-child {
+  padding-right: calc(var(--u)*12);
+  .x {
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
 .tb .btns {
   display: flex;
   flex-wrap: wrap;

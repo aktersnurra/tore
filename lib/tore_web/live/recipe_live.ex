@@ -526,31 +526,15 @@ defmodule ToreWeb.RecipeLive do
 
           <%!-- The toolbar: the two views, then search, filters and New --%>
           <div class="mt-6 flex items-center gap-1 pb-1.5">
-            <div class="flex gap-1" role="tablist">
-              <button
-                :for={
-                  {view, icon, label} <- [
-                    {:gallery, "ph-squares-four", gettext("Gallery")},
-                    {:list, "ph-list-bullets", gettext("List")}
-                  ]
-                }
-                type="button"
-                phx-click="set_view"
-                phx-value-view={view}
-                role="tab"
-                aria-selected={to_string(@view == view)}
-                aria-label={label}
-                title={label}
-                data-view={view}
-                class={[
-                  "view-tab press grid size-8 place-items-center rounded-[var(--r-sm)]",
-                  @view == view && "is-open",
-                  @view != view && "text-[color:var(--muted)]"
-                ]}
-              >
-                <.icon name={icon} class="size-5" />
-              </button>
-            </div>
+            <.tabs
+              items={[
+                %{id: "gallery", icon: "ph-squares-four", label: gettext("Gallery")},
+                %{id: "list", icon: "ph-list-bullets", label: gettext("List")}
+              ]}
+              active={to_string(@view)}
+              event="set_view"
+              param="view"
+            />
             <span class="flex-1"></span>
             <button
               type="button"
@@ -579,7 +563,7 @@ defmodule ToreWeb.RecipeLive do
               aria-label={gettext("New recipe")}
               title={gettext("New recipe")}
               data-role="new-recipe"
-              class="press ml-1 grid size-8 place-items-center rounded-[var(--r-md)] bg-[var(--accent)] text-[color:var(--on-accent)] hover:bg-[var(--accent-hover)]"
+              class="press ml-1 grid size-11 place-items-center rounded-full bg-[var(--accent)] text-[color:var(--on-accent)] hover:bg-[var(--accent-hover)]"
             >
               <.icon name="ph-plus" class="size-5" />
             </button>
@@ -609,42 +593,30 @@ defmodule ToreWeb.RecipeLive do
                   :for={tag <- common_tags()}
                   phx-click="filter_tag"
                   phx-value-tag={tag}
-                  class={[
-                    "px-3 h-7 rounded-[var(--r-pill)] transition-colors",
-                    tag in @filter_tags &&
-                      "bg-[color:var(--accent-soft)] text-[color:var(--accent-ink)]",
-                    tag not in @filter_tags && "text-[color:var(--muted)] hover:text-[var(--text)]"
-                  ]}
-                  style="font-size: var(--t-meta);"
+                  aria-pressed={to_string(tag in @filter_tags)}
+                  class="pill pill-sm press"
                 >
                   {tag_label(tag)}
                 </button>
               </div>
-              <div
-                class="flex flex-wrap items-center gap-x-6 gap-y-2 text-[color:var(--muted)]"
-                style="font-size: var(--t-meta);"
-              >
-                <span class="text-[color:var(--subtle)] font-medium">{gettext("Time")}</span>
+              <div class="flex flex-wrap items-center gap-2 text-[14px] text-[color:var(--muted)]">
+                <span class="mr-1">{gettext("Time")}</span>
                 <button
                   :for={t <- @time_filters}
                   phx-click="filter_time"
                   phx-value-max={t}
-                  class={[
-                    @filter_max_min == t && "text-[color:var(--accent)] font-medium",
-                    @filter_max_min != t && "hover:text-[var(--text)]"
-                  ]}
+                  aria-pressed={to_string(@filter_max_min == t)}
+                  class="pill pill-sm press"
                 >
                   {if t == :any, do: gettext("Any"), else: gettext("≤ %{n} min", n: t)}
                 </button>
-                <span class="ml-4 text-[color:var(--subtle)] font-medium">{gettext("Sort")}</span>
+                <span class="mr-1 ml-3">{gettext("Sort")}</span>
                 <button
                   :for={s <- @sorts}
                   phx-click="sort"
                   phx-value-by={s}
-                  class={[
-                    @sort == s && "text-[color:var(--accent)] font-medium",
-                    @sort != s && "hover:text-[var(--text)]"
-                  ]}
+                  aria-pressed={to_string(@sort == s)}
+                  class="pill pill-sm press"
                 >
                   {sort_label(s)}
                 </button>
@@ -811,54 +783,57 @@ defmodule ToreWeb.RecipeLive do
           </ul>
         </section>
 
-        <%!-- A recipe is a page over the list; on a wide screen it fills the window, down to the counter. --%>
+        <%!-- A recipe is a page over the list, down to the counter on a wide screen. --%>
         <div
-          :if={@selected != nil or @form != nil or @adding or @compose != nil}
-          class={[
-            "fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4",
-            recipe_page?(assigns) && "lg:items-stretch lg:p-0"
-          ]}
-          phx-window-keydown="close"
+          :if={@selected}
+          data-role="recipe-page"
+          class="fixed inset-0 z-40 overflow-y-auto bg-[var(--bg)] lg:bottom-[86px]"
+          phx-window-keydown={!sheet(assigns) && "close"}
           phx-key="Escape"
         >
-          <div
-            class={[
-              "scrim absolute inset-0 hidden bg-black/50 md:block",
-              recipe_page?(assigns) && "lg:hidden"
-            ]}
-            phx-click="close"
-          >
-          </div>
-          <div
-            data-role={recipe_page?(assigns) && "recipe-page"}
-            class={[
-              "relative h-full w-full overflow-y-auto bg-[var(--bg)] md:h-auto md:max-h-[90vh] md:max-w-lg md:rounded-[28px] md:shadow-[var(--shadow-pop)]",
-              recipe_page?(assigns) &&
-                "lg:h-full lg:max-h-none lg:max-w-none lg:rounded-none lg:shadow-none",
-              (@form || @adding || @compose) && "sheet"
-            ]}
-          >
-            <%= cond do %>
-              <% @form -> %>
-                <div class="p-6">{render_form(assigns)}</div>
-              <% @adding -> %>
-                <div class="p-6">{render_link(assigns)}</div>
-              <% @compose -> %>
-                <div class="p-6">{render_compose(assigns)}</div>
-              <% @selected -> %>
-                {render_detail(assigns)}
-              <% true -> %>
-            <% end %>
-          </div>
+          {render_detail(assigns)}
         </div>
+
+        <.live_component
+          :if={@selected && @before_cooking}
+          module={ToreWeb.BeforeCooking}
+          id="before-cooking"
+          scope={@current_scope}
+          recipe={@selected}
+          missing={@home.missing}
+          cook_params={[servings: @servings]}
+          on_close="close_before_cooking"
+        />
+
+        <.bottom_sheet
+          :if={sheet = sheet(assigns)}
+          id="recipe-sheet"
+          title={sheet_title(sheet, @selected)}
+          on_close="close"
+        >
+          <%= case sheet do %>
+            <% :form -> %>
+              {render_form(assigns)}
+            <% :link -> %>
+              {render_link(assigns)}
+            <% :compose -> %>
+              {render_compose(assigns)}
+          <% end %>
+        </.bottom_sheet>
       </.page>
     </Layouts.app>
     """
   end
 
-  # A recipe on its own, not the form, the link panel or Sätt ihop over it.
-  defp recipe_page?(assigns),
-    do: assigns.selected != nil and !(assigns.form || assigns.adding || assigns.compose)
+  # What's open over the page: the form, a link to read, or Sätt ihop.
+  defp sheet(%{form: form}) when form != nil, do: :form
+  defp sheet(%{adding: true}), do: :link
+  defp sheet(%{compose: compose}) when compose != nil, do: :compose
+  defp sheet(_assigns), do: nil
+
+  defp sheet_title(:form, %{}), do: gettext("Edit recipe")
+  defp sheet_title(:compose, _), do: gettext("Put together")
+  defp sheet_title(_, _), do: gettext("New recipe")
 
   defp render_detail(assigns) do
     ~H"""
@@ -888,18 +863,17 @@ defmodule ToreWeb.RecipeLive do
           <div
             :if={@show_recipe_menu}
             phx-click-away="toggle_recipe_menu"
-            class="rise-in absolute right-0 top-12 z-10 w-48 origin-top-right overflow-hidden rounded-[var(--r-lg)] bg-[var(--sunken)] py-1 shadow-[var(--shadow-pop)]"
+            class="menu rise-in absolute top-12 right-0 z-10 w-60 origin-top-right"
           >
             <button
               type="button"
               phx-click="toggle_favorite"
               data-role="toggle-favorite"
-              class="flex w-full items-center gap-3 px-4 py-3 text-left text-[color:var(--text)] hover:bg-[var(--border)]"
-              style="font-size: 15px;"
+              class="menu-row"
             >
               <.icon
                 name={if @selected.favorite, do: "ph-star-fill", else: "ph-star"}
-                class="size-4 text-[color:var(--muted)]"
+                class="size-[18px] text-[color:var(--muted)]"
               />
               {if @selected.favorite,
                 do: gettext("Remove from favourites"),
@@ -908,10 +882,9 @@ defmodule ToreWeb.RecipeLive do
             <button
               type="button"
               phx-click="edit_recipe"
-              class="flex w-full items-center gap-3 px-4 py-3 text-left text-[color:var(--text)] hover:bg-[var(--border)]"
-              style="font-size: 15px;"
+              class="menu-row"
             >
-              <.icon name="ph-pencil-simple" class="size-4 text-[color:var(--muted)]" />
+              <.icon name="ph-pencil-simple" class="size-[18px] text-[color:var(--muted)]" />
               {gettext("Edit")}
             </button>
             <.link
@@ -919,28 +892,25 @@ defmodule ToreWeb.RecipeLive do
                 ~p"/recipes/#{@selected.id}/cards?#{[servings: @servings, from: "/recipes?id=#{@selected.id}"]}"
               }
               data-role="step-cards"
-              class="flex w-full items-center gap-3 px-4 py-3 text-left text-[color:var(--text)] hover:bg-[var(--border)]"
-              style="font-size: 15px;"
+              class="menu-row"
             >
-              <.icon name="ph-list-bullets" class="size-4 text-[color:var(--muted)]" />
+              <.icon name="ph-list-bullets" class="size-[18px] text-[color:var(--muted)]" />
               {gettext("The steps as cards")}
             </.link>
             <button
               type="button"
               phx-click="make_image"
-              class="flex w-full items-center gap-3 px-4 py-3 text-left text-[color:var(--text)] hover:bg-[var(--border)]"
-              style="font-size: 15px;"
+              class="menu-row"
             >
-              <.icon name="ph-image" class="size-4 text-[color:var(--muted)]" />
+              <.icon name="ph-image" class="size-[18px] text-[color:var(--muted)]" />
               {gettext("New picture")}
             </button>
             <button
               type="button"
               phx-click="delete_recipe"
-              class="flex w-full items-center gap-3 px-4 py-3 text-left text-[color:var(--danger)] hover:bg-[var(--border)]"
-              style="font-size: 15px;"
+              class="menu-row text-[color:var(--danger)]!"
             >
-              <.icon name="ph-trash" class="size-4" />
+              <.icon name="ph-trash" class="size-[18px]" />
               {gettext("Delete")}
             </button>
           </div>
@@ -1112,7 +1082,7 @@ defmodule ToreWeb.RecipeLive do
                 href={@selected.source_url}
                 target="_blank"
                 rel="noopener"
-                class="underline decoration-[color:var(--hairline)] underline-offset-4 hover:decoration-[color:var(--text)]"
+                class="word-link"
               >
                 {source_host(@selected)}
               </a>
@@ -1124,7 +1094,7 @@ defmodule ToreWeb.RecipeLive do
               <.link
                 :for={part <- @selected.parts}
                 navigate={~p"/recipes?#{[id: part.id]}"}
-                class="underline decoration-[color:var(--hairline)] underline-offset-4 hover:decoration-[color:var(--text)]"
+                class="word-link"
               >
                 {part.title}
               </.link>
@@ -1136,7 +1106,7 @@ defmodule ToreWeb.RecipeLive do
               <.link
                 :for={meal <- @part_of}
                 navigate={~p"/recipes?#{[id: meal.id]}"}
-                class="underline decoration-[color:var(--hairline)] underline-offset-4 hover:decoration-[color:var(--text)]"
+                class="word-link"
               >
                 {meal.title}
               </.link>
@@ -1163,7 +1133,7 @@ defmodule ToreWeb.RecipeLive do
                 :if={!@home_added}
                 type="button"
                 phx-click="add_missing"
-                class="press font-semibold text-[color:var(--accent-ink)] hover:underline"
+                class="word-btn press"
               >
                 {gettext("Put on the list")}
               </button>
@@ -1184,16 +1154,6 @@ defmodule ToreWeb.RecipeLive do
         </dl>
 
         <%!-- Which day: the next seven, each with what it has now. --%>
-        <.live_component
-          :if={@before_cooking}
-          module={ToreWeb.BeforeCooking}
-          id="before-cooking"
-          scope={@current_scope}
-          recipe={@selected}
-          missing={@home.missing}
-          cook_params={[servings: @servings]}
-          on_close="close_before_cooking"
-        />
 
         <div :if={@week} id="week-days" class="reveal mt-4 lg:max-w-xl" data-role="week-days">
           <p class="t-eyebrow mb-2">{gettext("Which day?")}</p>
@@ -1237,7 +1197,7 @@ defmodule ToreWeb.RecipeLive do
             <button
               type="button"
               phx-click="undo_put"
-              class="press ml-auto font-semibold text-[color:var(--accent-ink)]"
+              class="word-btn press ml-auto"
             >
               {gettext("Undo")}
             </button>
@@ -1434,20 +1394,7 @@ defmodule ToreWeb.RecipeLive do
   defp render_link(assigns) do
     ~H"""
     <div>
-      <div class="flex items-center justify-between">
-        <h2 class="t-title">
-          {gettext("New recipe")}
-        </h2>
-        <button
-          type="button"
-          phx-click="close"
-          aria-label={gettext("Close")}
-          class="press size-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[color:var(--muted)] hover:bg-[color:var(--hairline)]"
-        >
-          <.icon name="ph-x" class="size-5" />
-        </button>
-      </div>
-      <p class="mt-1 text-[color:var(--muted)]">
+      <p class="text-[color:var(--muted)]">
         {gettext("Paste a link to a recipe and Tore reads it in.")}
       </p>
 
@@ -1474,8 +1421,7 @@ defmodule ToreWeb.RecipeLive do
           name="write"
           value="true"
           formnovalidate
-          class="press w-full py-2 text-center text-[color:var(--muted)] hover:text-[color:var(--text)]"
-          style="font-size: var(--t-meta);"
+          class="pill pill-quiet press w-full"
         >
           {gettext("Write it yourself")}
         </button>
@@ -1484,8 +1430,7 @@ defmodule ToreWeb.RecipeLive do
         type="button"
         phx-click="compose"
         data-role="compose"
-        class="press w-full py-2 text-center text-[color:var(--muted)] hover:text-[color:var(--text)]"
-        style="font-size: var(--t-meta);"
+        class="pill pill-quiet press w-full"
       >
         {gettext("Put together from other recipes")}
       </button>
@@ -1496,20 +1441,7 @@ defmodule ToreWeb.RecipeLive do
   defp render_compose(assigns) do
     ~H"""
     <div>
-      <div class="flex items-center justify-between">
-        <h2 class="t-title">
-          {gettext("Put together")}
-        </h2>
-        <button
-          type="button"
-          phx-click="close"
-          aria-label={gettext("Close")}
-          class="press size-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[color:var(--muted)] hover:bg-[color:var(--hairline)]"
-        >
-          <.icon name="ph-x" class="size-5" />
-        </button>
-      </div>
-      <p class="mt-1 text-[color:var(--muted)]">
+      <p class="text-[color:var(--muted)]">
         {gettext("Pick the parts of a dinner. It follows them when they change.")}
       </p>
 
@@ -1550,7 +1482,7 @@ defmodule ToreWeb.RecipeLive do
           </span>
         </div>
 
-        <ul class="menu-lines mt-4">
+        <ul class="mt-4">
           <li :for={recipe <- @compose.options}>
             <label class="flex cursor-pointer items-center gap-3 py-3">
               <input
@@ -1575,7 +1507,7 @@ defmodule ToreWeb.RecipeLive do
         >
           {@compose.error}
         </p>
-        <div class="sticky bottom-0 -mx-6 mt-4 bg-[var(--bg)] px-6 py-3">
+        <div class="sticky bottom-0 -mx-5 mt-4 bg-[var(--surface)] px-5 pt-3">
           <.button
             type="submit"
             variant={:primary}
@@ -1593,19 +1525,6 @@ defmodule ToreWeb.RecipeLive do
   defp render_form(assigns) do
     ~H"""
     <div>
-      <div class="flex items-center justify-between mb-5">
-        <h2 class="t-title">
-          {if @selected, do: gettext("Edit recipe"), else: gettext("New recipe")}
-        </h2>
-        <button
-          type="button"
-          phx-click="close"
-          class="size-9 inline-flex items-center justify-center rounded-[var(--r-md)] text-[color:var(--muted)] hover:bg-[color:var(--hairline)]"
-        >
-          <.icon name="ph-x" class="size-5" />
-        </button>
-      </div>
-
       <form phx-submit="save_recipe" class="space-y-5">
         <.field name="recipe[title]" label={gettext("Title")} value={@form[:title] || ""} required />
 
@@ -1615,8 +1534,7 @@ defmodule ToreWeb.RecipeLive do
           </span>
           <select
             name="recipe[recipe_type]"
-            class="w-full bg-transparent border-0 border-b border-[color:var(--border)] py-2 text-[var(--text)] focus:outline-none focus:ring-0 focus:border-[color:var(--accent)]"
-            style="font-size: var(--t-body);"
+            class="field w-full"
           >
             <option
               :for={t <- [:meal, :baking, :component, :assembly]}
@@ -1629,7 +1547,7 @@ defmodule ToreWeb.RecipeLive do
         </label>
 
         <div class="flex gap-4">
-          <div class="flex-1">
+          <div class="min-w-0 flex-1">
             <.field
               name="recipe[prep_time_minutes]"
               label={gettext("Prep (min)")}
@@ -1637,7 +1555,7 @@ defmodule ToreWeb.RecipeLive do
               value={to_string_or_empty(@form[:prep_time_minutes])}
             />
           </div>
-          <div class="flex-1">
+          <div class="min-w-0 flex-1">
             <.field
               name="recipe[cook_time_minutes]"
               label={gettext("Cook (min)")}
@@ -1657,16 +1575,16 @@ defmodule ToreWeb.RecipeLive do
           name="recipe[tags]"
           label={gettext("Tags")}
           value={@form[:tags] || ""}
-          placeholder="quick, batch, vegetarian"
+          placeholder={gettext("quick, batch, vegetarian")}
         />
         <div>
           <span class="block mb-2 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
             {gettext("Ingredients")}
           </span>
-          <div class="space-y-2">
+          <div class="space-y-4 sm:space-y-2">
             <div
               :for={{row, idx} <- Enum.with_index(@ingredient_rows)}
-              class="flex items-start gap-2"
+              class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_44px]"
             >
               <.field
                 id={"ingredient-#{idx}-name"}
@@ -1677,7 +1595,7 @@ defmodule ToreWeb.RecipeLive do
                 phx-change="sync_ingredient"
                 phx-value-index={idx}
                 phx-debounce="blur"
-                class="min-w-0 flex-1"
+                class="max-sm:col-span-3"
               />
               <.field
                 id={"ingredient-#{idx}-quantity"}
@@ -1688,7 +1606,6 @@ defmodule ToreWeb.RecipeLive do
                 phx-change="sync_ingredient"
                 phx-value-index={idx}
                 phx-debounce="blur"
-                class="w-20 shrink-0"
               />
               <.field
                 id={"ingredient-#{idx}-unit"}
@@ -1699,7 +1616,6 @@ defmodule ToreWeb.RecipeLive do
                 phx-change="sync_ingredient"
                 phx-value-index={idx}
                 phx-debounce="blur"
-                class="w-24 shrink-0"
               />
               <button
                 type="button"
@@ -1715,10 +1631,9 @@ defmodule ToreWeb.RecipeLive do
           <button
             type="button"
             phx-click="add_ingredient_row"
-            class="mt-2 inline-flex items-center gap-1 text-[color:var(--accent)] hover:underline"
-            style="font-size: var(--t-meta); font-weight: 500;"
+            class="pill press mt-3"
           >
-            <.icon name="ph-plus" class="size-4" /> {gettext("Add ingredient")}
+            <.icon name="ph-plus" /> {gettext("Add ingredient")}
           </button>
         </div>
         <.field
@@ -1736,7 +1651,7 @@ defmodule ToreWeb.RecipeLive do
           value={@form[:instructions]}
         />
 
-        <div class="flex gap-2 pt-4 border-t border-[color:var(--border)]">
+        <div class="sticky bottom-0 -mx-5 flex gap-2 bg-[var(--surface)] px-5 pt-3">
           <.button type="submit" variant={:primary}>{gettext("Save")}</.button>
           <.button variant={:ghost} phx-click="close">{gettext("Cancel")}</.button>
         </div>

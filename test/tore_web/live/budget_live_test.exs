@@ -260,6 +260,7 @@ defmodule ToreWeb.BudgetLiveTest do
 
       {:ok, view, _html} = live(conn, ~p"/plan")
       render_click(view, "open_slot", %{"slot_key" => "mon_dinner"})
+      view |> element("[phx-click=flip_slot]") |> render_click()
       :timer.sleep(150)
 
       assert view

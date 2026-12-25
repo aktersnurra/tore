@@ -26,7 +26,7 @@ defmodule ToreWeb.WelcomeLive do
     <Layouts.app flash={@flash}>
       <.page max_width={:md}>
         <.place thing={:table} title={gettext("Welcome to Tore")} />
-        <.card>
+        <div class="slip mt-8 p-5!">
           <p class="text-[color:var(--muted)] mb-5" style="font-size: var(--t-body);">
             {gettext(
               "Pick the language your household keeps its recipes, lists and receipts in. It can't be changed later."
@@ -38,13 +38,12 @@ defmodule ToreWeb.WelcomeLive do
               type="button"
               phx-click="pick"
               phx-value-locale={locale}
-              class="w-full rounded-[var(--r-md)] border border-[color:var(--hairline)] px-4 py-3 text-left font-medium text-[var(--text)] hover:border-[color:var(--accent)]"
-              style="font-size: var(--t-body);"
+              class="pill pill-lg press w-full"
             >
               {Household.locale_label(locale)}
             </button>
           </div>
-        </.card>
+        </div>
       </.page>
     </Layouts.app>
     """

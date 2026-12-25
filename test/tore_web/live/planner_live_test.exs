@@ -141,7 +141,7 @@ defmodule ToreWeb.PlannerLiveTest do
       {:ok, _} = Planning.assign_recipe(home_scope(), this_plan_id(), key, recipe.id, 4)
 
       {:ok, lv, _html} = conn |> authed(user) |> live(~p"/plan")
-      html = lv |> element(~s([data-plan-view="month"])) |> render_click()
+      html = lv |> element(~s([data-view="month"])) |> render_click()
 
       assert has_element?(lv, "#plan-month")
       assert html =~ "1 middag planerad"
@@ -170,6 +170,7 @@ defmodule ToreWeb.PlannerLiveTest do
       assert html =~ "Måndag · Middag"
 
       # eventually the recipe shows up either in suggested or all-recipes list
+      render_click(lv, "flip_slot", %{})
       :timer.sleep(150)
       html = render(lv)
       assert html =~ recipe.title
@@ -301,6 +302,7 @@ defmodule ToreWeb.PlannerLiveTest do
       conn = authed(conn, user)
       {:ok, lv, _html} = live(conn, "/plan")
       render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
+      render_click(lv, "flip_slot", %{})
       :timer.sleep(150)
       # drive the event directly rather than via form helper (avoids phx-click-away)
       html = render_change(lv, "search_slot_recipes", %{"q" => "salmon"})
@@ -692,6 +694,7 @@ defmodule ToreWeb.PlannerLiveTest do
       lv |> element("[data-role=add-bake]") |> render_click()
       assert render(lv) =~ "Lördag · Bakning"
       refute has_element?(lv, "button", "Hoppa över middagen")
+      lv |> element("[phx-click=flip_slot]") |> render_click()
       assert has_element?(lv, "[phx-click=pick_recipe][phx-value-id='#{buns.id}']")
       refute has_element?(lv, "[phx-click=pick_recipe][phx-value-id='#{dinner.id}']")
 

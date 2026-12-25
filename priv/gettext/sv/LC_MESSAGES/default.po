@@ -11,59 +11,59 @@ msgstr ""
 "Language: sv\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/tore_web/live/prep_live.ex:135
+#: lib/tore_web/live/prep_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "%{duration} total"
 msgstr "%{duration} totalt"
 
-#: lib/tore_web/live/planner_live.ex:1294
+#: lib/tore_web/live/planner_live.ex:1173
 #, elixir-autogen, elixir-format
 msgid "%{n} min"
 msgstr "%{n} min"
 
-#: lib/tore_web/live/planner_live.ex:1295
+#: lib/tore_web/live/planner_live.ex:1174
 #, elixir-autogen, elixir-format
 msgid "%{n} portions"
 msgstr "%{n} portioner"
 
-#: lib/tore_web/live/recipe_live.ex:1970
+#: lib/tore_web/live/recipe_live.ex:1885
 #, elixir-autogen, elixir-format
 msgid "%{n} recipes"
 msgstr "%{n} recept"
 
-#: lib/tore_web/live/recipe_live.ex:1969
+#: lib/tore_web/live/recipe_live.ex:1884
 #, elixir-autogen, elixir-format
 msgid "1 recipe"
 msgstr "1 recept"
 
-#: lib/tore_web/components/core_components.ex:350
+#: lib/tore_web/components/core_components.ex:349
 #, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr "Åtgärder"
 
 #: lib/tore_web/live/deals_live.ex:351
-#: lib/tore_web/live/settings_live.ex:533
+#: lib/tore_web/live/settings_live.ex:532
 #: lib/tore_web/live/shop_live.ex:434
 #, elixir-autogen, elixir-format
 msgid "Add"
 msgstr "Lägg till"
 
-#: lib/tore_web/live/recipe_live.ex:1721
+#: lib/tore_web/live/recipe_live.ex:1636
 #, elixir-autogen, elixir-format
 msgid "Add ingredient"
 msgstr "Lägg till ingrediens"
 
-#: lib/tore_web/live/planner_live.ex:1238
+#: lib/tore_web/live/planner_live.ex:1149
 #, elixir-autogen, elixir-format
 msgid "All recipes"
 msgstr "Alla recept"
 
-#: lib/tore_web/live/recipe_live.ex:637
+#: lib/tore_web/live/recipe_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "Any"
 msgstr "Alla"
 
-#: lib/tore_web/live/prep_live.ex:243
+#: lib/tore_web/live/prep_live.ex:237
 #, elixir-autogen, elixir-format
 msgid "Assign recipes in the planner, then generate your prep guide."
 msgstr "Tilldela recept i planeraren och generera sedan din förberedelseguide."
@@ -74,42 +74,38 @@ msgstr "Tilldela recept i planeraren och generera sedan din förberedelseguide."
 msgid "Attempting to reconnect"
 msgstr "Försöker återansluta"
 
-#: lib/tore_web/live/recipe_live.ex:1966
+#: lib/tore_web/live/recipe_live.ex:1881
 #, elixir-autogen, elixir-format
 msgid "A–Z"
 msgstr "A–Ö"
 
-#: lib/tore_web/live/prep_live.ex:151
+#: lib/tore_web/live/prep_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "Batch prep to make the week easier. Most components keep 3–4 days."
 msgstr "Förbered i omgångar för en enklare vecka. De flesta komponenter håller 3–4 dagar."
 
-#: lib/tore_web/live/recipe_live.ex:1741
+#: lib/tore_web/live/recipe_live.ex:1656
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: lib/tore_web/live/planner_live.ex:1044
+#: lib/tore_web/live/planner_live.ex:995
 #, elixir-autogen, elixir-format
 msgid "Change recipe"
 msgstr "Byt recept"
 
-#: lib/tore_web/live/planner_live.ex:1198
+#: lib/tore_web/live/planner_live.ex:900
 #, elixir-autogen, elixir-format
 msgid "Choose a recipe"
 msgstr "Välj ett recept"
 
-#: lib/tore_web/components/core_components.ex:835
-#: lib/tore_web/components/core_components.ex:1130
+#: lib/tore_web/components/core_components.ex:740
 #: lib/tore_web/components/pi_reply.ex:123
 #: lib/tore_web/components/step_cards.ex:62
 #: lib/tore_web/components/step_cards.ex:193
-#: lib/tore_web/components/step_cards.ex:259
 #: lib/tore_web/live/budget_live.ex:333
-#: lib/tore_web/live/capture_live.ex:962
-#: lib/tore_web/live/capture_live.ex:986
-#: lib/tore_web/live/recipe_live.ex:1444
-#: lib/tore_web/live/recipe_live.ex:1506
+#: lib/tore_web/live/capture_live.ex:959
+#: lib/tore_web/live/capture_live.ex:983
 #: lib/tore_web/live/shop_live.ex:461
 #: lib/tore_web/live/tab_bar_live.ex:132
 #, elixir-autogen, elixir-format
@@ -121,7 +117,7 @@ msgstr "Stäng"
 msgid "Components"
 msgstr "Komponenter"
 
-#: lib/tore_web/live/recipe_live.ex:1643
+#: lib/tore_web/live/recipe_live.ex:1561
 #, elixir-autogen, elixir-format
 msgid "Cook (min)"
 msgstr "Tillagningstid (min)"
@@ -131,78 +127,77 @@ msgstr "Tillagningstid (min)"
 msgid "Could not delete recipe"
 msgstr "Kunde inte ta bort receptet"
 
-#: lib/tore_web/live/recipe_live.ex:944
+#: lib/tore_web/live/recipe_live.ex:914
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr "Ta bort"
 
-#: lib/tore_web/live/recipe_live.ex:915
+#: lib/tore_web/live/recipe_live.ex:888
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr "Redigera"
 
-#: lib/tore_web/live/planner_live.ex:665
-#: lib/tore_web/live/planner_live.ex:727
+#: lib/tore_web/live/planner_live.ex:641
+#: lib/tore_web/live/planner_live.ex:703
 #, elixir-autogen, elixir-format
 msgid "Edit %{label}"
 msgstr "Redigera %{label}"
 
-#: lib/tore_web/live/recipe_live.ex:1598
+#: lib/tore_web/live/recipe_live.ex:834
 #, elixir-autogen, elixir-format
 msgid "Edit recipe"
 msgstr "Redigera recept"
 
-#: lib/tore_web/live/prep_live.ex:247
+#: lib/tore_web/live/prep_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Generate guide"
 msgstr "Generera guide"
 
-#: lib/tore_web/live/recipe_live.ex:1675
-#: lib/tore_web/live/recipe_live.ex:1676
+#: lib/tore_web/live/recipe_live.ex:1593
+#: lib/tore_web/live/recipe_live.ex:1594
 #, elixir-autogen, elixir-format
 msgid "Ingredient"
 msgstr "Ingrediens"
 
-#: lib/tore_web/live/recipe_live.ex:1257
-#: lib/tore_web/live/recipe_live.ex:1664
+#: lib/tore_web/live/recipe_live.ex:1217
+#: lib/tore_web/live/recipe_live.ex:1582
 #, elixir-autogen, elixir-format
 msgid "Ingredients"
 msgstr "Ingredienser"
 
-#: lib/tore_web/live/recipe_live.ex:1734
+#: lib/tore_web/live/recipe_live.ex:1649
 #, elixir-autogen, elixir-format
 msgid "Instructions"
 msgstr "Instruktioner"
 
-#: lib/tore_web/live/recipe_live.ex:1965
+#: lib/tore_web/live/recipe_live.ex:1880
 #, elixir-autogen, elixir-format
 msgid "Last used"
 msgstr "Senast använd"
 
-#: lib/tore_web/live/planner_live.ex:733
+#: lib/tore_web/live/planner_live.ex:709
 #, elixir-autogen, elixir-format
 msgid "Leftovers"
 msgstr "Rester"
 
-#: lib/tore_web/live/planner_live.ex:1014
+#: lib/tore_web/live/planner_live.ex:972
 #, elixir-autogen, elixir-format
 msgid "Leftovers for"
-msgstr "Rester från"
+msgstr "Rester till"
 
-#: lib/tore_web/live/planner_live.ex:775
+#: lib/tore_web/live/planner_live.ex:751
 #, elixir-autogen, elixir-format
 msgid "Leftovers for %{day}"
 msgstr "Rester till %{day}"
 
-#: lib/tore_web/live/recipe_live.ex:567
+#: lib/tore_web/live/recipe_live.ex:551
 #, elixir-autogen, elixir-format
 msgid "More filters"
 msgstr "Fler filter"
 
-#: lib/tore_web/live/recipe_live.ex:579
-#: lib/tore_web/live/recipe_live.ex:580
-#: lib/tore_web/live/recipe_live.ex:1439
-#: lib/tore_web/live/recipe_live.ex:1598
+#: lib/tore_web/live/recipe_live.ex:563
+#: lib/tore_web/live/recipe_live.ex:564
+#: lib/tore_web/live/recipe_live.ex:836
 #, elixir-autogen, elixir-format
 msgid "New recipe"
 msgstr "Nytt recept"
@@ -212,32 +207,32 @@ msgstr "Nytt recept"
 msgid "Next week"
 msgstr "Nästa vecka"
 
-#: lib/tore_web/live/prep_live.ex:214
+#: lib/tore_web/live/prep_live.ex:208
 #, elixir-autogen, elixir-format
 msgid "No components"
 msgstr "Inga komponenter"
 
-#: lib/tore_web/live/prep_live.ex:240
+#: lib/tore_web/live/prep_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "No guide yet"
 msgstr "Ingen guide än"
 
-#: lib/tore_web/live/planner_live.ex:969
+#: lib/tore_web/live/planner_live.ex:927
 #, elixir-autogen, elixir-format
 msgid "No meal chosen yet — tap Change recipe to pick one."
 msgstr "Ingen måltid vald än — tryck på Byt recept för att välja en."
 
-#: lib/tore_web/live/prep_live.ex:230
+#: lib/tore_web/live/prep_live.ex:224
 #, elixir-autogen, elixir-format
 msgid "No notes"
 msgstr "Inga anteckningar"
 
-#: lib/tore_web/live/planner_live.ex:1253
+#: lib/tore_web/live/planner_live.ex:1161
 #, elixir-autogen, elixir-format
 msgid "No recipes match."
 msgstr "Inga recept matchar."
 
-#: lib/tore_web/live/prep_live.ex:173
+#: lib/tore_web/live/prep_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "No timeline yet"
 msgstr "Ingen tidslinje än"
@@ -248,18 +243,18 @@ msgstr "Ingen tidslinje än"
 msgid "Notes"
 msgstr "Anteckningar"
 
-#: lib/tore_web/live/planner_live.ex:983
+#: lib/tore_web/live/planner_live.ex:941
 #, elixir-autogen, elixir-format
 msgid "Portions"
 msgstr "Portioner"
 
-#: lib/tore_web/live/recipe_live.ex:1635
+#: lib/tore_web/live/recipe_live.ex:1553
 #, elixir-autogen, elixir-format
 msgid "Prep (min)"
 msgstr "Förberedelsetid (min)"
 
 #: lib/tore_web/live/prep_live.ex:99
-#: lib/tore_web/live/prep_live.ex:106
+#: lib/tore_web/live/prep_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "Prep Guide"
 msgstr "Förberedelser"
@@ -275,73 +270,73 @@ msgstr "Generering av förberedelseguide misslyckades"
 msgid "Previous week"
 msgstr "Föregående vecka"
 
-#: lib/tore_web/live/recipe_live.ex:1686
-#: lib/tore_web/live/recipe_live.ex:1687
+#: lib/tore_web/live/recipe_live.ex:1604
+#: lib/tore_web/live/recipe_live.ex:1605
 #, elixir-autogen, elixir-format
 msgid "Qty"
 msgstr "Antal"
 
-#: lib/tore_web/live/recipe_live.ex:1964
+#: lib/tore_web/live/recipe_live.ex:1879
 #, elixir-autogen, elixir-format
 msgid "Recent"
 msgstr "Senaste"
 
 #: lib/tore_web/live/recipe_live.ex:523
-#: lib/tore_web/live/recipe_live.ex:983
+#: lib/tore_web/live/recipe_live.ex:953
 #: lib/tore_web/live/tab_bar_live.ex:37
 #, elixir-autogen, elixir-format
 msgid "Recipes"
 msgstr "Recept"
 
-#: lib/tore_web/live/planner_live.ex:1238
+#: lib/tore_web/live/planner_live.ex:1149
 #, elixir-autogen, elixir-format
 msgid "Results"
 msgstr "Resultat"
 
 #: lib/tore_web/live/budget_live.ex:172
-#: lib/tore_web/live/pantry_live.ex:439
-#: lib/tore_web/live/planner_live.ex:1157
-#: lib/tore_web/live/recipe_live.ex:1740
-#: lib/tore_web/live/shop_live.ex:582
-#: lib/tore_web/live/shop_live.ex:723
+#: lib/tore_web/live/pantry_live.ex:437
+#: lib/tore_web/live/planner_live.ex:1086
+#: lib/tore_web/live/recipe_live.ex:1655
+#: lib/tore_web/live/shop_live.ex:574
+#: lib/tore_web/live/shop_live.ex:729
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Spara"
 
-#: lib/tore_web/live/recipe_live.ex:595
-#: lib/tore_web/live/recipe_live.ex:596
+#: lib/tore_web/live/recipe_live.ex:579
+#: lib/tore_web/live/recipe_live.ex:580
 #, elixir-autogen, elixir-format
 msgid "Search recipes, ingredients, or meals…"
 msgstr "Sök recept, ingredienser eller måltider…"
 
-#: lib/tore_web/live/planner_live.ex:1208
-#: lib/tore_web/live/planner_live.ex:1209
+#: lib/tore_web/live/planner_live.ex:1119
+#: lib/tore_web/live/planner_live.ex:1120
 #, elixir-autogen, elixir-format
 msgid "Search recipes…"
 msgstr "Sök recept…"
 
-#: lib/tore_web/live/recipe_live.ex:1077
-#: lib/tore_web/live/recipe_live.ex:1527
-#: lib/tore_web/live/recipe_live.ex:1652
+#: lib/tore_web/live/recipe_live.ex:1047
+#: lib/tore_web/live/recipe_live.ex:1459
+#: lib/tore_web/live/recipe_live.ex:1570
 #, elixir-autogen, elixir-format
 msgid "Servings"
 msgstr "Portioner"
 
-#: lib/tore_web/live/settings_live.ex:315
-#: lib/tore_web/live/settings_live.ex:426
-#: lib/tore_web/live/settings_live.ex:430
+#: lib/tore_web/live/settings_live.ex:310
+#: lib/tore_web/live/settings_live.ex:425
+#: lib/tore_web/live/settings_live.ex:429
 #: lib/tore_web/live/tab_bar_live.ex:41
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr "Inställningar"
 
-#: lib/tore_web/live/planner_live.ex:1096
+#: lib/tore_web/live/planner_live.ex:1037
 #, elixir-autogen, elixir-format
 msgid "Skip dinner"
 msgstr "Hoppa över middagen"
 
-#: lib/tore_web/live/planner_live.ex:737
-#: lib/tore_web/live/planner_live.ex:1096
+#: lib/tore_web/live/planner_live.ex:713
+#: lib/tore_web/live/planner_live.ex:1037
 #, elixir-autogen, elixir-format
 msgid "Skipped"
 msgstr "Överhoppad"
@@ -351,37 +346,37 @@ msgstr "Överhoppad"
 msgid "Something went wrong!"
 msgstr "Något gick fel!"
 
-#: lib/tore_web/live/recipe_live.ex:639
+#: lib/tore_web/live/recipe_live.ex:613
 #, elixir-autogen, elixir-format
 msgid "Sort"
 msgstr "Sortera"
 
-#: lib/tore_web/live/recipe_live.ex:1726
+#: lib/tore_web/live/recipe_live.ex:1641
 #, elixir-autogen, elixir-format
 msgid "Source URL"
 msgstr "Käll-URL"
 
-#: lib/tore_web/live/planner_live.ex:1223
+#: lib/tore_web/live/planner_live.ex:1134
 #, elixir-autogen, elixir-format
 msgid "Suggested"
 msgstr "Föreslagna"
 
-#: lib/tore_web/live/prep_live.ex:127
+#: lib/tore_web/live/prep_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Sunday Prep Plan"
 msgstr "Söndagsförberedelse"
 
-#: lib/tore_web/live/recipe_live.ex:1658
+#: lib/tore_web/live/recipe_live.ex:1576
 #, elixir-autogen, elixir-format
 msgid "Tags"
 msgstr "Taggar"
 
-#: lib/tore_web/live/settings_live.ex:638
+#: lib/tore_web/live/settings_live.ex:637
 #, elixir-autogen, elixir-format
 msgid "This month"
 msgstr "Denna månad"
 
-#: lib/tore_web/live/recipe_live.ex:627
+#: lib/tore_web/live/recipe_live.ex:603
 #, elixir-autogen, elixir-format
 msgid "Time"
 msgstr "Tid"
@@ -391,29 +386,29 @@ msgstr "Tid"
 msgid "Timeline"
 msgstr "Tidslinje"
 
-#: lib/tore_web/live/recipe_live.ex:1610
+#: lib/tore_web/live/recipe_live.ex:1529
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "Titel"
 
 #: lib/tore_web/live/budget_live.ex:372
-#: lib/tore_web/live/settings_live.ex:662
+#: lib/tore_web/live/settings_live.ex:661
 #, elixir-autogen, elixir-format
 msgid "Total"
 msgstr "Totalt"
 
-#: lib/tore_web/live/recipe_live.ex:1614
+#: lib/tore_web/live/recipe_live.ex:1533
 #, elixir-autogen, elixir-format
 msgid "Type"
 msgstr "Typ"
 
-#: lib/tore_web/live/recipe_live.ex:1697
-#: lib/tore_web/live/recipe_live.ex:1698
+#: lib/tore_web/live/recipe_live.ex:1614
+#: lib/tore_web/live/recipe_live.ex:1615
 #, elixir-autogen, elixir-format
 msgid "Unit"
 msgstr "Enhet"
 
-#: lib/tore_web/live/planner_live.ex:773
+#: lib/tore_web/live/planner_live.ex:749
 #, elixir-autogen, elixir-format
 msgid "Uses leftovers"
 msgstr "Använder rester"
@@ -428,56 +423,56 @@ msgstr "Vi kan inte hitta internet"
 msgid "close"
 msgstr "stäng"
 
-#: lib/tore_web/live/recipe_live.ex:637
+#: lib/tore_web/live/recipe_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "≤ %{n} min"
 msgstr "≤ %{n} min"
 
-#: lib/tore_web/live/recipe_live.ex:1982
+#: lib/tore_web/live/recipe_live.ex:1897
 #, elixir-autogen, elixir-format
 msgid "Asian"
 msgstr "Asiatiskt"
 
-#: lib/tore_web/live/recipe_live.ex:1979
+#: lib/tore_web/live/recipe_live.ex:1894
 #, elixir-autogen, elixir-format
 msgid "Base recipe"
 msgstr "Basrecept"
 
-#: lib/tore_web/live/recipe_live.ex:1978
+#: lib/tore_web/live/recipe_live.ex:1893
 #, elixir-autogen, elixir-format
 msgid "Batch"
 msgstr "Batch"
 
-#: lib/tore_web/live/recipe_live.ex:1977
+#: lib/tore_web/live/recipe_live.ex:1892
 #, elixir-autogen, elixir-format
 msgid "Quick"
 msgstr "Snabb"
 
-#: lib/tore_web/live/recipe_live.ex:1981
+#: lib/tore_web/live/recipe_live.ex:1896
 #, elixir-autogen, elixir-format
 msgid "Swedish"
 msgstr "Svensk"
 
-#: lib/tore_web/live/recipe_live.ex:1980
+#: lib/tore_web/live/recipe_live.ex:1895
 #: lib/tore_web/live/settings_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "Vegetarian"
 msgstr "Vegetarisk"
 
-#: lib/tore_web/live/planner_live.ex:1471
-#: lib/tore_web/live/recipe_live.ex:1924
+#: lib/tore_web/live/planner_live.ex:1333
+#: lib/tore_web/live/recipe_live.ex:1839
 #, elixir-autogen, elixir-format
 msgid "Dinner"
 msgstr "Middag"
 
 #: lib/tore_web/components/receipt_live.ex:174
 #: lib/tore_web/dates.ex:14
-#: lib/tore_web/live/planner_live.ex:1461
+#: lib/tore_web/live/planner_live.ex:1323
 #, elixir-autogen, elixir-format
 msgid "Friday"
 msgstr "Fredag"
 
-#: lib/tore_web/live/planner_live.ex:1470
+#: lib/tore_web/live/planner_live.ex:1332
 #, elixir-autogen, elixir-format
 msgid "Lunch"
 msgstr "Lunch"
@@ -489,42 +484,42 @@ msgstr "maj"
 
 #: lib/tore_web/components/receipt_live.ex:170
 #: lib/tore_web/dates.ex:10
-#: lib/tore_web/live/planner_live.ex:1457
+#: lib/tore_web/live/planner_live.ex:1319
 #, elixir-autogen, elixir-format
 msgid "Monday"
 msgstr "Måndag"
 
 #: lib/tore_web/components/receipt_live.ex:175
 #: lib/tore_web/dates.ex:15
-#: lib/tore_web/live/planner_live.ex:1462
+#: lib/tore_web/live/planner_live.ex:1324
 #, elixir-autogen, elixir-format
 msgid "Saturday"
 msgstr "Lördag"
 
 #: lib/tore_web/components/receipt_live.ex:176
 #: lib/tore_web/dates.ex:16
-#: lib/tore_web/live/planner_live.ex:1463
+#: lib/tore_web/live/planner_live.ex:1325
 #, elixir-autogen, elixir-format
 msgid "Sunday"
 msgstr "Söndag"
 
 #: lib/tore_web/components/receipt_live.ex:173
 #: lib/tore_web/dates.ex:13
-#: lib/tore_web/live/planner_live.ex:1460
+#: lib/tore_web/live/planner_live.ex:1322
 #, elixir-autogen, elixir-format
 msgid "Thursday"
 msgstr "Torsdag"
 
 #: lib/tore_web/components/receipt_live.ex:171
 #: lib/tore_web/dates.ex:11
-#: lib/tore_web/live/planner_live.ex:1458
+#: lib/tore_web/live/planner_live.ex:1320
 #, elixir-autogen, elixir-format
 msgid "Tuesday"
 msgstr "Tisdag"
 
 #: lib/tore_web/components/receipt_live.ex:172
 #: lib/tore_web/dates.ex:12
-#: lib/tore_web/live/planner_live.ex:1459
+#: lib/tore_web/live/planner_live.ex:1321
 #, elixir-autogen, elixir-format
 msgid "Wednesday"
 msgstr "Onsdag"
@@ -542,7 +537,7 @@ msgid "Unknown store"
 msgstr "Okänd butik"
 
 #: lib/tore_web/live/settings_live.ex:221
-#: lib/tore_web/live/settings_live.ex:358
+#: lib/tore_web/live/settings_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "AI usage"
 msgstr "AI-användning"
@@ -577,7 +572,7 @@ msgstr "Laktos"
 msgid "Lactose-free"
 msgstr "Laktosfritt"
 
-#: lib/tore_web/live/settings_live.ex:654
+#: lib/tore_web/live/settings_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "Last 30 days"
 msgstr "Senaste 30 dagarna"
@@ -587,7 +582,7 @@ msgstr "Senaste 30 dagarna"
 msgid "Low carb"
 msgstr "Låg kolhydrat"
 
-#: lib/tore_web/live/settings_live.ex:547
+#: lib/tore_web/live/settings_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Never include"
 msgstr "Inkludera aldrig"
@@ -612,7 +607,7 @@ msgstr "Förberedelser"
 msgid "Shellfish"
 msgstr "Skaldjur"
 
-#: lib/tore_web/live/settings_live.ex:682
+#: lib/tore_web/live/settings_live.ex:681
 #, elixir-autogen, elixir-format
 msgid "This month by feature"
 msgstr "Denna månad per funktion"
@@ -622,12 +617,12 @@ msgstr "Denna månad per funktion"
 msgid "Vegan"
 msgstr "Veganskt"
 
-#: lib/tore_web/live/settings_live.ex:539
+#: lib/tore_web/live/settings_live.ex:538
 #, elixir-autogen, elixir-format
 msgid "We eat"
 msgstr "Vi äter"
 
-#: lib/tore_web/live/prep_live.ex:180
+#: lib/tore_web/live/prep_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "Bases"
 msgstr "Baser"
@@ -668,8 +663,8 @@ msgid "Dry Goods"
 msgstr "Torrvaror"
 
 #: lib/tore_web/components/spending.ex:95
-#: lib/tore_web/live/planner_live.ex:735
-#: lib/tore_web/live/planner_live.ex:1113
+#: lib/tore_web/live/planner_live.ex:711
+#: lib/tore_web/live/planner_live.ex:1048
 #, elixir-autogen, elixir-format
 msgid "Eating out"
 msgstr "Äta ute"
@@ -684,7 +679,7 @@ msgstr "Fisk & skaldjur"
 msgid "Frozen"
 msgstr "Fryst"
 
-#: lib/tore_web/live/prep_live.ex:120
+#: lib/tore_web/live/prep_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "Generating your prep guide…"
 msgstr "Genererar din prepguide…"
@@ -694,7 +689,7 @@ msgstr "Genererar din prepguide…"
 msgid "Herbs & Spices"
 msgstr "Kryddor & örter"
 
-#: lib/tore_web/live/settings_live.ex:320
+#: lib/tore_web/live/settings_live.ex:314
 #: lib/tore_web/look.ex:215
 #, elixir-autogen, elixir-format
 msgid "Household"
@@ -716,22 +711,22 @@ msgstr "Övrigt"
 msgid "Produce"
 msgstr "Frukt & grönt"
 
-#: lib/tore_web/live/prep_live.ex:179
+#: lib/tore_web/live/prep_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "Proteins"
 msgstr "Proteiner"
 
-#: lib/tore_web/live/prep_live.ex:141
+#: lib/tore_web/live/prep_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Regenerate the prep guide? The current guide will be replaced."
 msgstr "Generera om? Den nuvarande guiden kommer att ersättas."
 
-#: lib/tore_web/live/prep_live.ex:181
+#: lib/tore_web/live/prep_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Sauces"
 msgstr "Såser"
 
-#: lib/tore_web/live/prep_live.ex:182
+#: lib/tore_web/live/prep_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "Vegetables"
 msgstr "Grönsaker"
@@ -751,21 +746,21 @@ msgstr "La till en måltid på %{day}"
 msgid "Adjusted servings on %{day}"
 msgstr "Justerade portioner på %{day}"
 
-#: lib/tore_web/live/recipe_live.ex:755
-#: lib/tore_web/live/recipe_live.ex:756
-#: lib/tore_web/live/recipe_live.ex:1067
+#: lib/tore_web/live/recipe_live.ex:727
+#: lib/tore_web/live/recipe_live.ex:728
+#: lib/tore_web/live/recipe_live.ex:1037
 #, elixir-autogen, elixir-format
 msgid "Ask Tore"
 msgstr "Fråga Tore"
 
-#: lib/tore_web/live/capture_live.ex:1192
-#: lib/tore_web/live/capture_live.ex:1193
+#: lib/tore_web/live/capture_live.ex:1189
+#: lib/tore_web/live/capture_live.ex:1190
 #, elixir-autogen, elixir-format
 msgid "Attach a photo or PDF"
 msgstr "Bifoga foto eller PDF"
 
 #: lib/tore_web/live/budget_live.ex:150
-#: lib/tore_web/live/planner_live.ex:1451
+#: lib/tore_web/live/planner_live.ex:1313
 #, elixir-autogen, elixir-format
 msgid "Budget"
 msgstr "Budget"
@@ -780,7 +775,7 @@ msgstr "Ändringarna återställdes."
 msgid "Cleared %{day}"
 msgstr "Rensade %{day}"
 
-#: lib/tore_web/live/settings_live.ex:596
+#: lib/tore_web/live/settings_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "Forget"
 msgstr "Glöm"
@@ -795,12 +790,12 @@ msgstr "Samlar sammanhang"
 msgid "Leftovers on %{day}"
 msgstr "Rester på %{day}"
 
-#: lib/tore_web/live/planner_live.ex:1450
+#: lib/tore_web/live/planner_live.ex:1312
 #, elixir-autogen, elixir-format
 msgid "Low effort"
 msgstr "Lågt krångel"
 
-#: lib/tore_web/live/planner_live.ex:1453
+#: lib/tore_web/live/planner_live.ex:1315
 #, elixir-autogen, elixir-format
 msgid "More leftovers"
 msgstr "Mer rester"
@@ -811,12 +806,12 @@ msgstr "Mer rester"
 msgid "No changes"
 msgstr "Inga ändringar"
 
-#: lib/tore_web/live/settings_live.ex:563
+#: lib/tore_web/live/settings_live.ex:562
 #, elixir-autogen, elixir-format
 msgid "No memories yet. Tore learns as you cook."
 msgstr "Inga minnen än. Tore lär sig medan du lagar mat."
 
-#: lib/tore_web/live/planner_live.ex:1449
+#: lib/tore_web/live/planner_live.ex:1311
 #, elixir-autogen, elixir-format
 msgid "Normal"
 msgstr "Normal"
@@ -849,14 +844,14 @@ msgid "Swapped in %{recipe} on %{day}"
 msgstr "Bytte in %{recipe} på %{day}"
 
 #: lib/tore_web/live/settings_live.ex:220
-#: lib/tore_web/live/settings_live.ex:353
+#: lib/tore_web/live/settings_live.ex:351
 #, elixir-autogen, elixir-format
 msgid "Things Tore has learned"
 msgstr "Saker Tore har lärt sig"
 
 #: lib/tore/home.ex:394
-#: lib/tore/kitchen.ex:196
-#: lib/tore_web/live/planner_live.ex:745
+#: lib/tore/kitchen.ex:200
+#: lib/tore_web/live/planner_live.ex:721
 #, elixir-autogen, elixir-format
 msgid "Tonight"
 msgstr "Ikväll"
@@ -887,7 +882,7 @@ msgstr "Tore jobbar på det"
 msgid "Tore needs a moment"
 msgstr "Tore behöver ett ögonblick"
 
-#: lib/tore_web/live/planner_live.ex:1452
+#: lib/tore_web/live/planner_live.ex:1314
 #, elixir-autogen, elixir-format
 msgid "Use pantry"
 msgstr "Använd skafferi"
@@ -937,13 +932,13 @@ msgstr "Det fanns ingen tidigare måltid att göra rester av."
 msgid "Tore couldn't tell which day to skip."
 msgstr "Tore kunde inte avgöra vilken dag som skulle hoppas över."
 
-#: lib/tore_web/live/planner_live.ex:1132
+#: lib/tore_web/live/planner_live.ex:1061
 #, elixir-autogen, elixir-format
 msgid "Pin this day"
 msgstr "Lås dagen"
 
-#: lib/tore_web/live/planner_live.ex:750
-#: lib/tore_web/live/planner_live.ex:1132
+#: lib/tore_web/live/planner_live.ex:726
+#: lib/tore_web/live/planner_live.ex:1061
 #, elixir-autogen, elixir-format
 msgid "Pinned"
 msgstr "Låst"
@@ -959,17 +954,17 @@ msgstr "Inköp"
 msgid "%{n} photos"
 msgstr "%{n} foton"
 
-#: lib/tore_web/live/shop_live.ex:973
+#: lib/tore_web/live/shop_live.ex:979
 #, elixir-autogen, elixir-format
 msgid ", last confirmed %{n} days ago"
 msgstr ", senast bekräftad för %{n} dagar sedan"
 
-#: lib/tore_web/live/shop_live.ex:971
+#: lib/tore_web/live/shop_live.ex:977
 #, elixir-autogen, elixir-format
 msgid ", last confirmed today"
 msgstr ", senast bekräftad idag"
 
-#: lib/tore_web/live/shop_live.ex:972
+#: lib/tore_web/live/shop_live.ex:978
 #, elixir-autogen, elixir-format
 msgid ", last confirmed yesterday"
 msgstr ", senast bekräftad igår"
@@ -979,13 +974,14 @@ msgstr ", senast bekräftad igår"
 msgid "1 photo"
 msgstr "1 bild"
 
+#: lib/tore_web/components/core_components.ex:731
 #: lib/tore_web/live/cook_live.ex:294
-#: lib/tore_web/live/recipe_live.ex:872
+#: lib/tore_web/live/recipe_live.ex:847
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr "Tillbaka"
 
-#: lib/tore_web/live/settings_live.ex:333
+#: lib/tore_web/live/settings_live.ex:327
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Språk"
@@ -995,12 +991,12 @@ msgstr "Språk"
 msgid "Plan"
 msgstr "Plan"
 
-#: lib/tore_web/components/core_components.ex:117
+#: lib/tore_web/components/core_components.ex:116
 #: lib/tore_web/components/step_cards.ex:185
 #: lib/tore_web/live/capture_live.ex:772
-#: lib/tore_web/live/planner_live.ex:576
-#: lib/tore_web/live/recipe_live.ex:1242
-#: lib/tore_web/live/shop_live.ex:751
+#: lib/tore_web/live/planner_live.ex:557
+#: lib/tore_web/live/recipe_live.ex:1202
+#: lib/tore_web/live/shop_live.ex:757
 #, elixir-autogen, elixir-format
 msgid "Undo"
 msgstr "Ångra"
@@ -1009,28 +1005,28 @@ msgstr "Ångra"
 #: lib/tore_web/live/planner_live.ex:319
 #: lib/tore_web/live/planner_live.ex:323
 #: lib/tore_web/live/shop_live.ex:270
-#: lib/tore_web/live/shop_live.ex:759
+#: lib/tore_web/live/shop_live.ex:765
 #, elixir-autogen, elixir-format
 msgid "Undone."
 msgstr "Ångrat."
 
-#: lib/tore_web/live/shop_live.ex:955
+#: lib/tore_web/live/shop_live.ex:961
 #, elixir-autogen, elixir-format
 msgid "confirmed at home%{when}"
 msgstr "finns hemma%{when}"
 
-#: lib/tore_web/live/shop_live.ex:958
+#: lib/tore_web/live/shop_live.ex:964
 #, elixir-autogen, elixir-format
 msgid "probably at home%{when}"
 msgstr "finns nog hemma%{when}"
 
-#: lib/tore_web/live/shop_live.ex:961
+#: lib/tore_web/live/shop_live.ex:967
 #, elixir-autogen, elixir-format
 msgid "unknown%{when}"
 msgstr "okänt%{when}"
 
-#: lib/tore_web/live/planner_live.ex:1176
-#: lib/tore_web/live/planner_live.ex:1177
+#: lib/tore_web/live/planner_live.ex:1105
+#: lib/tore_web/live/planner_live.ex:1106
 #, elixir-autogen, elixir-format
 msgid "Anything about this day…"
 msgstr "Något om den här dagen…"
@@ -1065,22 +1061,22 @@ msgstr "Tore kan inte läsa den butiken än"
 msgid "Couldn't save that. Check the amount."
 msgstr "Det gick inte att spara. Kontrollera beloppet."
 
-#: lib/tore_web/live/planner_live.ex:968
+#: lib/tore_web/live/planner_live.ex:926
 #, elixir-autogen, elixir-format
 msgid "Eating out. Change recipe to cook instead."
 msgstr "Äta ute. Byt recept om ni lagar mat i stället."
 
-#: lib/tore_web/live/planner_live.ex:1166
+#: lib/tore_web/live/planner_live.ex:1095
 #, elixir-autogen, elixir-format
 msgid "Not eating out"
 msgstr "Äter inte ute"
 
-#: lib/tore_web/live/planner_live.ex:1144
+#: lib/tore_web/live/planner_live.ex:1073
 #, elixir-autogen, elixir-format
 msgid "Place (optional)"
 msgstr "Ställe (valfritt)"
 
-#: lib/tore_web/live/planner_live.ex:1152
+#: lib/tore_web/live/planner_live.ex:1081
 #, elixir-autogen, elixir-format
 msgid "Total, kr (optional)"
 msgstr "Totalt, kr (valfritt)"
@@ -1230,7 +1226,7 @@ msgid "Wednesday"
 msgstr "onsdag"
 
 #: lib/tore_web/live/settings_live.ex:218
-#: lib/tore_web/live/settings_live.ex:324
+#: lib/tore_web/live/settings_live.ex:318
 #, elixir-autogen, elixir-format
 msgid "Members"
 msgstr "Medlemmar"
@@ -1240,18 +1236,18 @@ msgstr "Medlemmar"
 msgid "Sign in as dev"
 msgstr "Logga in som dev"
 
-#: lib/tore_web/live/settings_live.ex:415
+#: lib/tore_web/live/settings_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr "Logga ut"
 
-#: lib/tore_web/live/settings_live.ex:339
+#: lib/tore_web/live/settings_live.ex:333
 #, elixir-autogen, elixir-format
 msgid "Used for reading receipts, recipes and grocery labels. Chosen once."
 msgstr "Används när kvitton, recept och varor läses in. Väljs en gång."
 
-#: lib/tore_web/live/shop_live.ex:602
-#: lib/tore_web/live/shop_live.ex:603
+#: lib/tore_web/live/shop_live.ex:594
+#: lib/tore_web/live/shop_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "Anything about this item…"
 msgstr "Något om den här varan…"
@@ -1316,7 +1312,7 @@ msgstr "Välj språket hushållet sparar recept, listor och kvitton på. Det gå
 msgid "Welcome to Tore"
 msgstr "Välkommen till Tore"
 
-#: lib/tore_web/live/settings_live.ex:712
+#: lib/tore_web/live/settings_live.ex:711
 #, elixir-autogen, elixir-format
 msgid "Current"
 msgstr "Nuvarande"
@@ -1326,28 +1322,28 @@ msgstr "Nuvarande"
 msgid "Enter their Pocket ID username."
 msgstr "Skriv personens användarnamn i Pocket ID."
 
-#: lib/tore_web/live/settings_live.ex:446
+#: lib/tore_web/live/settings_live.ex:445
 #, elixir-autogen, elixir-format
 msgid "Household name"
 msgstr "Hushållets namn"
 
-#: lib/tore_web/live/settings_live.ex:499
+#: lib/tore_web/live/settings_live.ex:498
 #, elixir-autogen, elixir-format
 msgid "Joins at their first sign-in"
 msgstr "Går med vid första inloggningen"
 
-#: lib/tore_web/live/settings_live.ex:481
+#: lib/tore_web/live/settings_live.ex:480
 #, elixir-autogen, elixir-format
 msgid "Leave"
 msgstr "Lämna"
 
+#: lib/tore_web/live/settings_live.ex:524
 #: lib/tore_web/live/settings_live.ex:525
-#: lib/tore_web/live/settings_live.ex:526
 #, elixir-autogen, elixir-format
 msgid "Pocket ID username"
 msgstr "Användarnamn i Pocket ID"
 
-#: lib/tore_web/live/settings_live.ex:722
+#: lib/tore_web/live/settings_live.ex:720
 #, elixir-autogen, elixir-format
 msgid "Switch"
 msgstr "Byt"
@@ -1363,30 +1359,30 @@ msgid "They're already added."
 msgstr "Personen är redan tillagd."
 
 #: lib/tore_web/live/settings_live.ex:222
-#: lib/tore_web/live/settings_live.ex:402
+#: lib/tore_web/live/settings_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "Your households"
 msgstr "Dina hushåll"
 
 #: lib/tore/pi.ex:66
-#: lib/tore_web/live/settings_live.ex:633
+#: lib/tore_web/live/settings_live.ex:632
 #, elixir-autogen, elixir-format
 msgid "AI is off for this household."
 msgstr "AI är avstängt för det här hushållet."
 
-#: lib/tore_web/live/settings_live.ex:626
+#: lib/tore_web/live/settings_live.ex:625
 #, elixir-autogen, elixir-format
 msgid "AI uses %{name}'s credits."
 msgstr "AI använder %{name}s krediter."
 
-#: lib/tore_web/live/settings_live.ex:609
-#: lib/tore_web/live/settings_live.ex:615
+#: lib/tore_web/live/settings_live.ex:608
+#: lib/tore_web/live/settings_live.ex:614
 #, elixir-autogen, elixir-format
 msgid "Use my credits for this household"
 msgstr "Använd mina krediter för det här hushållet"
 
-#: lib/tore_web/live/settings_live.ex:575
-#: lib/tore_web/live/settings_live.ex:585
+#: lib/tore_web/live/settings_live.ex:574
+#: lib/tore_web/live/settings_live.ex:584
 #, elixir-autogen, elixir-format
 msgid "%{percent}% full"
 msgstr "%{percent} % fullt"
@@ -1516,29 +1512,29 @@ msgid "What should we have for dinner tonight?"
 msgstr "Vad ska vi äta ikväll?"
 
 #: lib/tore_web/components/step_cards.ex:142
-#: lib/tore_web/components/step_cards.ex:311
+#: lib/tore_web/components/step_cards.ex:297
 #: lib/tore_web/live/capture_live.ex:750
-#: lib/tore_web/live/recipe_live.ex:1340
+#: lib/tore_web/live/recipe_live.ex:1300
 #, elixir-autogen, elixir-format
 msgid "%{minutes} min"
 msgstr "%{minutes} min"
 
-#: lib/tore_web/live/recipe_live.ex:1923
+#: lib/tore_web/live/recipe_live.ex:1838
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr "Alla"
 
-#: lib/tore_web/live/capture_live.ex:1035
+#: lib/tore_web/live/capture_live.ex:1032
 #, elixir-autogen, elixir-format
 msgid "Ask about dinner, add to the list, or send a photo of a receipt, a recipe or the fridge."
 msgstr "Fråga om middagen, lägg till på listan eller skicka ett foto av ett kvitto, ett recept eller kylen."
 
-#: lib/tore_web/live/recipe_live.ex:1927
+#: lib/tore_web/live/recipe_live.ex:1842
 #, elixir-autogen, elixir-format
 msgid "Assemblies"
 msgstr "Hopplock"
 
-#: lib/tore_web/live/capture_live.ex:1023
+#: lib/tore_web/live/capture_live.ex:1020
 #, elixir-autogen, elixir-format
 msgid "What do you need?"
 msgstr "Vad behöver du?"
@@ -1634,7 +1630,7 @@ msgstr "november"
 msgid "October"
 msgstr "oktober"
 
-#: lib/tore_web/live/planner_live.ex:619
+#: lib/tore_web/live/planner_live.ex:600
 #, elixir-autogen, elixir-format
 msgid "Planning for: %{mode}"
 msgstr "Planerar för: %{mode}"
@@ -1650,7 +1646,7 @@ msgstr "september"
 msgid "Week %{week}"
 msgstr "Vecka %{week}"
 
-#: lib/tore_web/live/recipe_live.ex:662
+#: lib/tore_web/live/recipe_live.ex:634
 #, elixir-autogen, elixir-format
 msgid "No recipes here"
 msgstr "Inga recept här"
@@ -1660,7 +1656,7 @@ msgstr "Inga recept här"
 msgid "Nothing to buy"
 msgstr "Inget att handla"
 
-#: lib/tore_web/live/recipe_live.ex:665
+#: lib/tore_web/live/recipe_live.ex:637
 #, elixir-autogen, elixir-format
 msgid "Send Tore a link or a photo of a recipe, or write one yourself."
 msgstr "Skicka en länk eller ett foto av ett recept till Tore, eller skriv ett själv."
@@ -1682,7 +1678,7 @@ msgid "%{step} of %{total}"
 msgstr "%{step} av %{total}"
 
 #: lib/tore_web/components/step_cards.ex:210
-#: lib/tore_web/components/step_cards.ex:255
+#: lib/tore_web/components/step_cards.ex:248
 #, elixir-autogen, elixir-format
 msgid "All steps"
 msgstr "Alla steg"
@@ -1724,7 +1720,7 @@ msgstr "Receptet är oförändrat. Öppna det och läs det som det är, eller f�
 msgid "Writing the steps…"
 msgstr "Skriver stegen…"
 
-#: lib/tore_web/live/prep_live.ex:161
+#: lib/tore_web/live/prep_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Start prepping"
 msgstr "Börja förbereda"
@@ -1734,7 +1730,7 @@ msgstr "Börja förbereda"
 msgid "Making a picture. It shows up here when it's ready."
 msgstr "Gör en bild. Den dyker upp här när den är klar."
 
-#: lib/tore_web/live/recipe_live.ex:935
+#: lib/tore_web/live/recipe_live.ex:906
 #, elixir-autogen, elixir-format
 msgid "New picture"
 msgstr "Ny bild"
@@ -1745,7 +1741,7 @@ msgid "%{change} compared with last month"
 msgstr "%{change} jämfört med förra månaden"
 
 #: lib/tore_web/live/settings_live.ex:219
-#: lib/tore_web/live/settings_live.ex:344
+#: lib/tore_web/live/settings_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "Diet and allergies"
 msgstr "Kost och allergier"
@@ -1772,8 +1768,8 @@ msgstr "Skanna kvitto"
 msgid "Spent this month"
 msgstr "Handlat för den här månaden"
 
-#: lib/tore_web/live/settings_live.ex:346
-#: lib/tore_web/live/settings_live.ex:551
+#: lib/tore_web/live/settings_live.ex:344
+#: lib/tore_web/live/settings_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "Tore checks every plan against these. Tastes it learns as you plan."
 msgstr "Tore kollar varje plan mot de här. Smaker lär den sig medan ni planerar."
@@ -1783,56 +1779,56 @@ msgstr "Tore kollar varje plan mot de här. Smaker lär den sig medan ni planera
 msgid "Tabs"
 msgstr "Flikar"
 
-#: lib/tore_web/live/recipe_live.ex:1286
-#: lib/tore_web/live/recipe_live.ex:1319
+#: lib/tore_web/live/recipe_live.ex:1246
+#: lib/tore_web/live/recipe_live.ex:1279
 #, elixir-autogen, elixir-format
 msgid "Method"
 msgstr "Gör så här"
 
-#: lib/tore_web/components/core_components.ex:555
-#: lib/tore_web/live/recipe_live.ex:882
+#: lib/tore_web/components/core_components.ex:554
+#: lib/tore_web/live/recipe_live.ex:857
 #, elixir-autogen, elixir-format
 msgid "More"
 msgstr "Mer"
 
-#: lib/tore_web/live/capture_live.ex:1170
-#: lib/tore_web/live/capture_live.ex:1171
-#: lib/tore_web/live/planner_live.ex:1178
-#: lib/tore_web/live/shop_live.ex:604
+#: lib/tore_web/live/capture_live.ex:1167
+#: lib/tore_web/live/capture_live.ex:1168
+#: lib/tore_web/live/planner_live.ex:1107
+#: lib/tore_web/live/shop_live.ex:596
 #: lib/tore_web/live/tab_bar_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr "Skicka"
 
-#: lib/tore_web/live/shop_live.ex:762
+#: lib/tore_web/live/shop_live.ex:768
 #, elixir-autogen, elixir-format
 msgid "%{name} is in the pantry"
 msgstr "%{name} finns i skafferiet"
 
-#: lib/tore_web/live/shop_live.ex:765
+#: lib/tore_web/live/shop_live.ex:771
 #, elixir-autogen, elixir-format
 msgid "%{name} ticked off the list"
 msgstr "%{name} bockad av listan"
 
-#: lib/tore_web/live/shop_live.ex:767
+#: lib/tore_web/live/shop_live.ex:773
 #, elixir-autogen, elixir-format
 msgid "Couldn't look that code up. Try again."
 msgstr "Kunde inte slå upp koden. Försök igen."
 
-#: lib/tore_web/live/shop_live.ex:701
+#: lib/tore_web/live/shop_live.ex:707
 #, elixir-autogen, elixir-format
 msgid "Hold a barcode in the frame."
 msgstr "Håll en streckkod i rutan."
 
-#: lib/tore_web/live/shop_live.ex:698
+#: lib/tore_web/live/shop_live.ex:704
 #, elixir-autogen, elixir-format
 msgid "Looking it up…"
 msgstr "Slår upp…"
 
-#: lib/tore_web/live/recipe_live.ex:1522
+#: lib/tore_web/live/recipe_live.ex:1454
 #: lib/tore_web/live/settings_live.ex:217
-#: lib/tore_web/live/settings_live.ex:321
-#: lib/tore_web/live/shop_live.ex:720
+#: lib/tore_web/live/settings_live.ex:315
+#: lib/tore_web/live/shop_live.ex:726
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr "Namn"
@@ -1842,17 +1838,17 @@ msgstr "Namn"
 msgid "Scan what you bought"
 msgstr "Skanna det du köpt"
 
-#: lib/tore_web/live/shop_live.ex:668
+#: lib/tore_web/live/shop_live.ex:672
 #, elixir-autogen, elixir-format
 msgid "Scan what you unpack"
 msgstr "Skanna det du packar upp"
 
-#: lib/tore_web/live/shop_live.ex:693
+#: lib/tore_web/live/shop_live.ex:699
 #, elixir-autogen, elixir-format
 msgid "Tore can't use the camera. Allow it for this site, or add items by name."
 msgstr "Tore kommer inte åt kameran. Tillåt den för sidan, eller lägg till varor med namn."
 
-#: lib/tore_web/live/shop_live.ex:712
+#: lib/tore_web/live/shop_live.ex:718
 #, elixir-autogen, elixir-format
 msgid "Tore doesn't know this code. What is it?"
 msgstr "Tore känner inte igen koden. Vad är det?"
@@ -1867,13 +1863,13 @@ msgstr "Budgeten för vecka %{week} är nu %{amount} kr."
 msgid "Week %{week} uses the usual budget again."
 msgstr "Vecka %{week} har den vanliga budgeten igen."
 
-#: lib/tore_web/live/planner_live.ex:1382
-#: lib/tore_web/live/planner_live.ex:1429
+#: lib/tore_web/live/planner_live.ex:1244
+#: lib/tore_web/live/planner_live.ex:1291
 #, elixir-autogen, elixir-format
 msgid "about %{amount} kr"
 msgstr "runt %{amount} kr"
 
-#: lib/tore_web/live/planner_live.ex:1442
+#: lib/tore_web/live/planner_live.ex:1304
 #, elixir-autogen, elixir-format
 msgid "same price"
 msgstr "samma pris"
@@ -1898,17 +1894,17 @@ msgstr "Veckobudget"
 msgid "Weekly budget in kronor"
 msgstr "Veckobudget i kronor"
 
-#: lib/tore_web/live/planner_live.ex:1370
+#: lib/tore_web/live/planner_live.ex:1232
 #, elixir-autogen, elixir-format
 msgid "%{spent}, about %{pct}% above the estimate"
 msgstr "%{spent}, runt %{pct} % över uppskattningen"
 
-#: lib/tore_web/live/planner_live.ex:1373
+#: lib/tore_web/live/planner_live.ex:1235
 #, elixir-autogen, elixir-format
 msgid "%{spent}, about %{pct}% below the estimate"
 msgstr "%{spent}, runt %{pct} % under uppskattningen"
 
-#: lib/tore_web/live/planner_live.ex:1376
+#: lib/tore_web/live/planner_live.ex:1238
 #, elixir-autogen, elixir-format
 msgid "%{spent}, as estimated"
 msgstr "%{spent}, som uppskattat"
@@ -1918,12 +1914,12 @@ msgstr "%{spent}, som uppskattat"
 msgid "Counts towards week %{week}. Tap to move it."
 msgstr "Räknas till vecka %{week}. Tryck för att flytta."
 
-#: lib/tore_web/live/planner_live.ex:1363
+#: lib/tore_web/live/planner_live.ex:1225
 #, elixir-autogen, elixir-format
 msgid "Spent %{spent} kr"
 msgstr "Handlat för %{spent} kr"
 
-#: lib/tore_web/live/planner_live.ex:1359
+#: lib/tore_web/live/planner_live.ex:1221
 #, elixir-autogen, elixir-format
 msgid "Spent %{spent} of %{budget} kr"
 msgstr "Handlat för %{spent} av %{budget} kr"
@@ -1943,17 +1939,17 @@ msgstr "%{names} läggs inte till på listan längre."
 msgid "Which things do you mean?"
 msgstr "Vilka saker menar du?"
 
-#: lib/tore_web/live/shop_live.ex:849
+#: lib/tore_web/live/shop_live.ex:855
 #, elixir-autogen, elixir-format
 msgid "Basic"
 msgstr "Basvara"
 
-#: lib/tore_web/live/recipe_live.ex:1466
+#: lib/tore_web/live/recipe_live.ex:1413
 #, elixir-autogen, elixir-format
 msgid "Get recipe"
 msgstr "Hämta recept"
 
-#: lib/tore_web/live/recipe_live.ex:1464
+#: lib/tore_web/live/recipe_live.ex:1411
 #, elixir-autogen, elixir-format
 msgid "Link to the recipe"
 msgstr "Länk till receptet"
@@ -1964,87 +1960,87 @@ msgstr "Länk till receptet"
 msgid "Paste a link that starts with https://."
 msgstr "Klistra in en länk som börjar med https://."
 
-#: lib/tore_web/live/recipe_live.ex:1451
+#: lib/tore_web/live/recipe_live.ex:1398
 #, elixir-autogen, elixir-format
 msgid "Paste a link to a recipe and Tore reads it in."
 msgstr "Klistra in en länk till ett recept, så läser Tore in det."
 
-#: lib/tore_web/live/recipe_live.ex:1798
+#: lib/tore_web/live/recipe_live.ex:1713
 #, elixir-autogen, elixir-format
 msgid "Reading the recipe"
 msgstr "Läser receptet"
 
-#: lib/tore_web/live/recipe_live.ex:1480
+#: lib/tore_web/live/recipe_live.ex:1426
 #, elixir-autogen, elixir-format
 msgid "Write it yourself"
 msgstr "Skriv in det själv"
 
-#: lib/tore_web/live/planner_live.ex:1472
-#: lib/tore_web/live/recipe_live.ex:1925
+#: lib/tore_web/live/planner_live.ex:1334
+#: lib/tore_web/live/recipe_live.ex:1840
 #, elixir-autogen, elixir-format
 msgid "Baking"
 msgstr "Bakning"
 
-#: lib/tore_web/live/recipe_live.ex:1926
+#: lib/tore_web/live/recipe_live.ex:1841
 #, elixir-autogen, elixir-format
 msgid "Sauces & sides"
 msgstr "Såser & tillbehör"
 
-#: lib/tore_web/live/recipe_live.ex:1038
-#: lib/tore_web/live/recipe_live.ex:1048
-#: lib/tore_web/live/recipe_live.ex:1777
+#: lib/tore_web/live/recipe_live.ex:1008
+#: lib/tore_web/live/recipe_live.ex:1018
+#: lib/tore_web/live/recipe_live.ex:1692
 #, elixir-autogen, elixir-format
 msgid "Bake now"
 msgstr "Baka nu"
 
-#: lib/tore_web/live/recipe_live.ex:977
+#: lib/tore_web/live/recipe_live.ex:947
 #, elixir-autogen, elixir-format
 msgid "Collection"
 msgstr "Samling"
 
-#: lib/tore_web/components/before_cooking.ex:303
-#: lib/tore_web/live/recipe_live.ex:1038
-#: lib/tore_web/live/recipe_live.ex:1048
-#: lib/tore_web/live/recipe_live.ex:1778
+#: lib/tore_web/components/before_cooking.ex:302
+#: lib/tore_web/live/recipe_live.ex:1008
+#: lib/tore_web/live/recipe_live.ex:1018
+#: lib/tore_web/live/recipe_live.ex:1693
 #, elixir-autogen, elixir-format
 msgid "Cook now"
 msgstr "Laga nu"
 
-#: lib/tore_web/live/recipe_live.ex:1084
-#: lib/tore_web/live/recipe_live.ex:1534
+#: lib/tore_web/live/recipe_live.ex:1054
+#: lib/tore_web/live/recipe_live.ex:1466
 #, elixir-autogen, elixir-format
 msgid "Fewer servings"
 msgstr "Färre portioner"
 
-#: lib/tore_web/live/recipe_live.ex:1224
+#: lib/tore_web/live/recipe_live.ex:1184
 #, elixir-autogen, elixir-format
 msgid "Free"
 msgstr "Ledig"
 
-#: lib/tore_web/live/recipe_live.ex:1181
+#: lib/tore_web/live/recipe_live.ex:1151
 #, elixir-autogen, elixir-format
 msgid "Last made"
 msgstr "Senast lagad"
 
-#: lib/tore_web/live/recipe_live.ex:1101
-#: lib/tore_web/live/recipe_live.ex:1545
+#: lib/tore_web/live/recipe_live.ex:1071
+#: lib/tore_web/live/recipe_live.ex:1477
 #, elixir-autogen, elixir-format
 msgid "More servings"
 msgstr "Fler portioner"
 
-#: lib/tore_web/live/recipe_live.ex:746
-#: lib/tore_web/live/recipe_live.ex:747
-#: lib/tore_web/live/recipe_live.ex:1058
+#: lib/tore_web/live/recipe_live.ex:718
+#: lib/tore_web/live/recipe_live.ex:719
+#: lib/tore_web/live/recipe_live.ex:1028
 #, elixir-autogen, elixir-format
 msgid "Put on the week"
 msgstr "Lägg på veckan"
 
-#: lib/tore_web/live/recipe_live.ex:1109
+#: lib/tore_web/live/recipe_live.ex:1079
 #, elixir-autogen, elixir-format
 msgid "Source"
 msgstr "Källa"
 
-#: lib/tore_web/live/recipe_live.ex:1199
+#: lib/tore_web/live/recipe_live.ex:1159
 #, elixir-autogen, elixir-format
 msgid "Which day?"
 msgstr "Vilken dag?"
@@ -2150,24 +2146,24 @@ msgstr "tisdagens"
 msgid "Wednesday's"
 msgstr "onsdagens"
 
-#: lib/tore_web/live/shop_live.ex:915
+#: lib/tore_web/live/shop_live.ex:921
 #, elixir-autogen, elixir-format
 msgid "for %{day} %{dish}"
 msgstr "till %{day} %{dish}"
 
-#: lib/tore_web/live/shop_live.ex:913
+#: lib/tore_web/live/shop_live.ex:919
 #, elixir-autogen, elixir-format
 msgid "for tonight's %{dish}"
 msgstr "till kvällens %{dish}"
 
-#: lib/tore_web/live/recipe_live.ex:1156
+#: lib/tore_web/live/recipe_live.ex:1126
 #, elixir-autogen, elixir-format
 msgid "All of it"
 msgstr "Allt"
 
 #: lib/tore_web/components/before_cooking.ex:186
 #: lib/tore_web/live/pantry_live.ex:264
-#: lib/tore_web/live/recipe_live.ex:1152
+#: lib/tore_web/live/recipe_live.ex:1122
 #: lib/tore_web/live/shop_live.ex:391
 #: lib/tore_web/live/tab_bar_live.ex:36
 #, elixir-autogen, elixir-format
@@ -2196,22 +2192,22 @@ msgstr "Går igenom listan…"
 msgid "Looking through the recipes…"
 msgstr "Letar bland recepten…"
 
-#: lib/tore_web/live/recipe_live.ex:1160
+#: lib/tore_web/live/recipe_live.ex:1130
 #, elixir-autogen, elixir-format
 msgid "Missing: %{things}"
 msgstr "Saknas: %{things}"
 
 #: lib/tore_web/components/before_cooking.ex:201
-#: lib/tore_web/live/deals_live.ex:436
-#: lib/tore_web/live/deals_live.ex:440
-#: lib/tore_web/live/recipe_live.ex:1176
+#: lib/tore_web/live/deals_live.ex:437
+#: lib/tore_web/live/deals_live.ex:441
+#: lib/tore_web/live/recipe_live.ex:1146
 #, elixir-autogen, elixir-format
 msgid "On the list"
 msgstr "På listan"
 
 #: lib/tore_web/components/before_cooking.ex:198
 #: lib/tore_web/live/kitchen_live.ex:128
-#: lib/tore_web/live/recipe_live.ex:1168
+#: lib/tore_web/live/recipe_live.ex:1138
 #, elixir-autogen, elixir-format
 msgid "Put on the list"
 msgstr "Lägg på listan"
@@ -2247,12 +2243,12 @@ msgstr "Steg %{n}"
 msgid "Stop the timer for %{label}"
 msgstr "Stoppa timern för %{label}"
 
-#: lib/tore_web/live/recipe_live.ex:906
+#: lib/tore_web/live/recipe_live.ex:880
 #, elixir-autogen, elixir-format
 msgid "Add to favourites"
 msgstr "Lägg till i favoriter"
 
-#: lib/tore_web/live/recipe_live.ex:905
+#: lib/tore_web/live/recipe_live.ex:879
 #, elixir-autogen, elixir-format
 msgid "Remove from favourites"
 msgstr "Ta bort från favoriter"
@@ -2267,37 +2263,37 @@ msgstr "Meny"
 msgid "This week"
 msgstr "Den här veckan"
 
-#: lib/tore/kitchen.ex:205
+#: lib/tore/kitchen.ex:209
 #, elixir-autogen, elixir-format
 msgid "tonight"
 msgstr "ikväll"
 
-#: lib/tore_web/live/planner_live.ex:740
+#: lib/tore_web/live/planner_live.ex:716
 #, elixir-autogen, elixir-format
 msgid "New dinner"
 msgstr "Ny middag"
 
-#: lib/tore_web/live/planner_live.ex:1386
+#: lib/tore_web/live/planner_live.ex:1248
 #, elixir-autogen, elixir-format
 msgid "about %{amount} of %{budget} kr"
 msgstr "runt %{amount} av %{budget} kr"
 
-#: lib/tore_web/live/planner_live.ex:1393
+#: lib/tore_web/live/planner_live.ex:1255
 #, elixir-autogen, elixir-format
 msgid "about %{amount} of %{budget} kr, %{over} kr over"
 msgstr "runt %{amount} av %{budget} kr, %{over} kr över"
 
-#: lib/tore_web/live/recipe_live.ex:533
+#: lib/tore_web/live/recipe_live.ex:531
 #, elixir-autogen, elixir-format
 msgid "Gallery"
 msgstr "Galleri"
 
-#: lib/tore_web/live/recipe_live.ex:534
+#: lib/tore_web/live/recipe_live.ex:532
 #, elixir-autogen, elixir-format
 msgid "List"
 msgstr "Lista"
 
-#: lib/tore_web/live/recipe_live.ex:558
+#: lib/tore_web/live/recipe_live.ex:542
 #, elixir-autogen, elixir-format
 msgid "Search recipes"
 msgstr "Sök recept"
@@ -2312,27 +2308,27 @@ msgstr "%{count} kvar · vecka %{week}"
 msgid "%{use} instead of %{for}"
 msgstr "%{use} i stället för %{for}"
 
-#: lib/tore_web/components/before_cooking.ex:215
+#: lib/tore_web/components/before_cooking.ex:213
 #, elixir-autogen, elixir-format
 msgid "Before you start"
 msgstr "Innan du börjar"
 
-#: lib/tore_web/components/before_cooking.ex:269
+#: lib/tore_web/components/before_cooking.ex:268
 #, elixir-autogen, elixir-format
 msgid "Check"
 msgstr "Kolla"
 
-#: lib/tore_web/components/before_cooking.ex:284
+#: lib/tore_web/components/before_cooking.ex:283
 #, elixir-autogen, elixir-format
 msgid "Checking what you can use…"
 msgstr "Kollar vad du kan använda…"
 
-#: lib/tore_web/components/before_cooking.ex:311
+#: lib/tore_web/components/before_cooking.ex:310
 #, elixir-autogen, elixir-format
 msgid "Cook anyway"
 msgstr "Laga ändå"
 
-#: lib/tore_web/components/before_cooking.ex:303
+#: lib/tore_web/components/before_cooking.ex:302
 #, elixir-autogen, elixir-format
 msgid "Cook with these"
 msgstr "Laga med det här"
@@ -2342,7 +2338,7 @@ msgstr "Laga med det här"
 msgid "Couldn't check. Nothing has changed."
 msgstr "Kunde inte kolla. Inget har ändrats."
 
-#: lib/tore_web/components/before_cooking.ex:260
+#: lib/tore_web/components/before_cooking.ex:259
 #, elixir-autogen, elixir-format
 msgid "Have something instead?"
 msgstr "Har du något i stället?"
@@ -2352,12 +2348,12 @@ msgstr "Har du något i stället?"
 msgid "Nothing at home fits."
 msgstr "Inget hemma som passar."
 
-#: lib/tore_web/components/before_cooking.ex:217
+#: lib/tore_web/components/before_cooking.ex:216
 #, elixir-autogen, elixir-format
 msgid "Tore can't find these at home. Tick what you have."
 msgstr "Tore hittar inte de här hemma. Bocka för det du har."
 
-#: lib/tore_web/components/before_cooking.ex:267
+#: lib/tore_web/components/before_cooking.ex:266
 #, elixir-autogen, elixir-format
 msgid "e.g. red onion, sour cream"
 msgstr "t.ex. rödlök, gräddfil"
@@ -2367,7 +2363,7 @@ msgstr "t.ex. rödlök, gräddfil"
 msgid "Cooked"
 msgstr "Lagat"
 
-#: lib/tore/kitchen.ex:197
+#: lib/tore/kitchen.ex:201
 #, elixir-autogen, elixir-format
 msgid "Tomorrow"
 msgstr "Imorgon"
@@ -2394,7 +2390,7 @@ msgid_plural "%{count} things on the list"
 msgstr[0] "En sak på listan"
 msgstr[1] "%{count} saker på listan"
 
-#: lib/tore_web/live/recipe_live.ex:1236
+#: lib/tore_web/live/recipe_live.ex:1196
 #, elixir-autogen, elixir-format
 msgid "On %{day}"
 msgstr "Lagd på %{day}"
@@ -2406,7 +2402,7 @@ msgid_plural "%{count} dinners planned"
 msgstr[0] "%{count} middag planerad"
 msgstr[1] "%{count} middagar planerade"
 
-#: lib/tore_web/live/planner_live.ex:521
+#: lib/tore_web/live/planner_live.ex:517
 #, elixir-autogen, elixir-format
 msgid "Month"
 msgstr "Månad"
@@ -2416,7 +2412,7 @@ msgstr "Månad"
 msgid "Next month"
 msgstr "Nästa månad"
 
-#: lib/tore_web/live/planner_live.ex:550
+#: lib/tore_web/live/planner_live.ex:531
 #, elixir-autogen, elixir-format
 msgid "Plan %{count} day"
 msgid_plural "Plan %{count} days"
@@ -2429,12 +2425,12 @@ msgid "Previous month"
 msgstr "Föregående månad"
 
 #: lib/tore_web/live/budget_live.ex:356
-#: lib/tore_web/live/planner_live.ex:520
+#: lib/tore_web/live/planner_live.ex:517
 #, elixir-autogen, elixir-format
 msgid "Week"
 msgstr "Vecka"
 
-#: lib/tore_web/live/planner_live.ex:743
+#: lib/tore_web/live/planner_live.ex:719
 #, elixir-autogen, elixir-format
 msgctxt "dinner"
 msgid "Cooked"
@@ -2475,20 +2471,20 @@ msgstr "Frys"
 msgid "Fridge"
 msgstr "Kyl"
 
-#: lib/tore_web/live/pantry_live.ex:558
+#: lib/tore_web/live/pantry_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "Goes off %{when}"
 msgstr "Går ut %{when}"
 
 #: lib/tore_web/live/pantry_live.ex:196
 #: lib/tore_web/live/pantry_live.ex:349
-#: lib/tore_web/live/pantry_live.ex:505
-#: lib/tore_web/live/pantry_live.ex:545
+#: lib/tore_web/live/pantry_live.ex:497
+#: lib/tore_web/live/pantry_live.ex:537
 #, elixir-autogen, elixir-format
 msgid "Gone"
 msgstr "Slut"
 
-#: lib/tore_web/live/pantry_live.ex:557
+#: lib/tore_web/live/pantry_live.ex:549
 #, elixir-autogen, elixir-format
 msgid "Keeps till %{when}"
 msgstr "Håller nog till %{when}"
@@ -2504,18 +2500,18 @@ msgstr "Inget här än"
 msgid "Put away"
 msgstr "Lägg in"
 
-#: lib/tore_web/live/pantry_live.ex:536
-#: lib/tore_web/live/pantry_live.ex:587
+#: lib/tore_web/live/pantry_live.ex:528
+#: lib/tore_web/live/pantry_live.ex:579
 #, elixir-autogen, elixir-format
 msgid "Still there"
 msgstr "Finns"
 
-#: lib/tore_web/live/pantry_live.ex:572
+#: lib/tore_web/live/pantry_live.ex:564
 #, elixir-autogen, elixir-format
 msgid "Still there?"
 msgstr "Finns kvar?"
 
-#: lib/tore_web/live/pantry_live.ex:603
+#: lib/tore_web/live/pantry_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "Went off %{when}"
 msgstr "Gick ut %{when}"
@@ -2530,14 +2526,14 @@ msgstr "Det du bockar av under Inköp hamnar här, och det du lagat med försvin
 msgid "bought %{day}"
 msgstr "köpt %{day}"
 
-#: lib/tore/kitchen.ex:423
+#: lib/tore/kitchen.ex:427
 #: lib/tore_web/live/pantry_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "today"
 msgstr "idag"
 
-#: lib/tore/kitchen.ex:206
-#: lib/tore/kitchen.ex:424
+#: lib/tore/kitchen.ex:210
+#: lib/tore/kitchen.ex:428
 #: lib/tore_web/live/pantry_live.ex:208
 #, elixir-autogen, elixir-format
 msgid "tomorrow"
@@ -2548,17 +2544,17 @@ msgstr "i morgon"
 msgid "yesterday"
 msgstr "igår"
 
-#: lib/tore_web/live/recipe_live.ex:1134
+#: lib/tore_web/live/recipe_live.ex:1104
 #, elixir-autogen, elixir-format
 msgid "Part of"
 msgstr "Ingår i"
 
-#: lib/tore_web/live/recipe_live.ex:1122
+#: lib/tore_web/live/recipe_live.ex:1092
 #, elixir-autogen, elixir-format
 msgid "Parts"
 msgstr "Delar"
 
-#: lib/tore_web/live/recipe_live.ex:1288
+#: lib/tore_web/live/recipe_live.ex:1248
 #, elixir-autogen, elixir-format
 msgid "Tore puts the parts in one order when you start cooking."
 msgstr "Tore lägger delarna i en ordning när du börjar laga."
@@ -2573,7 +2569,7 @@ msgstr "Kunde inte sätta ihop den. Försök igen."
 msgid "Give it a name."
 msgstr "Ge den ett namn."
 
-#: lib/tore_web/live/recipe_live.ex:1521
+#: lib/tore_web/live/recipe_live.ex:1453
 #, elixir-autogen, elixir-format
 msgid "Name, e.g. Entrecote with béarnaise"
 msgstr "Namn, t.ex. Entrecote med bearnaise"
@@ -2583,23 +2579,23 @@ msgstr "Namn, t.ex. Entrecote med bearnaise"
 msgid "Pick at least two."
 msgstr "Välj minst två."
 
-#: lib/tore_web/live/recipe_live.ex:1513
+#: lib/tore_web/live/recipe_live.ex:1445
 #, elixir-autogen, elixir-format
 msgid "Pick the parts of a dinner. It follows them when they change."
 msgstr "Välj delarna i en middag. Den följer med när de ändras."
 
-#: lib/tore_web/live/recipe_live.ex:1501
-#: lib/tore_web/live/recipe_live.ex:1585
+#: lib/tore_web/live/recipe_live.ex:835
+#: lib/tore_web/live/recipe_live.ex:1517
 #, elixir-autogen, elixir-format
 msgid "Put together"
 msgstr "Sätt ihop"
 
-#: lib/tore_web/live/recipe_live.ex:1490
+#: lib/tore_web/live/recipe_live.ex:1435
 #, elixir-autogen, elixir-format
 msgid "Put together from other recipes"
 msgstr "Sätt ihop av andra recept"
 
-#: lib/tore_web/live/recipe_live.ex:1583
+#: lib/tore_web/live/recipe_live.ex:1515
 #, elixir-autogen, elixir-format
 msgid "Putting it together…"
 msgstr "Sätter ihop…"
@@ -2699,7 +2695,7 @@ msgid "The week lands around %{amount} kr"
 msgstr "Veckan landar runt %{amount} kr"
 
 #: lib/tore_web/live/budget_live.ex:790
-#: lib/tore_web/live/deals_live.ex:495
+#: lib/tore_web/live/deals_live.ex:496
 #, elixir-autogen, elixir-format
 msgid "Week %{n} · %{range}"
 msgstr "Vecka %{n} · %{range}"
@@ -2810,17 +2806,17 @@ msgstr "Vecka %{n}"
 msgid "%{n} for %{price}"
 msgstr "%{n} för %{price}"
 
-#: lib/tore_web/live/deals_live.ex:470
+#: lib/tore_web/live/deals_live.ex:471
 #, elixir-autogen, elixir-format
 msgid "Add a link to a store or its offers below, and Tore reads them every morning."
 msgstr "Lägg till länken till en butik eller dess erbjudanden nedan, så läser Tore dem varje morgon."
 
-#: lib/tore_web/live/deals_live.ex:460
+#: lib/tore_web/live/deals_live.ex:461
 #, elixir-autogen, elixir-format
 msgid "No offers in yet"
 msgstr "Inga erbjudanden än"
 
-#: lib/tore_web/live/deals_live.ex:466
+#: lib/tore_web/live/deals_live.ex:467
 #, elixir-autogen, elixir-format
 msgid "Nothing you usually buy is on offer this week"
 msgstr "Inget ni brukar köpa är på erbjudande den här veckan"
@@ -2832,7 +2828,7 @@ msgstr "Inget ni brukar köpa är på erbjudande den här veckan"
 msgid "Offers"
 msgstr "Erbjudanden"
 
-#: lib/tore_web/live/deals_live.ex:457
+#: lib/tore_web/live/deals_live.ex:458
 #, elixir-autogen, elixir-format
 msgid "Offers from the stores you shop at"
 msgstr "Erbjudanden från butikerna ni handlar i"
@@ -2842,12 +2838,12 @@ msgstr "Erbjudanden från butikerna ni handlar i"
 msgid "Other offers"
 msgstr "Övriga erbjudanden"
 
-#: lib/tore_web/live/deals_live.ex:448
+#: lib/tore_web/live/deals_live.ex:449
 #, elixir-autogen, elixir-format
 msgid "Put %{name} on the list"
 msgstr "Lägg %{name} på listan"
 
-#: lib/tore_web/live/deals_live.ex:465
+#: lib/tore_web/live/deals_live.ex:466
 #, elixir-autogen, elixir-format
 msgid "Save around %{amount} kr on things you buy anyway"
 msgstr "Spara runt %{amount} kr på sånt ni ändå köper"
@@ -2857,12 +2853,12 @@ msgstr "Spara runt %{amount} kr på sånt ni ändå köper"
 msgid "Things you usually buy"
 msgstr "Sånt ni brukar köpa"
 
-#: lib/tore_web/live/deals_live.ex:473
+#: lib/tore_web/live/deals_live.ex:474
 #, elixir-autogen, elixir-format
 msgid "Tore reads the stores' offers every morning."
 msgstr "Tore läser butikernas erbjudanden varje morgon."
 
-#: lib/tore_web/live/deals_live.ex:489
+#: lib/tore_web/live/deals_live.ex:490
 #, elixir-autogen, elixir-format
 msgid "until %{day}"
 msgstr "t.o.m. %{day}"
@@ -2904,12 +2900,12 @@ msgstr "Till veckans måltider"
 msgid "for %{meal}"
 msgstr "till %{meal}"
 
-#: lib/tore_web/live/planner_live.ex:780
+#: lib/tore_web/live/planner_live.ex:756
 #, elixir-autogen, elixir-format
 msgid "Day off"
 msgstr "Fridag"
 
-#: lib/tore_web/live/planner_live.ex:1056
+#: lib/tore_web/live/planner_live.ex:1007
 #, elixir-autogen, elixir-format
 msgid "Remove lunch"
 msgstr "Ta bort lunch"
@@ -2954,12 +2950,12 @@ msgstr "Ni äter ute den dagen, så Tore lät den vara som den var."
 msgid "Recipe steps and pictures"
 msgstr "Receptsteg och bilder"
 
-#: lib/tore_web/live/capture_live.ex:969
+#: lib/tore_web/live/capture_live.ex:966
 #, elixir-autogen, elixir-format
 msgid "About %{dish}"
 msgstr "Om %{dish}"
 
-#: lib/tore_web/live/capture_live.ex:1031
+#: lib/tore_web/live/capture_live.ex:1028
 #, elixir-autogen, elixir-format
 msgid "Make it simpler, for six, or without something. This conversation is here when you come back to the recipe."
 msgstr "Gör det enklare, för sex eller utan något. Samtalet finns kvar när du kommer tillbaka till receptet."
@@ -2969,14 +2965,14 @@ msgstr "Gör det enklare, för sex eller utan något. Samtalet finns kvar när d
 msgid "Drawing recipe pictures"
 msgstr "Receptbilder"
 
-#: lib/tore_web/live/capture_live.ex:1161
-#: lib/tore_web/live/capture_live.ex:1162
+#: lib/tore_web/live/capture_live.ex:1158
+#: lib/tore_web/live/capture_live.ex:1159
 #, elixir-autogen, elixir-format
 msgid "Message Tore…"
 msgstr "Skriv till Tore…"
 
-#: lib/tore_web/live/capture_live.ex:1182
-#: lib/tore_web/live/capture_live.ex:1183
+#: lib/tore_web/live/capture_live.ex:1179
+#: lib/tore_web/live/capture_live.ex:1180
 #, elixir-autogen, elixir-format
 msgid "Stop"
 msgstr "Stoppa"
@@ -3042,17 +3038,17 @@ msgstr "Tore kunde inte läsa %{store} just nu. Tore försöker igen varje morgo
 msgid "Tore read %{store} but found no offers this week."
 msgstr "Tore läste %{store} men hittade inga erbjudanden den här veckan."
 
-#: lib/tore_web/live/recipe_live.ex:1007
+#: lib/tore_web/live/recipe_live.ex:977
 #, elixir-autogen, elixir-format
 msgid "Cook:"
 msgstr "Tillagning:"
 
-#: lib/tore_web/live/recipe_live.ex:1003
+#: lib/tore_web/live/recipe_live.ex:973
 #, elixir-autogen, elixir-format
 msgid "Prep:"
 msgstr "Förberedelse:"
 
-#: lib/tore_web/live/recipe_live.ex:1011
+#: lib/tore_web/live/recipe_live.ex:981
 #, elixir-autogen, elixir-format
 msgid "Total:"
 msgstr "Totalt:"
@@ -3070,14 +3066,14 @@ msgstr "Chattar"
 
 #: lib/tore_web/live/capture_live.ex:792
 #: lib/tore_web/live/capture_live.ex:802
-#: lib/tore_web/live/capture_live.ex:833
-#: lib/tore_web/live/capture_live.ex:978
-#: lib/tore_web/live/capture_live.ex:979
+#: lib/tore_web/live/capture_live.ex:832
+#: lib/tore_web/live/capture_live.ex:975
+#: lib/tore_web/live/capture_live.ex:976
 #, elixir-autogen, elixir-format
 msgid "New chat"
 msgstr "Ny chatt"
 
-#: lib/tore_web/live/capture_live.ex:877
+#: lib/tore_web/live/capture_live.ex:874
 #, elixir-autogen, elixir-format
 msgid "Untitled chat"
 msgstr "Namnlös chatt"
@@ -3092,13 +3088,13 @@ msgstr "Ingen veckobudget från vecka %{week}."
 msgid "Weekly budget %{amount} kr from week %{week}."
 msgstr "Veckobudgeten är %{amount} kr från vecka %{week}."
 
-#: lib/tore_web/live/capture_live.ex:861
+#: lib/tore_web/live/capture_live.ex:859
 #, elixir-autogen, elixir-format
 msgid "No chat matches."
 msgstr "Ingen chatt passar."
 
+#: lib/tore_web/live/capture_live.ex:844
 #: lib/tore_web/live/capture_live.ex:845
-#: lib/tore_web/live/capture_live.ex:846
 #, elixir-autogen, elixir-format
 msgid "Search chats"
 msgstr "Sök bland chattar"
@@ -3118,7 +3114,7 @@ msgstr "Inte för er"
 msgid "Tore can see the recipe"
 msgstr "Tore ser receptet"
 
-#: lib/tore_web/live/settings_live.ex:359
+#: lib/tore_web/live/settings_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "%{amount} this month"
 msgstr "%{amount} denna månad"
@@ -3130,7 +3126,7 @@ msgid_plural "%{count} people"
 msgstr[0] "%{count} person"
 msgstr[1] "%{count} personer"
 
-#: lib/tore_web/live/settings_live.ex:398
+#: lib/tore_web/live/settings_live.ex:396
 #, elixir-autogen, elixir-format
 msgid "Account"
 msgstr "Konto"
@@ -3140,23 +3136,23 @@ msgstr "Konto"
 msgid "Anything"
 msgstr "Allt"
 
-#: lib/tore_web/live/settings_live.ex:794
+#: lib/tore_web/live/settings_live.ex:790
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr "Mörkt"
 
-#: lib/tore_web/live/settings_live.ex:343
+#: lib/tore_web/live/settings_live.ex:337
 #, elixir-autogen, elixir-format
 msgid "Food"
 msgstr "Mat"
 
-#: lib/tore_web/live/settings_live.ex:792
+#: lib/tore_web/live/settings_live.ex:789
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr "Ljust"
 
-#: lib/tore_web/live/settings_live.ex:393
-#: lib/tore_web/live/settings_live.ex:784
+#: lib/tore_web/live/settings_live.ex:391
+#: lib/tore_web/live/settings_live.ex:782
 #, elixir-autogen, elixir-format
 msgid "Look"
 msgstr "Utseende"
@@ -3166,12 +3162,12 @@ msgstr "Utseende"
 msgid "None yet"
 msgstr "Inga än"
 
-#: lib/tore_web/live/settings_live.ex:790
+#: lib/tore_web/live/settings_live.ex:788
 #, elixir-autogen, elixir-format
 msgid "System"
 msgstr "System"
 
-#: lib/tore_web/live/settings_live.ex:386
+#: lib/tore_web/live/settings_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "This device"
 msgstr "Den här enheten"
@@ -3181,44 +3177,44 @@ msgstr "Den här enheten"
 msgid "Sorting offers"
 msgstr "Sortering av erbjudanden"
 
-#: lib/tore_web/live/settings_live.ex:482
-#: lib/tore_web/live/settings_live.ex:504
+#: lib/tore_web/live/settings_live.ex:481
+#: lib/tore_web/live/settings_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "Remove %{name}"
 msgstr "Ta bort %{name}"
 
-#: lib/tore_web/live/recipe_live.ex:1708
+#: lib/tore_web/live/recipe_live.ex:1624
 #, elixir-autogen, elixir-format
 msgid "Remove ingredient"
 msgstr "Ta bort ingrediens"
 
-#: lib/tore_web/live/recipe_live.ex:767
-#: lib/tore_web/live/recipe_live.ex:768
+#: lib/tore_web/live/recipe_live.ex:739
+#: lib/tore_web/live/recipe_live.ex:740
 #, elixir-autogen, elixir-format
 msgid "Favourite"
 msgstr "Favorit"
 
-#: lib/tore_web/live/pantry_live.ex:435
-#: lib/tore_web/live/pantry_live.ex:436
+#: lib/tore_web/live/pantry_live.ex:433
+#: lib/tore_web/live/pantry_live.ex:434
 #, elixir-autogen, elixir-format
 msgid "How much is left?"
 msgstr "Hur mycket finns kvar?"
 
-#: lib/tore_web/live/shop_live.ex:887
+#: lib/tore_web/live/shop_live.ex:893
 #, elixir-autogen, elixir-format
 msgid "Keep"
 msgstr "Behåll"
 
 #: lib/tore_web/live/pantry_live.ex:349
-#: lib/tore_web/live/pantry_live.ex:514
-#: lib/tore_web/live/shop_live.ex:550
-#: lib/tore_web/live/shop_live.ex:793
-#: lib/tore_web/live/shop_live.ex:896
+#: lib/tore_web/live/pantry_live.ex:506
+#: lib/tore_web/live/shop_live.ex:608
+#: lib/tore_web/live/shop_live.ex:799
+#: lib/tore_web/live/shop_live.ex:902
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr "Ta bort"
 
-#: lib/tore_web/live/shop_live.ex:878
+#: lib/tore_web/live/shop_live.ex:884
 #, elixir-autogen, elixir-format
 msgid "The offer is gone. Keep it?"
 msgstr "Erbjudandet är borta. Behålla?"
@@ -3256,7 +3252,7 @@ msgstr "Tore kunde inte läsa butikerna just nu."
 msgid "Tore couldn't open that PDF. Try a photo of it."
 msgstr "Tore kunde inte öppna PDF:en. Prova med ett foto av den."
 
-#: lib/tore_web/live/shop_live.ex:679
+#: lib/tore_web/live/shop_live.ex:685
 #, elixir-autogen, elixir-format
 msgid "Tap to start the camera"
 msgstr "Tryck för att starta kameran"
@@ -3299,35 +3295,35 @@ msgid "%{name} is used up"
 msgstr "%{name} är slut"
 
 #: lib/tore_web/live/pantry_live.ex:106
-#: lib/tore_web/live/shop_live.ex:942
+#: lib/tore_web/live/shop_live.ex:948
 #, elixir-autogen, elixir-format
 msgid "%{name} removed"
 msgstr "%{name} togs bort"
 
-#: lib/tore_web/live/pantry_live.ex:424
-#: lib/tore_web/live/shop_live.ex:562
+#: lib/tore_web/live/pantry_live.ex:422
+#: lib/tore_web/live/shop_live.ex:554
 #, elixir-autogen, elixir-format
 msgid "One less"
 msgstr "En mindre"
 
-#: lib/tore_web/live/pantry_live.ex:449
-#: lib/tore_web/live/shop_live.ex:591
+#: lib/tore_web/live/pantry_live.ex:447
+#: lib/tore_web/live/shop_live.ex:583
 #, elixir-autogen, elixir-format
 msgid "One more"
 msgstr "En till"
 
-#: lib/tore_web/live/pantry_live.ex:486
+#: lib/tore_web/live/pantry_live.ex:478
 #, elixir-autogen, elixir-format
 msgid "Best before"
 msgstr "Bäst före"
 
-#: lib/tore_web/live/shop_live.ex:578
-#: lib/tore_web/live/shop_live.ex:579
+#: lib/tore_web/live/shop_live.ex:570
+#: lib/tore_web/live/shop_live.ex:571
 #, elixir-autogen, elixir-format
 msgid "How much?"
 msgstr "Hur mycket?"
 
-#: lib/tore_web/live/shop_live.ex:860
+#: lib/tore_web/live/shop_live.ex:866
 #, elixir-autogen, elixir-format
 msgid "Change %{name}"
 msgstr "Ändra %{name}"
@@ -3337,17 +3333,17 @@ msgstr "Ändra %{name}"
 msgid "%{name} put away at home"
 msgstr "%{name} lagd hemma"
 
-#: lib/tore_web/live/settings_live.ex:671
+#: lib/tore_web/live/settings_live.ex:670
 #, elixir-autogen, elixir-format
 msgid "Add $10 this month"
 msgstr "Lägg till $10 den här månaden"
 
-#: lib/tore_web/live/settings_live.ex:646
+#: lib/tore_web/live/settings_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Limit this month"
 msgstr "Gräns denna månad"
 
-#: lib/tore_web/live/settings_live.ex:674
+#: lib/tore_web/live/settings_live.ex:673
 #, elixir-autogen, elixir-format
 msgid "Take back $10"
 msgstr "Ta tillbaka $10"
@@ -3367,23 +3363,23 @@ msgstr "%{count} inte på listan"
 msgid "Offers, %{count} not on the list"
 msgstr "Erbjudanden, %{count} inte på listan"
 
-#: lib/tore_web/live/pantry_live.ex:463
+#: lib/tore_web/live/pantry_live.ex:461
 #, elixir-autogen, elixir-format
 msgid "Kept in"
 msgstr "Förvaras i"
 
-#: lib/tore_web/live/planner_live.ex:567
+#: lib/tore_web/live/planner_live.ex:548
 #, elixir-autogen, elixir-format
 msgid "Tore planned the week by itself on %{day}."
 msgstr "Tore planerade veckan själv den %{day}."
 
-#: lib/tore_web/live/settings_live.ex:368
-#: lib/tore_web/live/settings_live.ex:373
+#: lib/tore_web/live/settings_live.ex:366
+#: lib/tore_web/live/settings_live.ex:371
 #, elixir-autogen, elixir-format
 msgid "Plan the coming week"
 msgstr "Planera nästa vecka"
 
-#: lib/tore_web/live/settings_live.ex:380
+#: lib/tore_web/live/settings_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Tore plans the open days of next week between Friday and Sunday, once the offers are in. Plan says when it has, with Undo."
 msgstr "Tore planerar nästa veckas lediga dagar mellan fredag och söndag, när erbjudandena har kommit. Plan säger när den har gjort det, med Ångra."
@@ -3413,7 +3409,7 @@ msgstr "Det nådde inte Tore. Försök igen."
 msgid "left to buy"
 msgstr "kvar att köpa"
 
-#: lib/tore/kitchen.ex:425
+#: lib/tore/kitchen.ex:429
 #, elixir-autogen, elixir-format
 msgid "%{count} days left"
 msgstr "%{count} dagar kvar"
@@ -3464,7 +3460,7 @@ msgstr "pannan"
 msgid "grill"
 msgstr "grillen"
 
-#: lib/tore/kitchen.ex:207
+#: lib/tore/kitchen.ex:211
 #, elixir-autogen, elixir-format
 msgid "on %{day}"
 msgstr "på %{day}"
@@ -3474,7 +3470,7 @@ msgstr "på %{day}"
 msgid "oven dish"
 msgstr "formen"
 
-#: lib/tore/kitchen.ex:422
+#: lib/tore/kitchen.ex:426
 #, elixir-autogen, elixir-format
 msgid "past its date"
 msgstr "utgången"
@@ -3506,12 +3502,12 @@ msgstr "Lådan"
 msgid "The table"
 msgstr "Bordet"
 
-#: lib/tore_web/live/recipe_live.ex:926
+#: lib/tore_web/live/recipe_live.ex:898
 #, elixir-autogen, elixir-format
 msgid "The steps as cards"
 msgstr "Stegen som kort"
 
-#: lib/tore_web/live/planner_live.ex:1055
+#: lib/tore_web/live/planner_live.ex:1006
 #, elixir-autogen, elixir-format
 msgid "Remove baking"
 msgstr "Ta bort bakningen"
@@ -3520,3 +3516,13 @@ msgstr "Ta bort bakningen"
 #, elixir-autogen, elixir-format
 msgid "baking on %{day}"
 msgstr "bakningen på %{day}"
+
+#: lib/tore_web/live/prep_live.ex:137
+#, elixir-autogen, elixir-format
+msgid "Make a new guide"
+msgstr "Gör en ny guide"
+
+#: lib/tore_web/live/recipe_live.ex:1578
+#, elixir-autogen, elixir-format
+msgid "quick, batch, vegetarian"
+msgstr "snabbt, storkok, vegetariskt"

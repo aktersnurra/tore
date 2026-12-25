@@ -249,10 +249,12 @@ pages are places in the same kitchen, and quieter.
   chart and where the money went beside the receipts); on a wide screen the chart takes the full
   width, drawn wide so its text stays a phone's size, with where the money went and the receipts
   as two equal columns under it. Veckobudget, Erbjudanden and Shop are as wide as Recipes; Plan and
-  Hemma a step wider than before. Settings and the forms stay a reading column. A sheet from the
-  bottom edge is a phone's gesture: on a laptop every sheet is a dialog in the middle of the
-  screen, with × in its corner, that settles in place. A phone sees
-  no change.
+  Hemma a step wider than before. Settings and the forms stay a reading column.
+- **One sheet** (`<.bottom_sheet>`, 2026-12-25). Whatever opens over a page is the same sheet of paper: its
+  title at the top left, × in the top right corner, and ‹ before the title when it went a step in (a day,
+  then its recipes). On a phone it comes up from the bottom edge and can be pulled down by its head; on a
+  laptop it's a card in the middle that settles in place. The notes on the kitchen's table are put
+  away from the same corner. Nothing opens a panel of its own.
 - **One palette, two lights.** Köket: ink on a warm white, aubergine when the phone is dark
   (follows the phone, or `data-theme`). The walls, the table and the counter keep their colours in both.
   The main action is ink, and the lit yellow in the dark; type on it uses `--on-accent`.
@@ -543,13 +545,18 @@ AI memory needs transparent controls. Microsoft’s Human-AI guidelines emphasiz
 
 Button hierarchy:
 
-```md
-Primary:      filled accent
-Secondary:    subtle surface / outline
-Tertiary:     text button
-Danger:       muted red, never screaming red
-Ghost:        icon-only or low emphasis
-```
+One set, in `app.css`, for pages and the kitchen alike. All are pills with handwritten words, and no page
+styles its own.
+
+| Class | What it is |
+|---|---|
+| `.pill .pill-lamp` | the one main action, in ink; also what's picked (`aria-pressed="true"`) |
+| `.pill` | any other action, on pale blue. `.pill-sm` for choices in a row, `.pill-lg` for the page's own |
+| `.pill-quiet`, `.pill-danger` | no fill: a way out, and taking something away |
+| `.word-btn` | an action inside a line of words (Undo, Put on the list) |
+| `.step-btn`, `.icon-btn`, `.sheet-btn` | round: − and +, an icon by itself, a sheet's × and ‹ |
+| `.segs` (`<.tabs>`) | one thing seen several ways: the open one lies on the track |
+| `.menu`, `.menu-row` | what a ⋯ or a chat's name opens |
 
 Button labels must be verbs:
 

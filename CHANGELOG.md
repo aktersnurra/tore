@@ -33,6 +33,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - Going to a page is a walk: it slides the way the place lies from the table, and its thing is carried there from the counter or the drawer. Each thing has a small move of its own.
 - Plan lays the week on the tablecloth: seven plates with a place card each, lunches and baking on small plates beside. The month is a calendar's page.
 - No page is a column of lines any more. Shop, Hemma and the offers are boxes with a coloured lid and a picture on every row, an offer's price is on a tag, the budget's figures lie on slips of paper, and Settings stands in two columns on a laptop.
+- One sheet and one set of buttons everywhere: whatever opens over a page is the same sheet of paper with its × in the same corner, on a phone it can be pulled down by its head, and the notes on the table shut from that corner too. A day on Plan, the recipe form, a link to read and Sätt ihop were panels of their own.
 - The kitchen follows the day: sun through the window that moves over the tablecloth, a lamp when it has set, a dinner that steams when it's cooked and leaves crumbs and cutlery when it's eaten.
 - Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 

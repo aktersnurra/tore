@@ -26,6 +26,7 @@ import {hooks as colocatedHooks} from "phoenix-colocated/tore"
 import LongPress from "./long_press"
 import Kitchen from "./kitchen_hook"
 import Scanner from "./scanner"
+import Sheet from "./sheet"
 import Swipe from "./swipe"
 import {setOff, shutDrawer} from "./walk"
 
@@ -59,7 +60,7 @@ document.addEventListener("click", e => {
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {Kitchen, LongPress, AutoDismiss, Scanner, Swipe, ...colocatedHooks},
+  hooks: {Kitchen, LongPress, AutoDismiss, Scanner, Sheet, Swipe, ...colocatedHooks},
   dom: {
     // A transition applies its patch a frame or more later, so patches that arrive meanwhile wait
     // behind it: applied ahead of it they'd be undone by it (the chat's history, read just after

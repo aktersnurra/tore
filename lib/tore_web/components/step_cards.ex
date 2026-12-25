@@ -14,7 +14,7 @@ defmodule ToreWeb.StepCards do
   use Phoenix.Component
   use Gettext, backend: ToreWeb.Gettext
 
-  import ToreWeb.CoreComponents, only: [icon: 1]
+  import ToreWeb.CoreComponents, only: [bottom_sheet: 1, icon: 1]
 
   attr :id, :string, required: true
   attr :title, :string, required: true
@@ -60,7 +60,7 @@ defmodule ToreWeb.StepCards do
         <.link
           navigate={@close_to}
           aria-label={gettext("Close")}
-          class="press inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--sunken)] text-[color:var(--text)] hover:bg-[var(--border)]"
+          class="step-btn press"
         >
           <.icon name="ph-x" class="size-5" />
         </.link>
@@ -242,79 +242,64 @@ defmodule ToreWeb.StepCards do
       </footer>
 
       <%!-- Everything at once, to peek ahead. Tap a step to go there. --%>
-      <div
+      <.bottom_sheet
         :if={@overview}
         id={"#{@id}-overview"}
-        class="scrim fixed inset-0 z-[70] flex flex-col justify-end bg-black/50 lg:justify-center lg:p-6"
+        title={gettext("All steps")}
+        on_close="toggle_overview"
       >
-        <div
-          phx-click-away="toggle_overview"
-          class="sheet mx-auto flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-[28px] bg-[var(--surface)] shadow-[var(--shadow-pop)] lg:max-h-[85vh] lg:rounded-[var(--r-xl)]"
-        >
-          <div class="flex items-center justify-between px-5 pt-4 pb-2">
-            <h2 class="t-head">{gettext("All steps")}</h2>
+        <ol>
+          <li :for={{card, i} <- Enum.with_index(@cards)}>
             <button
               type="button"
-              phx-click="toggle_overview"
-              aria-label={gettext("Close")}
-              class="-mr-2 inline-flex size-11 items-center justify-center rounded-[var(--r-pill)] text-[color:var(--muted)] hover:bg-[var(--sunken)]"
+              phx-click="step"
+              phx-value-to={i}
+              aria-current={if i == @index, do: "step"}
+              class="flex w-full items-baseline gap-3 py-3 text-left"
             >
-              <.icon name="ph-x" class="size-5" />
-            </button>
-          </div>
-          <ol class="menu-lines overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-            <li :for={{card, i} <- Enum.with_index(@cards)}>
-              <button
-                type="button"
-                phx-click="step"
-                phx-value-to={i}
-                aria-current={if i == @index, do: "step"}
-                class="flex w-full items-baseline gap-3 py-3 text-left"
-              >
-                <span class={[
-                  "num w-6 shrink-0 text-[13px] font-semibold",
-                  i == @index && "text-[color:var(--text)]",
-                  i != @index && "text-[color:var(--subtle)]"
-                ]}>
-                  {i + 1}
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span
-                    :if={card[:label] && (i == 0 or Enum.at(@cards, i - 1)[:label] != card.label)}
-                    class="block text-[13px] font-semibold text-[color:var(--muted)]"
-                  >
-                    {card.label}
-                  </span>
-                  <span
-                    class={[
-                      "block",
-                      i < @index && "text-[color:var(--subtle)]",
-                      i == @index && "font-semibold text-[color:var(--text)]",
-                      i > @index && "text-[color:var(--text)]"
-                    ]}
-                    style="font-size: var(--t-body); line-height: 1.35;"
-                  >
-                    {card.text}
-                  </span>
-                  <span
-                    :if={card[:needs] not in [nil, []]}
-                    class="mt-0.5 block text-[color:var(--muted)]"
-                    style="font-size: var(--t-meta);"
-                  >
-                    {Enum.join(card.needs, ", ")}
-                  </span>
+              <span class={[
+                "num w-6 shrink-0 text-[13px] font-semibold",
+                i == @index && "text-[color:var(--text)]",
+                i != @index && "text-[color:var(--subtle)]"
+              ]}>
+                {i + 1}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span
+                  :if={card[:label] && (i == 0 or Enum.at(@cards, i - 1)[:label] != card.label)}
+                  class="block text-[13px] font-semibold text-[color:var(--muted)]"
+                >
+                  {card.label}
                 </span>
                 <span
-                  :if={card[:minutes]}
-                  class="num shrink-0 text-[13px] text-[color:var(--muted)]"
+                  class={[
+                    "block",
+                    i < @index && "text-[color:var(--subtle)]",
+                    i == @index && "font-semibold text-[color:var(--text)]",
+                    i > @index && "text-[color:var(--text)]"
+                  ]}
+                  style="font-size: var(--t-body); line-height: 1.35;"
                 >
-                  {gettext("%{minutes} min", minutes: card.minutes)}
+                  {card.text}
                 </span>
-              </button>
-            </li>
-          </ol>
-        </div>
-      </div>
+                <span
+                  :if={card[:needs] not in [nil, []]}
+                  class="mt-0.5 block text-[color:var(--muted)]"
+                  style="font-size: var(--t-meta);"
+                >
+                  {Enum.join(card.needs, ", ")}
+                </span>
+              </span>
+              <span
+                :if={card[:minutes]}
+                class="num shrink-0 text-[13px] text-[color:var(--muted)]"
+              >
+                {gettext("%{minutes} min", minutes: card.minutes)}
+              </span>
+            </button>
+          </li>
+        </ol>
+      </.bottom_sheet>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".Countdown">
         // Counts down to the deadline the server holds; at zero the chip says so and the phone

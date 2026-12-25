@@ -224,7 +224,7 @@ export const shop = (k) => {
         m.offers ? `Erbjudanden, ${m.offers} nya` : "Erbjudanden",
       ),
       el("button", { onclick: () => page.go("/budget") }, "Veckobudget"),
-      k.back(() => k.near.remove()),
+      k.shut(() => k.near.remove()),
     );
     if (m.paid_share !== null) {
       n.querySelector("h3").after(

@@ -95,9 +95,11 @@ defmodule ToreWeb.PrepLive do
       socket={@socket}
       current_user={@current_user}
     >
-      <.page max_width={:md}>
+      <.page max_width={:xl}>
         <.place thing={:plan} title={gettext("Prep Guide")}>
-          <p class="num">{ToreWeb.Dates.range(@week_start, Date.add(@week_start, 6))}</p>
+          <p class="num">
+            {ToreWeb.Dates.range(@week_start, Date.add(@week_start, 6))}<span :if={@total_min > 0}> · {gettext("%{duration} total", duration: format_duration(@total_min))}</span>
+          </p>
         </.place>
 
         <StepCards.deck
@@ -110,7 +112,7 @@ defmodule ToreWeb.PrepLive do
           close_to={~p"/prep"}
         />
 
-        <div class="mt-9 overflow-hidden rounded-[var(--r-lg)] bg-[var(--surface)]">
+        <div class="slip mx-auto mt-8 max-w-[672px] p-0!">
           <%= cond do %>
             <% @generating -> %>
               <div class="px-6 py-14 flex flex-col items-center text-center">
@@ -121,33 +123,25 @@ defmodule ToreWeb.PrepLive do
                 </p>
               </div>
             <% @guide -> %>
-              <div class="px-6 pt-6">
-                <div class="flex items-baseline justify-between gap-3 pb-4 border-b border-[color:var(--hairline)]">
-                  <h2 class="t-head">
+              <div class="px-4 pt-5 sm:px-6">
+                <div class="flex items-center gap-3">
+                  <h2 class="t-head min-w-0 flex-1">
                     {gettext("Sunday Prep Plan")}
                   </h2>
-                  <div class="flex items-center gap-3">
-                    <span
-                      :if={@total_min > 0}
-                      class="whitespace-nowrap text-[color:var(--muted)]"
-                      style="font-size: var(--t-meta);"
-                    >
-                      {gettext("%{duration} total", duration: format_duration(@total_min))}
-                    </span>
-                    <button
-                      type="button"
-                      phx-click="generate_guide"
-                      data-confirm={
-                        gettext("Regenerate the prep guide? The current guide will be replaced.")
-                      }
-                      class="size-7 inline-flex items-center justify-center rounded-[var(--r-md)] text-[color:var(--muted)] hover:text-[var(--text)] hover:bg-[color:var(--hairline)] transition-colors"
-                    >
-                      <.icon name="ph-arrows-clockwise" class="size-4" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    phx-click="generate_guide"
+                    data-confirm={
+                      gettext("Regenerate the prep guide? The current guide will be replaced.")
+                    }
+                    aria-label={gettext("Make a new guide")}
+                    class="icon-btn press"
+                  >
+                    <.icon name="ph-arrows-clockwise" class="size-4" />
+                  </button>
                 </div>
 
-                <p class="mt-3 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
+                <p class="mt-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
                   {gettext("Batch prep to make the week easier. Most components keep 3–4 days.")}
                 </p>
 
@@ -156,7 +150,7 @@ defmodule ToreWeb.PrepLive do
                   type="button"
                   phx-click="start"
                   data-role="start-prep"
-                  class="mt-4 flex h-12 w-full items-center justify-center rounded-[var(--r-md)] bg-[color:var(--accent)] font-semibold text-[color:var(--on-accent)] hover:bg-[color:var(--accent-hover)]"
+                  class="pill pill-lg pill-lamp press mt-4 w-full"
                 >
                   {gettext("Start prepping")}
                 </button>
@@ -311,10 +305,11 @@ defmodule ToreWeb.PrepLive do
   end
 
   defp format_duration(min) when min >= 60 do
-    h = div(min, 60)
-    m = rem(min, 60)
-    if m == 0, do: "#{h}h", else: "#{h}h #{m}m"
+    case rem(min, 60) do
+      0 -> "#{div(min, 60)} h"
+      rest -> "#{div(min, 60)} h #{rest} min"
+    end
   end
 
-  defp format_duration(min), do: "#{min}m"
+  defp format_duration(min), do: "#{min} min"
 end

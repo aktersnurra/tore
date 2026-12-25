@@ -627,7 +627,14 @@ export const mount = (root, page) => {
       line && el("p", {}, line),
       el("div.btns", {}, ...buttons),
     );
-  const back = (fn = home, word = "Tillbaka") => el("button", { onclick: fn }, word);
+  // Every note is put away from the same corner, as a page's sheet is: × shuts it, ‹ goes back a step.
+  const corner = (word, d, onclick) => {
+    const b = el("button.x", { "aria-label": word, onclick });
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    return b;
+  };
+  const shut = (fn = home) => corner("Stäng", "M6.5 6.5l11 11M17.5 6.5l-11 11", fn);
+  const back = (fn) => corner("Tillbaka", "M14.5 5.5L8 12l6.5 6.5", fn);
 
   // Over a plate: what it takes lies round it, what is missing first.
   const lean = (key) => {
@@ -712,7 +719,7 @@ export const mount = (root, page) => {
         d.meal === "dinner" && !lunchOf(key).dish &&
           el("button", { onclick: () => choose(`${key}-lunch`) }, "Lunch också"),
         d.meal !== "dinner" && el("button", { onclick: () => clear(key, false) }, "Ta bort"),
-        back(),
+        shut(),
       ),
     );
     hud.append(near);
@@ -785,7 +792,7 @@ export const mount = (root, page) => {
         eats && (was || d.out) && el("button", { onclick: () => clear(key, false) }, "Ingen middag"),
         eats && !was && !lunchOf(key).dish &&
           el("button", { onclick: () => choose(`${key}-lunch`) }, "Lunch"),
-        back(was ? () => (home(), lean(key)) : home),
+        was ? back(() => (home(), lean(key))) : shut(),
       ),
     );
     hud.append(near);
@@ -1146,7 +1153,7 @@ export const mount = (root, page) => {
         `Med ${list(what)}`,
         "Välj en, så lägger du den på en dag sedan.",
         el("button", { onclick: ask }, "Hitta på något nytt"),
-        back(),
+        shut(),
       ),
     );
     hud.append(near);
@@ -1229,7 +1236,7 @@ export const mount = (root, page) => {
         null,
         null,
         el("button.main", { onclick: () => page.go("/recipes") }, "Lägg in ett recept"),
-        back(forDay ? () => choose(forDay) : home, "Stäng boken"),
+        forDay ? back(() => choose(forDay)) : shut(),
       ));
     const page1 = (d) =>
       foot.replaceChildren(napkin(
@@ -1386,6 +1393,7 @@ export const mount = (root, page) => {
     look,
     napkin,
     back,
+    shut,
     kick,
     list,
     low,

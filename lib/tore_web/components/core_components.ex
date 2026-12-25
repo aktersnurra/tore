@@ -104,15 +104,14 @@ defmodule ToreWeb.CoreComponents do
       phx-click={@on_dismiss}
       phx-hook="AutoDismiss"
       data-ms="6000"
-      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-6"
+      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-[102px]"
     >
       <div class="rise-in flex w-full max-w-md items-center gap-3 rounded-[var(--r-lg)] bg-[var(--text)] py-1.5 pr-1.5 pl-4 text-[color:var(--bg)] shadow-[var(--shadow-pop)]">
         <span class="min-w-0 flex-1 truncate font-medium" style="font-size: 15px;">{@text}</span>
         <button
           type="button"
           phx-click={@on_undo}
-          class="press h-10 shrink-0 rounded-[var(--r-md)] px-3 font-semibold text-[color:var(--bg)] hover:bg-white/10"
-          style="font-size: 15px;"
+          class="word-btn press text-[color:var(--bg)]!"
         >
           {gettext("Undo")}
         </button>
@@ -565,7 +564,7 @@ defmodule ToreWeb.CoreComponents do
         phx-click-away={JS.hide(to: "##{@id}-pop")}
         phx-window-keydown={JS.hide(to: "##{@id}-pop")}
         phx-key="Escape"
-        class="absolute top-11 right-0 z-30 hidden w-60 origin-top-right overflow-hidden rounded-[var(--r-lg)] bg-[var(--bg)] py-1 shadow-[var(--shadow-pop)] ring-1 ring-[color:var(--border)]"
+        class="menu absolute top-11 right-0 z-30 hidden w-60 origin-top-right"
       >
         {render_slot(@inner_block)}
       </div>
@@ -596,8 +595,7 @@ defmodule ToreWeb.CoreComponents do
       :if={@navigate}
       navigate={@navigate}
       role="menuitem"
-      class="row-hover flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[color:var(--text)]"
-      style="font-size: 15px;"
+      class="menu-row"
       {@rest}
     >
       <.icon name={@icon} class="size-[18px] text-[color:var(--muted)]" />
@@ -608,11 +606,7 @@ defmodule ToreWeb.CoreComponents do
       type="button"
       role="menuitem"
       phx-click={JS.push(@event) |> JS.hide(to: "##{@menu}-pop")}
-      class={[
-        "row-hover flex w-full items-center gap-3 px-3.5 py-2.5 text-left",
-        if(@danger, do: "text-[color:var(--danger)]", else: "text-[color:var(--text)]")
-      ]}
-      style="font-size: 15px;"
+      class={["menu-row", @danger && "text-[color:var(--danger)]!"]}
       {@rest}
     >
       <.icon
@@ -630,96 +624,14 @@ defmodule ToreWeb.CoreComponents do
   defp page_max_class(:xl), do: "max-w-6xl"
 
   @doc ~S"""
-  Card surface: white on the porcelain page, held by a hairline border.
-
-      <.card>…</.card>
-      <.card padded={false}>…</.card>
-  """
-  attr :padded, :boolean, default: true
-  attr :class, :string, default: nil
-  attr :rest, :global
-  slot :inner_block, required: true
-
-  def card(assigns) do
-    ~H"""
-    <div
-      class={[
-        "bg-[var(--surface)] border border-[color:var(--border)] rounded-[var(--r-lg)]",
-        "shadow-[var(--shadow-card)]",
-        @padded && "p-5 md:p-6",
-        @class
-      ]}
-      {@rest}
-    >
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
-
-  @doc ~S"""
-  Section block with optional micro-label title.
-
-      <.section title="Produce">…</.section>
-  """
-  attr :title, :string, default: nil
-  slot :inner_block, required: true
-
-  def section(assigns) do
-    ~H"""
-    <section class="mb-6">
-      <h2
-        :if={@title}
-        class="t-head mb-3"
-      >
-        {@title}
-      </h2>
-      {render_slot(@inner_block)}
-    </section>
-    """
-  end
-
-  @doc ~S"""
-  Flat list row.
-
-      <.row>
-        <:leading><img … /></:leading>
-        Roast chicken
-        <:trailing><.chip>6 servings</.chip></:trailing>
-      </.row>
-  """
-  attr :clickable, :boolean, default: false
-  attr :rest, :global, include: ~w(phx-click phx-value-id href)
-  slot :leading
-  slot :trailing
-  slot :inner_block, required: true
-
-  def row(assigns) do
-    ~H"""
-    <div
-      class={[
-        "flex items-center gap-3 px-4 min-h-[var(--tap-min)] py-3 border-b border-[color:var(--hairline)] last:border-b-0",
-        @clickable &&
-          "cursor-pointer hover:bg-[var(--sunken)] -mx-4 rounded-[var(--r-md)]"
-      ]}
-      {@rest}
-    >
-      <div :if={@leading != []} class="shrink-0">{render_slot(@leading)}</div>
-      <div class="flex-1 min-w-0 text-[var(--text)]" style="font-size: var(--t-body);">
-        {render_slot(@inner_block)}
-      </div>
-      <div :if={@trailing != []} class="shrink-0">{render_slot(@trailing)}</div>
-    </div>
-    """
-  end
-
-  @doc ~S"""
-  Button. Variant: :primary (default), :ghost, :danger. Size: :md, :lg.
+  Button: a pill, written by hand. Variant: :primary (the page's one main action, default),
+  :secondary, :ghost, :danger. Size: :md (44 px), :lg.
 
       <.button>Save</.button>
       <.button variant={:ghost} size={:lg} phx-click="cancel">Cancel</.button>
   """
   attr :variant, :atom, values: [:primary, :secondary, :ghost, :danger], default: :primary
-  attr :size, :atom, values: [:md, :lg, :xl], default: :md
+  attr :size, :atom, values: [:md, :lg], default: :md
   attr :type, :string, default: "button"
   attr :full, :boolean, default: false
 
@@ -733,9 +645,11 @@ defmodule ToreWeb.CoreComponents do
     <button
       type={@type}
       class={[
-        "inline-flex items-center justify-center gap-2 font-semibold rounded-[var(--r-md)] transition-[background-color,border-color,color,transform] active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none",
-        button_size_class(@size),
-        button_variant_class(@variant),
+        "pill press disabled:pointer-events-none disabled:opacity-40",
+        @size == :lg && "pill-lg",
+        @variant == :primary && "pill-lamp",
+        @variant == :ghost && "pill-quiet",
+        @variant == :danger && "pill-danger",
         @full && "w-full"
       ]}
       {@rest}
@@ -744,25 +658,6 @@ defmodule ToreWeb.CoreComponents do
     </button>
     """
   end
-
-  defp button_size_class(:md), do: "h-11 px-5 text-[length:var(--t-body)]"
-  defp button_size_class(:lg), do: "h-12 px-6 text-[length:var(--t-body)]"
-  defp button_size_class(:xl), do: "h-14 px-7 text-[length:var(--t-h2)]"
-
-  defp button_variant_class(:primary),
-    do:
-      "bg-[color:var(--accent)] text-[color:var(--on-accent)] hover:bg-[color:var(--accent-hover)]"
-
-  defp button_variant_class(:secondary),
-    do:
-      "bg-[var(--surface)] text-[var(--text)] border border-[color:var(--border)] hover:bg-[var(--sunken)]"
-
-  defp button_variant_class(:ghost),
-    do:
-      "bg-transparent text-[color:var(--muted)] hover:bg-[var(--sunken)] hover:text-[var(--text)]"
-
-  defp button_variant_class(:danger),
-    do: "bg-transparent text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
 
   @doc ~S"""
   Square 44px icon button. Variant: :ghost (default), :filled for a header action that
@@ -798,15 +693,17 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc ~S"""
-  A sheet that rises from the bottom over a scrim on a phone, and a dialog in the middle of the
-  screen on a laptop, where a drawer from the bottom edge is a phone's gesture. The handle (the ×
-  on a laptop), a tap on the scrim and Escape all send `on_close`.
+  A sheet over the page: up from the bottom edge on a phone, a card in the middle on a laptop. Its
+  title and its × are in the same place on every one, and on a phone it can be pulled down by its
+  head (the `Sheet` hook, `assets/js/sheet.js`).
 
-      <.bottom_sheet id="item-sheet" on_close="close_item_sheet">…</.bottom_sheet>
+      <.bottom_sheet id="item-sheet" title={@item.name} on_close="close_item_sheet">…</.bottom_sheet>
   """
   attr :id, :string, required: true
+  attr :title, :string, required: true
   attr :on_close, :string, required: true
-  attr :class, :any, default: nil, doc: "classes for the sheet's panel"
+  attr :back, :string, default: nil, doc: "an event: a ‹ before the title that goes back a step"
+  attr :class, :any, default: "px-5", doc: "classes for what's under the head"
   slot :inner_block, required: true
 
   def bottom_sheet(assigns) do
@@ -817,34 +714,37 @@ defmodule ToreWeb.CoreComponents do
       phx-window-keydown={@on_close}
       phx-key="Escape"
     >
-      <div class="scrim absolute inset-0 bg-black/50" phx-click={@on_close}></div>
+      <div class="scrim absolute inset-0 bg-[#27183f]/45" phx-click={@on_close}></div>
       <div
+        id={"#{@id}-paper"}
         role="dialog"
         aria-modal="true"
-        class={[
-          "sheet relative flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[28px] bg-[var(--surface)] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]",
-          "lg:max-h-[85vh] lg:max-w-lg lg:rounded-[var(--r-xl)] lg:pt-5 lg:pb-5 lg:shadow-[var(--shadow-pop)]",
-          @class
-        ]}
+        aria-labelledby={"#{@id}-title"}
+        phx-hook="Sheet"
+        class="sheet"
       >
-        <%!-- One close button: the handle on a phone, an × in the corner on a laptop --%>
-        <div class="flex justify-center py-2 lg:contents">
+        <header class="sheet-head">
+          <button
+            :if={@back}
+            type="button"
+            phx-click={@back}
+            aria-label={gettext("Back")}
+            class="sheet-btn press -ml-2"
+          >
+            <.icon name="ph-caret-left" class="size-5" />
+          </button>
+          <h2 id={"#{@id}-title"} class="t-head min-w-0 flex-1 truncate">{@title}</h2>
           <button
             type="button"
             phx-click={@on_close}
             aria-label={gettext("Close")}
-            class={[
-              "press p-2",
-              "lg:absolute lg:top-3 lg:right-3 lg:z-10 lg:inline-flex lg:size-9 lg:items-center lg:justify-center lg:p-0",
-              "lg:rounded-[var(--r-md)] lg:text-[color:var(--muted)] lg:hover:bg-[var(--sunken)] lg:hover:text-[color:var(--text)]",
-              "focus-visible:outline-2 focus-visible:outline-[color:var(--text)]"
-            ]}
+            data-role="close-sheet"
+            class="sheet-btn press"
           >
-            <span class="block h-1.5 w-10 rounded-full bg-[color:var(--border)] lg:hidden"></span>
-            <.icon name="ph-x" class="hidden size-5 lg:block" />
+            <.icon name="ph-x" class="size-5" />
           </button>
-        </div>
-        {render_slot(@inner_block)}
+        </header>
+        <div class={["sheet-in", @class]}>{render_slot(@inner_block)}</div>
       </div>
     </div>
     """
@@ -1011,84 +911,41 @@ defmodule ToreWeb.CoreComponents do
   defp chip_tone_class(:muted), do: "bg-transparent text-[color:var(--muted)]"
 
   @doc ~S"""
-  Tab strip with underline-on-active (Ingredients · Instructions · Notes).
-  Pure stateless render — caller wires up phx-click and `active`.
+  One thing seen several ways (week or month, gallery or list): a track of words, or of icons with
+  the word in a tooltip, and the open one lies on top. The caller handles `event` and says which is
+  `active`.
 
-      <.tabs items={[%{id: "ing", label: "Ingredients"}, ...]} active="ing" event="set_tab" />
+      <.tabs items={[%{id: "week", label: "Week"}, ...]} active="week" event="set_view" />
   """
-  attr :items, :list, required: true
+  attr :items, :list,
+    required: true,
+    doc: "maps with :id and :label, and :icon to show that instead"
+
   attr :active, :string, required: true
   attr :event, :string, default: "set_tab"
   attr :param, :string, default: "tab"
 
   def tabs(assigns) do
     ~H"""
-    <div class="flex items-center gap-1 border-b border-[color:var(--border)]">
+    <div class="segs" role="tablist">
       <button
         :for={item <- @items}
         type="button"
+        role="tab"
         phx-click={@event}
-        phx-value-tab={item.id}
-        class={[
-          "h-11 px-3 -mb-px border-b-2 transition-colors",
-          item.id == @active && "text-[var(--text)] border-[color:var(--accent)]",
-          item.id != @active &&
-            "text-[color:var(--muted)] border-transparent hover:text-[var(--text)]"
-        ]}
-        style="font-size: var(--t-body); font-weight: 500;"
+        {%{"phx-value-#{@param}" => item.id}}
+        aria-selected={to_string(item.id == @active)}
+        aria-label={item.label}
+        title={item[:icon] && item.label}
+        data-view={item.id}
+        class="press"
       >
-        {item.label}
+        <.icon :if={item[:icon]} name={item.icon} class="size-5" />
+        <%= if !item[:icon] do %>
+          {item.label}
+        <% end %>
       </button>
     </div>
-    """
-  end
-
-  @doc ~S"""
-  Photo + title + meta tile, used in recipe grids and weekly planner.
-
-      <.tile image={@recipe.image_url} title={@recipe.title}>
-        <:meta><.icon name="ph-clock" class="size-4" /> 30 min</:meta>
-      </.tile>
-  """
-  attr :image, :string, default: nil
-  attr :title, :string, required: true
-  attr :rest, :global, include: ~w(phx-click phx-value-id href)
-  slot :meta
-  slot :overlay
-
-  def tile(assigns) do
-    ~H"""
-    <button
-      type="button"
-      class="group block w-full text-left"
-      {@rest}
-    >
-      <div class="relative aspect-[4/3] w-full overflow-hidden rounded-[var(--r-lg)] bg-[var(--sunken)]">
-        <img
-          :if={@image}
-          src={@image}
-          alt=""
-          class="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
-        />
-        <div
-          :if={!@image}
-          class="h-full w-full flex items-center justify-center text-[color:var(--subtle)]"
-        >
-          <.icon name="ph-image" class="size-8" />
-        </div>
-        <div :if={@overlay != []} class="absolute inset-0">{render_slot(@overlay)}</div>
-      </div>
-      <div class="mt-3">
-        <p class="font-semibold text-[var(--text)]" style="font-size: var(--t-body);">{@title}</p>
-        <div
-          :if={@meta != []}
-          class="mt-1 flex items-center gap-3 text-[color:var(--muted)]"
-          style="font-size: var(--t-meta);"
-        >
-          {render_slot(@meta)}
-        </div>
-      </div>
-    </button>
     """
   end
 
@@ -1104,34 +961,6 @@ defmodule ToreWeb.CoreComponents do
     <p class="text-center py-8 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
       {@message}
     </p>
-    """
-  end
-
-  @doc ~S"""
-  Right-side slide-over drawer.
-
-      <.drawer id="swap" show={@open} on_close={JS.push("close")}>…</.drawer>
-  """
-  attr :id, :string, required: true
-  attr :show, :boolean, default: false
-  attr :on_close, JS, default: %JS{}
-  slot :inner_block, required: true
-
-  def drawer(assigns) do
-    ~H"""
-    <div
-      id={@id}
-      class={["fixed inset-0 z-50", !@show && "hidden"]}
-      aria-hidden={to_string(!@show)}
-    >
-      <div class="absolute inset-0 bg-black/30" phx-click={@on_close}></div>
-      <aside class="absolute right-0 top-0 h-full w-full max-w-[420px] bg-[var(--surface)] shadow-xl overflow-y-auto">
-        <div class="flex justify-end p-2 border-b border-[color:var(--border)]">
-          <.icon_button icon="ph-x" label={gettext("Close")} phx-click={@on_close} />
-        </div>
-        <div class="p-4">{render_slot(@inner_block)}</div>
-      </aside>
-    </div>
     """
   end
 end

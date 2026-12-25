@@ -119,7 +119,7 @@ defmodule ToreWeb.PiReply do
         :if={is_nil(@working)}
         type="button"
         phx-click="dismiss_pi_reply"
-        class="press -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[color:var(--muted)] hover:bg-[var(--border)] hover:text-[var(--text)]"
+        class="icon-btn press -mr-1"
         aria-label={gettext("Close")}
       >
         <.icon name="ph-x" class="size-4" />

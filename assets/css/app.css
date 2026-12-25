@@ -270,8 +270,8 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
    under it. The box draws the state; the input inside it is bare. */
 .field {
   display: flex; align-items: center; gap: 8px;
-  min-height: 44px; padding-inline: 12px;
-  border: 1px solid var(--border); border-radius: var(--r-md);
+  min-height: 48px; padding-inline: 14px;
+  border: 1px solid var(--border); border-radius: var(--r-lg);
   background: var(--surface); color: var(--text);
   transition: border-color var(--dur-fast) var(--ease-out);
 }
@@ -304,6 +304,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 
 /* A field that sends, like the chat's box: a fill and no border while typing. Red still shows. */
 .field.field-send, .field.field-send:focus-within { border-color: transparent; border-radius: 20px; }
+.sheet .field-send { background: var(--sunken); }
 .field.field-send.field-invalid { border-color: var(--danger); }
 /* A field with a scanner: scan while empty, send once there's text, in the same spot. */
 .field:has([data-role="scan"]) > input:placeholder-shown ~ [data-role="send"],
@@ -546,13 +547,55 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 /* ── Pills: the actions under a dish. One lamp per screen. ────────────────── */
 /* Buttons are pills, written by hand: quiet by default, ink for the one main action. */
 .pill {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
-  height: 38px; padding-inline: 15px; border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none;
+  height: 44px; padding-inline: 17px; border-radius: var(--r-pill);
   background: var(--sunken); color: var(--text);
-  font: 700 14.5px/1 var(--font-hand); white-space: nowrap;
+  font: 700 15px/1 var(--font-hand); white-space: nowrap;
 }
-.pill [class*="ph-"] { width: 16px; height: 16px; }
-.pill-lamp { background: var(--accent); color: var(--on-accent); }
+.pill [class*="ph-"] { width: 17px; height: 17px; }
+.pill-sm { height: 36px; padding-inline: 14px; font-size: 14px; }
+.pill-lg { height: 52px; padding-inline: 22px; font-size: 17px; }
+.pill-quiet { background: transparent; color: var(--muted); }
+.pill-danger { background: transparent; color: var(--danger); }
+/* The main action, and what's picked, are ink. */
+.pill-lamp, .pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+@media (hover: hover) {
+  .pill:hover { background: color-mix(in srgb, var(--sunken) 80%, var(--text) 8%); }
+  .pill-quiet:hover { color: var(--text); background: var(--sunken); }
+  .pill-danger:hover { background: var(--danger-soft); }
+  .pill-lamp:hover, .pill[aria-pressed="true"]:hover { background: var(--accent-hover); }
+}
+.pill:focus-visible, .step-btn:focus-visible, .sheet-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.pill.phx-click-loading { opacity: 0.6; pointer-events: none; }
+
+/* An action inside a line of words (Undo, Put on the list), and a link in a fact */
+.word-btn {
+  display: inline-flex; align-items: center; flex: none; min-height: 40px; padding-inline: 10px; margin-inline: -4px; border-radius: var(--r-pill);
+  font: 700 15px/1 var(--font-hand); color: var(--accent-ink);
+}
+@media (hover: hover) { .word-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
+.word-link { text-decoration: underline; text-decoration-color: var(--subtle); text-underline-offset: 4px; }
+@media (hover: hover) { .word-link:hover { text-decoration-color: var(--text); } }
+
+/* What a ⋯ or a chat's name opens: a small paper with its rows */
+.menu { overflow: hidden; padding: 6px; border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-pop); }
+.menu-row {
+  display: flex; width: 100%; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: var(--r-lg);
+  font-size: 15px; text-align: left; color: var(--text);
+}
+@media (hover: hover) { .menu-row:hover { background: var(--sunken); } }
+
+/* One thing seen several ways: the open one lies on the track (<.tabs>) */
+.segs { display: inline-flex; max-width: 100%; padding: 3px; border-radius: var(--r-pill); background: var(--sunken); }
+.segs button {
+  display: inline-grid; place-items: center; height: 38px; min-width: 44px; padding-inline: clamp(8px, 2.4vw, 16px); border-radius: var(--r-pill);
+  font: 700 clamp(14px, 3.7vw, 15px)/1 var(--font-hand); color: var(--muted); white-space: nowrap;
+}
+.segs button[aria-selected="true"],
+html:not([data-theme]) .segs [data-phx-theme="system"], html[data-theme="light"] .segs [data-phx-theme="light"], html[data-theme="dark"] .segs [data-phx-theme="dark"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(39 24 63 / 0.18); }
+.segs-sm button { height: 32px; padding-inline: 12px; font-size: 14px; }
+.segs button:has(> [class*="ph-"]) { padding-inline: 10px; }
+.segs button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 
 /* ── Tags: a small tinted label. The colour says what it is (ui.md §4.3). ── */
 .tag {
@@ -676,7 +719,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 
 /* A small round button for steppers. */
 .step-btn {
-  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px;
   border-radius: 9999px; background: var(--sunken); color: var(--text);
 }
 .step-btn:disabled { opacity: .4; }
@@ -689,7 +732,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 /* A quiet icon button: the menu and a page's ⋯ in the top bar */
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: var(--r-md);
+  width: 40px; height: 40px; border-radius: 9999px;
   color: var(--muted);
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
@@ -698,18 +741,6 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 
 /* ── Tab bar labels: small, but words, so a tab is named and not guessed. ── */
 .tab-label { font-size: 11px; line-height: 1; font-weight: 600; letter-spacing: 0.01em; }
-
-/* ── View tabs: one library seen several ways. A row of words; the open one is underlined. ── */
-/* A view switcher (Gallery / List, Week / Month): the open view is filled, like Notion's */
-.view-tab { transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
-.view-tab.is-open { background: var(--sunken); color: var(--text); }
-@media (hover: hover) { .view-tab:hover { background: var(--sunken); color: var(--text); } }
-.pill-lg { height: 46px; padding-inline: 20px; font-size: 16px; }
-@media (hover: hover) {
-  .pill:hover { background: color-mix(in srgb, var(--sunken) 80%, var(--text) 8%); }
-  .pill-lamp:hover { background: var(--accent-hover); }
-}
-.pill.phx-click-loading { opacity: 0.6; pointer-events: none; }
 
 /* Glass buttons sit on photographs */
 .on-photo {
@@ -754,12 +785,24 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 @keyframes rise-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 .rise-in { animation: rise-in var(--dur-base) var(--ease-out) both; }
 
-/* Sheets rise from the bottom edge */
+/* A sheet of paper over the page (<.bottom_sheet>): up from the bottom edge, or on a laptop, where
+   there's no edge to pull it from, a card in the middle that settles in place. */
+.sheet {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-width: 30rem; max-height: 92dvh;
+  background: var(--surface); border-radius: 28px 28px 0 0; padding-bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+  animation: sheet-in var(--dur-slow) var(--ease-out) both;
+}
+.sheet::after { content: ""; position: absolute; inset: 99% 0 -60px; background: var(--surface); }
+.sheet-head { display: flex; align-items: center; gap: 8px; flex: none; padding: 20px 14px 12px 20px; touch-action: none; }
+.sheet-head::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 9px; background: var(--border); }
+.sheet-btn { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 9999px; background: var(--sunken); color: var(--text); }
+.sheet-in { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
-.sheet { animation: sheet-in var(--dur-slow) var(--ease-out) both; }
-/* On a laptop a sheet is a dialog in the middle, so it settles in place instead of rising */
 @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
-@media (min-width: 64rem) { .sheet { animation: dialog-in var(--dur-base) var(--ease-out) both; } }
+@media (min-width: 64rem) {
+  .sheet { max-width: 32rem; max-height: 85vh; border-radius: 28px; padding-bottom: 1.25rem; box-shadow: var(--shadow-pop); animation: dialog-in var(--dur-base) var(--ease-out) both; }
+  .sheet::after, .sheet-head::before { display: none; }
+}
 @keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
 .scrim { animation: scrim-in var(--dur-base) var(--ease-out) both; }
 
@@ -785,43 +828,6 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .scanner-view.caught .scanner-frame { animation: caught var(--dur-slow) var(--ease-spring); }
 }
 
-/* ── Slot modal panels ──────────────────────────────────────────────────── */
-/* Two panels: front slides out left, back slides in from right (and vice versa) */
-.slot-panel-wrap {
-  position: relative;
-  overflow: hidden;
-}
-
-.slot-panel {
-  width: 100%;
-  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity  0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Front: visible by default */
-.slot-panel-front {
-  transform: translateX(0);
-  opacity: 1;
-}
-.slot-panel-wrap.is-flipped .slot-panel-front {
-  transform: translateX(-100%);
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Back: hidden by default (slide in from right) */
-.slot-panel-back {
-  position: absolute;
-  inset: 0;
-  transform: translateX(100%);
-  opacity: 0;
-  pointer-events: none;
-}
-.slot-panel-wrap.is-flipped .slot-panel-back {
-  transform: translateX(0);
-  opacity: 1;
-  pointer-events: auto;
-}
 
 /* Veckobudget: the eight-week chart, the section rows that open, the receipts. */
 .chart .grid { stroke: var(--hairline); stroke-width: 1; }

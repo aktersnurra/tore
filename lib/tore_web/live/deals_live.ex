@@ -447,7 +447,7 @@ defmodule ToreWeb.DealsLive do
         phx-value-id={@entry.deal.id}
         data-role="add-deal"
         aria-label={gettext("Put %{name} on the list", name: @entry.name)}
-        class="press grid size-11 shrink-0 place-items-center rounded-full bg-[var(--sunken)] phx-click-loading:opacity-60"
+        class="step-btn press phx-click-loading:opacity-60"
       >
         <.icon name="ph-plus" class="size-5" />
       </button>

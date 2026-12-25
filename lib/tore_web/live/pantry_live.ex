@@ -408,10 +408,8 @@ defmodule ToreWeb.PantryLive do
   # A row opened: what's left (− and + by a pack), its best-before, and Slut or Ta bort.
   defp item_sheet(assigns) do
     ~H"""
-    <.bottom_sheet id="pantry-item" on_close="close_item">
-      <div class="px-5 pt-1">
-        <p class="t-head">{@item.name}</p>
-
+    <.bottom_sheet id="pantry-item" title={@item.name} on_close="close_item">
+      <div>
         <%!-- − and + by a pack or a step of its unit, or type what's left and save it. A text
              keyboard, not the number pad: a phone's has no return key and no letters for "g". --%>
         <div class="mt-4 flex items-center gap-2">
@@ -423,7 +421,7 @@ defmodule ToreWeb.PantryLive do
             data-role="less"
             aria-label={gettext("One less")}
             disabled={is_nil(@item.quantity)}
-            class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)] disabled:opacity-40"
+            class="step-btn press"
           >
             <.icon name="ph-minus" class="size-5" />
           </button>
@@ -447,7 +445,7 @@ defmodule ToreWeb.PantryLive do
             phx-value-by="1"
             data-role="more"
             aria-label={gettext("One more")}
-            class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)]"
+            class="step-btn press"
           >
             <.icon name="ph-plus" class="size-5" />
           </button>
@@ -469,13 +467,7 @@ defmodule ToreWeb.PantryLive do
             phx-value-place={place}
             data-place={place}
             aria-pressed={to_string(place == PantryItem.kept_in(@item))}
-            class={[
-              "press h-11 rounded-[var(--r-md)] px-3 text-[14px] font-semibold whitespace-nowrap",
-              if(place == PantryItem.kept_in(@item),
-                do: "bg-[var(--text)] text-[color:var(--bg)]",
-                else: "bg-[var(--sunken)] text-[color:var(--text)]"
-              )
-            ]}
+            class="pill press"
           >
             {group_label(String.to_existing_atom(place))}
           </button>
@@ -500,16 +492,16 @@ defmodule ToreWeb.PantryLive do
             phx-click="gone"
             phx-value-id={@item.id}
             data-role="sheet-gone"
-            class="pill press h-11 px-4"
+            class="pill press"
           >
-            <.icon name="ph-check" class="size-5" /> {gettext("Gone")}
+            <.icon name="ph-check" /> {gettext("Gone")}
           </button>
           <button
             type="button"
             phx-click="remove"
             phx-value-id={@item.id}
             data-role="remove"
-            class="press ml-auto h-11 rounded-[var(--r-pill)] px-4 font-semibold text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
+            class="pill pill-danger press ml-auto"
           >
             {gettext("Remove")}
           </button>
@@ -531,7 +523,7 @@ defmodule ToreWeb.PantryLive do
         phx-click="still_there"
         phx-value-id={@row.item.id}
         data-role="still-there"
-        class="pill press h-8"
+        class="pill pill-sm press"
       >
         {gettext("Still there")}
       </button>
@@ -540,7 +532,7 @@ defmodule ToreWeb.PantryLive do
         phx-click="gone"
         phx-value-id={@row.item.id}
         data-role="gone"
-        class="pill press h-8"
+        class="pill pill-sm press"
       >
         {gettext("Gone")}
       </button>
@@ -582,7 +574,7 @@ defmodule ToreWeb.PantryLive do
       phx-click="still_there"
       phx-value-id={@row.item.id}
       data-role="still-there"
-      class="pill press h-8 shrink-0"
+      class="pill pill-sm press"
     >
       {gettext("Still there")}
     </button>

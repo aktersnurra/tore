@@ -291,12 +291,7 @@ defmodule ToreWeb.SettingsLive do
         phx-click={@event}
         phx-value-item={item}
         aria-pressed={to_string(item in (@chosen || []))}
-        class={[
-          "press h-9 rounded-full px-3.5 text-[14px] font-semibold",
-          item in (@chosen || []) && "bg-[var(--text)] text-[color:var(--bg)]",
-          item not in (@chosen || []) &&
-            "bg-[var(--sunken)] text-[color:var(--muted)] hover:text-[color:var(--text)]"
-        ]}
+        class="pill pill-sm press"
       >
         {preference_label(item)}
       </button>
@@ -720,8 +715,7 @@ defmodule ToreWeb.SettingsLive do
                   type="button"
                   phx-click="switch_household"
                   phx-value-id={entry.household.id}
-                  class="font-medium text-[color:var(--accent)] hover:underline"
-                  style="font-size: var(--t-meta);"
+                  class="pill pill-sm press"
                 >
                   {gettext("Switch")}
                 </button>
@@ -786,26 +780,20 @@ defmodule ToreWeb.SettingsLive do
       data-role="look"
       role="group"
       aria-label={gettext("Look")}
-      class="flex rounded-full bg-[var(--sunken)] p-0.5 text-[14px] font-semibold"
+      class="segs segs-sm"
     >
       <button
         :for={
-          {theme, label, on} <- [
-            {"system", gettext("System"),
-             "[html:not([data-theme])_&]:bg-[var(--surface)] [html:not([data-theme])_&]:text-[color:var(--text)] [html:not([data-theme])_&]:shadow-sm"},
-            {"light", gettext("Light"),
-             "[[data-theme=light]_&]:bg-[var(--surface)] [[data-theme=light]_&]:text-[color:var(--text)] [[data-theme=light]_&]:shadow-sm"},
-            {"dark", gettext("Dark"),
-             "[[data-theme=dark]_&]:bg-[var(--surface)] [[data-theme=dark]_&]:text-[color:var(--text)] [[data-theme=dark]_&]:shadow-sm"}
+          {theme, label} <- [
+            {"system", gettext("System")},
+            {"light", gettext("Light")},
+            {"dark", gettext("Dark")}
           ]
         }
         type="button"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme={theme}
-        class={[
-          "press h-8 rounded-full px-3 text-[color:var(--muted)] transition-colors duration-150",
-          on
-        ]}
+        class="press"
       >
         {label}
       </button>

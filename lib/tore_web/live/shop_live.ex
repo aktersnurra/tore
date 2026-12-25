@@ -537,22 +537,14 @@ defmodule ToreWeb.ShopLive do
       <.scanner :if={@scanner} scanner={@scanner} />
 
       <%!-- Grocery item object sheet (long-press) --%>
-      <.bottom_sheet :if={@item_sheet} id="item-sheet" on_close="close_item_sheet">
-        <div class="flex items-center gap-2 px-5 pb-1">
-          <span class="t-head min-w-0 flex-1 truncate">{@item_sheet.name}</span>
-          <button
-            type="button"
-            phx-click="remove_item"
-            phx-value-item_id={@item_sheet.id}
-            data-role="sheet-remove"
-            class="press -mr-3 h-11 shrink-0 rounded-[var(--r-pill)] px-3 font-semibold text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
-          >
-            {gettext("Remove")}
-          </button>
-        </div>
-
+      <.bottom_sheet
+        :if={@item_sheet}
+        id="item-sheet"
+        title={@item_sheet.name}
+        on_close="close_item_sheet"
+      >
         <%!-- − and + by a step, or type an amount and save it: the thumb can do either. --%>
-        <div class="px-5 pt-3">
+        <div>
           <div class="flex items-center gap-2">
             <button
               type="button"
@@ -561,7 +553,7 @@ defmodule ToreWeb.ShopLive do
               data-role="less"
               aria-label={gettext("One less")}
               disabled={!can_step_down?(@item_sheet)}
-              class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)] disabled:opacity-40"
+              class="step-btn press"
             >
               <.icon name="ph-minus" class="size-5" />
             </button>
@@ -589,7 +581,7 @@ defmodule ToreWeb.ShopLive do
               phx-value-by="1"
               data-role="more"
               aria-label={gettext("One more")}
-              class="press grid size-12 shrink-0 place-items-center rounded-[var(--r-pill)] bg-[var(--sunken)]"
+              class="step-btn press"
             >
               <.icon name="ph-plus" class="size-5" />
             </button>
@@ -605,6 +597,17 @@ defmodule ToreWeb.ShopLive do
               enterkeyhint="send"
             />
           </form>
+          <div class="mt-4 flex justify-end">
+            <button
+              type="button"
+              phx-click="remove_item"
+              phx-value-item_id={@item_sheet.id}
+              data-role="sheet-remove"
+              class="pill pill-danger press"
+            >
+              {gettext("Remove")}
+            </button>
+          </div>
         </div>
       </.bottom_sheet>
       <.undo_bar :if={@undo} text={@undo.text} on_undo="undo" on_dismiss="dismiss_undo" />
@@ -664,9 +667,12 @@ defmodule ToreWeb.ShopLive do
   # The camera fills the top of the sheet; each pack scanned gets a line under it, with Undo.
   defp scanner(assigns) do
     ~H"""
-    <.bottom_sheet id="scanner-sheet" on_close="close_scanner">
-      <h2 class="t-head px-5 pb-3">{gettext("Scan what you unpack")}</h2>
-
+    <.bottom_sheet
+      id="scanner-sheet"
+      title={gettext("Scan what you unpack")}
+      on_close="close_scanner"
+      class=""
+    >
       <div
         id="scanner"
         phx-hook="Scanner"
@@ -724,7 +730,7 @@ defmodule ToreWeb.ShopLive do
         </div>
       </form>
 
-      <ul id="scanner-lines" class="menu-lines mx-5 mt-2 overflow-y-auto">
+      <ul id="scanner-lines" class="mx-5 mt-2">
         <li
           :for={line <- @scanner.lines}
           id={"scan-#{line.id}"}
@@ -746,7 +752,7 @@ defmodule ToreWeb.ShopLive do
             type="button"
             phx-click="undo_scan"
             phx-value-id={line.id}
-            class="press h-11 px-2 text-[15px] font-semibold text-[color:var(--accent-ink)]"
+            class="word-btn press"
           >
             {gettext("Undo")}
           </button>

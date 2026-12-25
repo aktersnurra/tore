@@ -193,7 +193,7 @@ defmodule ToreWeb.BeforeCooking do
         phx-click="put_on_list"
         phx-value-name={@swap.for}
         phx-target={@target}
-        class="press mt-0.5 font-semibold text-[color:var(--accent-ink)] hover:underline"
+        class="word-btn press"
       >
         {gettext("Put on the list")}
       </button>
@@ -210,10 +210,9 @@ defmodule ToreWeb.BeforeCooking do
 
     ~H"""
     <div>
-      <.bottom_sheet id={@id} on_close={@on_close}>
-        <div class="overflow-y-auto px-5" data-role="before-cooking">
-          <h2 class="t-title">{gettext("Before you start")}</h2>
-          <p class="mt-1 text-[color:var(--muted)]" style="font-size: 15px;">
+      <.bottom_sheet id={@id} title={gettext("Before you start")} on_close={@on_close}>
+        <div data-role="before-cooking">
+          <p class="text-[color:var(--muted)]" style="font-size: 15px;">
             {gettext("Tore can't find these at home. Tick what you have.")}
           </p>
 
@@ -292,7 +291,7 @@ defmodule ToreWeb.BeforeCooking do
             {@failed}
           </p>
 
-          <div class="mt-6 flex flex-wrap items-center gap-4">
+          <div class="mt-6 flex flex-wrap items-center gap-2">
             <.link
               :if={@left == [] or @swaps}
               navigate={cook_path(@recipe, @cook_params, @left != [] && @swaps)}
@@ -306,7 +305,7 @@ defmodule ToreWeb.BeforeCooking do
               :if={@left != []}
               navigate={cook_path(@recipe, @cook_params, nil)}
               data-role="cook-anyway"
-              class="press font-semibold text-[color:var(--muted)] hover:underline"
+              class="pill press"
             >
               {gettext("Cook anyway")}
             </.link>

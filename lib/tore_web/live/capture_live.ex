@@ -767,7 +767,7 @@ defmodule ToreWeb.CaptureLive do
       type="button"
       phx-click="undo_run"
       phx-value-sid={@msg.run_stream_id}
-      class="press ml-1 text-[14px] font-semibold text-[color:var(--text)] underline underline-offset-4 decoration-[color:var(--subtle)] hover:decoration-[color:var(--text)]"
+      class="word-btn press ml-1"
     >
       {gettext("Undo")}
     </button>
@@ -820,14 +820,13 @@ defmodule ToreWeb.CaptureLive do
       <div
         :if={@chats}
         data-role="chat-list"
-        class="rise-in absolute left-0 top-11 z-10 w-72 origin-top-left overflow-hidden rounded-[var(--r-lg)] bg-[var(--sunken)] py-1 shadow-[var(--shadow-pop)]"
+        class="menu rise-in absolute top-11 left-0 z-10 w-72 origin-top-left"
       >
         <button
           type="button"
           phx-click="new_chat"
           data-role="new-chat"
-          class="flex w-full items-center gap-3 px-4 py-3 text-left font-semibold text-[color:var(--text)] hover:bg-[var(--border)]"
-          style="font-size: 15px;"
+          class="menu-row font-semibold"
         >
           <.icon name="ph-plus" class="size-4 text-[color:var(--muted)]" />
           {gettext("New chat")}
@@ -836,7 +835,7 @@ defmodule ToreWeb.CaptureLive do
           data-role="chat-search"
           phx-change="search_chats"
           phx-submit="search_chats"
-          class="border-t border-[color:var(--hairline)] p-2"
+          class="p-2"
         >
           <.field
             id="chat-search-q"
@@ -855,23 +854,21 @@ defmodule ToreWeb.CaptureLive do
         </form>
         <p
           :if={@chats == []}
-          class="border-t border-[color:var(--hairline)] px-4 py-3 text-[color:var(--muted)]"
-          style="font-size: 14px;"
+          class="px-4 py-3 text-[14px] text-[color:var(--muted)]"
         >
           {gettext("No chat matches.")}
         </p>
         <div
           :if={@chats != []}
           data-scrolls
-          class="max-h-[60vh] overflow-y-auto overscroll-contain border-t border-[color:var(--hairline)] py-1"
+          class="max-h-[60vh] overflow-y-auto overscroll-contain"
         >
           <button
             :for={chat <- @chats}
             type="button"
             phx-click="open_chat"
             phx-value-id={chat.id}
-            class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[color:var(--text)] hover:bg-[var(--border)]"
-            style="font-size: 15px;"
+            class="menu-row"
           >
             <span class="min-w-0 flex-1">
               <span class="block truncate">{chat.title || gettext("Untitled chat")}</span>
@@ -977,14 +974,14 @@ defmodule ToreWeb.CaptureLive do
               data-role="tray-new-chat"
               aria-label={gettext("New chat")}
               title={gettext("New chat")}
-              class="press flex size-9 items-center justify-center rounded-full text-[color:var(--muted)] hover:bg-[var(--sunken)] hover:text-[color:var(--text)] focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]"
+              class="icon-btn press"
             >
               <.icon name="ph-note-pencil" class="size-5" />
             </button>
             <.link
               navigate={@return_to}
               aria-label={gettext("Close")}
-              class="press flex size-9 items-center justify-center rounded-full text-[color:var(--muted)] hover:bg-[var(--sunken)] hover:text-[color:var(--text)] focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]"
+              class="icon-btn press"
             >
               <.icon name="ph-x" class="size-5" />
             </.link>
@@ -1170,7 +1167,7 @@ defmodule ToreWeb.CaptureLive do
                 aria-label={gettext("Send")}
                 title={gettext("Send")}
                 data-role="send"
-                class="press flex size-9 shrink-0 items-center justify-center rounded-full text-[color:var(--muted)] hover:bg-[var(--sunken)] hover:text-[color:var(--text)]"
+                class="icon-btn press"
               >
                 <.icon name="ph-arrow-elbow-down-left" class="size-5" />
               </button>
@@ -1181,7 +1178,7 @@ defmodule ToreWeb.CaptureLive do
                 data-role="stop"
                 aria-label={gettext("Stop")}
                 title={gettext("Stop")}
-                class="press flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] text-[color:var(--on-accent)] hover:bg-[color:var(--accent-hover)]"
+                class="press flex size-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] text-[color:var(--on-accent)] hover:bg-[color:var(--accent-hover)]"
               >
                 <.icon name="ph-stop-fill" class="size-4" />
               </button>
@@ -1191,7 +1188,7 @@ defmodule ToreWeb.CaptureLive do
                 for={@uploads.chat_photos.ref}
                 aria-label={gettext("Attach a photo or PDF")}
                 title={gettext("Attach a photo or PDF")}
-                class="press flex size-9 cursor-pointer items-center justify-center rounded-full text-[color:var(--muted)] hover:bg-[var(--sunken)] hover:text-[color:var(--text)]"
+                class="icon-btn press cursor-pointer"
               >
                 <.icon name="ph-camera" class="size-5" />
               </label>

@@ -75,7 +75,7 @@ const lasts = (days) =>
 
 /* `k` is what the table lends: its camera and layers, the pan's things, and the way back. */
 export const pantry = (k) => {
-  const { root, cam, hud, near, at, look, napkin, back, page, kick } = k;
+  const { root, cam, hud, near, at, look, napkin, back, shut, page, kick } = k;
   const room = el("div.room", { lang: "sv" }), zones = {}, things = new Map();
   let RY = 230, Z = {}, at1 = null, picked = null, first = false, on = false;
 
@@ -263,7 +263,7 @@ export const pantry = (k) => {
           k.find();
         },
       }, three.length > 1 ? "Hitta en rätt av det" : "Hitta en rätt"),
-      back(() => firsts(false)),
+      shut(() => firsts(false)),
     ));
     hud.append(near);
   };
@@ -299,7 +299,7 @@ export const pantry = (k) => {
       el("button", { onclick: () => moves(it) }, "Flytta"),
       el("button", { onclick: act("gone", it) }, "Slut"),
       el("button", { onclick: () => (unpick(), again(it)) }, "Köp ny"),
-      back(unpick),
+      shut(unpick),
     ));
     hud.append(near);
   };
