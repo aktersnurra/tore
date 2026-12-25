@@ -377,6 +377,45 @@ defmodule ToreWeb.KitchenLiveTest do
       assert length(data(view, "scene")["shelf"]) == 2
     end
 
+    test "tomorrow's dinner cooked today is today's, and today's waits till tomorrow", %{
+      conn: conn
+    } do
+      stew = plan(dish("Gryta"), day(0))
+      salmon = plan(dish("Lax"), day(1))
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "cooked", %{dish: "r#{salmon.id}x4", sides: [], day: iso(1)})
+      assert ["r#{salmon.id}x4", "r#{stew.id}x4"] == view |> plates() |> Enum.take(2)
+      assert hd(data(view, "scene")["days"])["done"]
+
+      send_event(view, "undo", %{})
+      assert ["r#{stew.id}x4", "r#{salmon.id}x4"] == view |> plates() |> Enum.take(2)
+      assert Recipes.get!(home_scope(), salmon.id).last_used_at == nil
+    end
+
+    test "eating out today doesn't follow to the day whose dinner was cooked", %{conn: conn} do
+      {:ok, _} =
+        Planning.eat_out(home_scope(), plan_id(day(0)), Streams.slot_key(day(0)), %{})
+
+      salmon = plan(dish("Lax"), day(1))
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "cooked", %{dish: "r#{salmon.id}x4", sides: [], day: iso(1)})
+
+      assert [%{"out" => false}, %{"dish" => nil, "out" => false}] =
+               Enum.take(data(view, "scene")["days"], 2)
+    end
+
+    test "a second dinner cooked the same evening keeps its day", %{conn: conn} do
+      stew = plan(dish("Gryta"), day(0))
+      salmon = plan(dish("Lax"), day(1))
+      {:ok, view, _html} = live(conn, ~p"/today")
+      send_event(view, "cooked", %{dish: "r#{stew.id}x4", sides: [], day: iso(0)})
+
+      send_event(view, "cooked", %{dish: "r#{salmon.id}x4", sides: [], day: iso(1)})
+      assert ["r#{stew.id}x4", "r#{salmon.id}x4"] == view |> plates() |> Enum.take(2)
+    end
+
     test "a recipe's Laga lays it on the table, for the servings asked and with its swaps", %{
       conn: conn
     } do

@@ -439,7 +439,6 @@
   height: calc(var(--u)*400);
   background: #17644d;
   box-shadow: inset 0 calc(var(--u)*1.5) 0 #2b8568;
-  transition: translate .5s var(--out);
 }
 .tb .pan {
   width: calc(var(--u)*25);
@@ -610,12 +609,10 @@
   pointer-events: auto;
 }
 .tb .bubble {
-  max-height: calc(var(--u)*40);
-  overflow: auto;
+  max-height: calc(var(--u)*56);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--u)*1.4) calc(var(--u)*3);
+  flex-direction: column;
+  gap: calc(var(--u)*1);
   background: #fff;
   border-radius: calc(var(--u)*5.5) calc(var(--u)*5.5) calc(var(--u)*5.5) calc(var(--u)*1);
   padding: calc(var(--u)*2.2) calc(var(--u)*4);
@@ -626,27 +623,35 @@
   transition: opacity .2s;
 }
 .tb .bubble p {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   white-space: pre-line;
 }
 /* room for two lines, so what you can press stays where it is when the words change */
-.tb .bubble:has(button:not(.shut)) p {
-  min-width: 100%;
+.tb .bubble:has(button:not(.shut)) p:not(.asks) {
   min-height: 2lh;
 }
 .tb .bubble.pop {
   animation: k-pop .4s var(--spring);
 }
+.tb .bubble .asks {
+  flex: none;
+  font-weight: 700;
+}
+.tb .bubble .then {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u)*5);
+  margin-bottom: calc(var(--u)*-.8);
+}
 .tb .bubble button {
   color: #b3260f;
   white-space: nowrap;
-  min-height: calc(var(--u)*8);
-  margin: calc(var(--u)*-1.4) 0;
+  min-height: max(calc(var(--u)*8),40px);
 }
 .tb .bubble .shut {
-  margin-left: auto;
-  width: calc(var(--u)*8);
-  font-size: calc(var(--u)*6);
-  line-height: 1;
   color: inherit;
 }
 .tb :is(.bubble.busy p,.said.busy)::after {
@@ -2377,9 +2382,6 @@
 .tb.wide .bubble[hidden] + .onstove {
   padding: calc(var(--u)*2.2) calc(var(--u)*3);
 }
-.tb.wide .bubble button {
-  min-height: calc(var(--u)*6.4);
-}
 
 /* a desk's screen: the list on its pad and the open book lie beside the table, and Tore talks in the corner */
 .tb.desk .counter {
@@ -2392,6 +2394,13 @@
     #2b8568 0 calc(50% + var(--u)*51.4),
     #17644d 0
   ) 0 calc((var(--bot) + 24)*var(--u)) no-repeat;
+}
+/* close to a plate there is only the table */
+.tb .counter {
+  transition: translate .5s var(--out),opacity .4s;
+}
+.tb.desk.close .counter {
+  opacity: 0;
 }
 .tb.desk .talk {
   top: auto;
@@ -4111,6 +4120,53 @@
 .tb .kk .top .whole {
   background: #ffffff80;
 }
+.tb .kk .top .face-tore {
+  position: relative;
+  flex: none;
+  width: calc(var(--u)*11);
+  padding: 0;
+  overflow: hidden;
+  background: var(--sun);
+}
+.tb .kk .top .face-tore svg {
+  position: absolute;
+  inset: 8% auto auto 0;
+  width: 100%;
+  height: auto;
+  scale: 1.12;
+  transform-origin: 50% 0;
+  translate: none;
+  opacity: 1;
+  pointer-events: none;
+}
+.tb.desk .kk .face-tore,
+.kk.reading .face-tore {
+  display: none;
+}
+/* the line to Tore, up over the stove's buttons, and what he answers over that */
+.tb.cooking.asking > .hud {
+  translate: 0 0;
+  z-index: 31;
+  pointer-events: none;
+}
+.tb.asking > .hud > :not(.talk),
+.tb.asking .bubble:not(.answer,.busy) {
+  display: none;
+}
+.kk .btns {
+  transition: opacity .25s;
+}
+.tb.asking .kk .btns {
+  opacity: 0;
+  pointer-events: none;
+}
+.tb:is(.asking,.desk.cooking) .bubble {
+  max-height: calc(var(--u)*76);
+}
+.tb.asking .talk {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom) + 10.4rem);
+}
 .kk .under {
   display: flex;
   flex-wrap: wrap;
@@ -4383,10 +4439,47 @@
 .tb.desk .kk .all {
   inset: calc(var(--over) + var(--u)*6) auto calc(var(--u)*6) calc(50% + var(--u)*54);
   width: calc(50% - var(--u)*60);
+  padding-bottom: 0;
   border-radius: calc(var(--u)*5);
+  container-type: inline-size;
   b {
     font-size: calc(var(--u)*3.9);
   }
+  /* always in reach, however long the plan is */
+  .enough {
+    position: sticky;
+    bottom: 0;
+    padding: calc(var(--u)*7) 0 calc(var(--u)*4);
+    background: linear-gradient(#fff8f300,#fff8f3 calc(var(--u)*6));
+  }
+  .stop {
+    margin-top: 0;
+  }
+}
+/* on a small desk the plan is narrow: one picture to a step, and the room goes to the words */
+@container (max-width: 17rem) {
+  .tb.desk .kk .all h3 {
+    font-size: calc(var(--u)*5.6);
+    hyphens: auto;
+  }
+  .tb.desk .kk .all button:not(.stop) {
+    grid-template-columns: calc(var(--u)*8) 1fr;
+    padding-inline: calc(var(--u)*1);
+  }
+  .tb.desk .kk .all span img {
+    width: calc(var(--u)*7.4);
+  }
+  .tb.desk .kk .all span img:nth-child(n+2) {
+    display: none;
+  }
+}
+/* What Tore answers stands over the clock's plate while you read it. */
+.tb.desk.cooking:has(.bubble.answer:not([hidden])) .due {
+  opacity: 0;
+}
+/* What there is to buy can wait till dinner is ready. */
+.tb.desk.cooking .bubble:not(.answer,.busy) {
+  display: none;
 }
 
 /* long names on small plates */

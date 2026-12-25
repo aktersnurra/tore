@@ -332,6 +332,7 @@ import { FOOD, T } from "./core";
     const told = el("div.told"),
       quit = el("button.quit", { "aria-label": "Tillbaka till bordet" }, "Bordet"),
       whole = el("button.whole", { "aria-expanded": "false" }, "Hela planen"),
+      tore = el("button.face-tore", { "aria-label": "Fråga Tore", onclick: () => T.stove.ask() }),
       prev = el("button", {}, "Förra"),
       main = el("button.main");
     let kk = null;
@@ -366,7 +367,7 @@ import { FOOD, T } from "./core";
             ),
           )
         ).filter(Boolean),
-        el("button.stop", { onclick: () => leave(false, true) }, "Sluta laga"),
+        el("div.enough", {}, el("button.stop", { onclick: () => leave(false, true) }, "Sluta laga")),
       );
     };
     kk = el(
@@ -390,8 +391,10 @@ import { FOOD, T } from "./core";
       list,
       el("div.btns", {}, prev, main),
     );
+    // The same Tore as at the counter, looking out of a button.
+    tore.append(root.getRootNode().querySelector(".tore svg").cloneNode(true));
     kk.style.setProperty("--froth", `url("${T.pic(FROTH)}")`);
-    told.append(...[el("div.top", {}, quit, whole), text, el("div.under", {}, step0, jobsRow, sub)]);
+    told.append(...[el("div.top", {}, quit, whole, tore), text, el("div.under", {}, step0, jobsRow, sub)]);
     root.append(kk);
     at(knife, { x: 130, y: 40, r: 14 });
 

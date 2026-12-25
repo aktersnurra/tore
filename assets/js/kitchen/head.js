@@ -16,14 +16,15 @@ export const headline = (greeting) => {
     words.replaceChildren(...greeting().filter(Boolean));
   };
   // `undo` is how to take back what's told of, null when it can't be, and left out when nothing was done.
-  const tell = (text, { undo: how, act, fn, busy, shut } = {}) => {
+  const tell = (text, { undo: how, act, fn, busy, shut, no } = {}) => {
     clearTimeout(quiet);
     if (how !== undefined) undo.disabled = !(back = how);
     words.replaceChildren(
       ...[
         el("p.said" + (busy ? ".busy" : ""), {}, text),
         act && el("button.sun", { onclick: fn }, act),
-        !act && shut && el("button.sun", { onclick: shut }, "Okej"),
+        shut &&
+        (no ? el("button", { onclick: shut }, no) : !act && el("button.sun", { onclick: shut }, "Okej")),
       ].filter(Boolean),
     );
     // What Tore says stays until it's read, or until there's more.

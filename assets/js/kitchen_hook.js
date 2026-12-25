@@ -58,6 +58,12 @@ export default {
       step: () => queueMicrotask(() => address(this)),
       // How Tore, at the counter, takes it (`ToreWeb.TabBarLive`).
       mood: mood => window.dispatchEvent(new CustomEvent("tore:mood", {detail: mood})),
+      // Up with the line to Tore, to write on; `left` when it's been left.
+      line: left => {
+        const line = document.querySelector("#tell input")
+        line.addEventListener("blur", left, {once: true})
+        line.focus({preventScroll: true})
+      },
       // What was said to him while he's out goes back on the line.
       unsaid: text => window.dispatchEvent(new CustomEvent("tore:unsaid", {detail: text})),
       // Which room you're in. From one to another passes the table, so it's the last word that counts.

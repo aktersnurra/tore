@@ -137,6 +137,25 @@ defmodule Tore.Planning do
     announce(scope)
   end
 
+  @doc """
+  The dish at `place` was cooked on `day` instead: it goes there, and that day's own dish takes the
+  place it leaves. Eating out or a skipped dinner stays where it was, so the place is left empty.
+  """
+  @spec bring_to(Scope.t(), place(), Date.t()) :: :ok
+  def bring_to(%Scope{} = scope, {date, meal} = place, day) do
+    :ok = swap(scope, place, {day, meal})
+    plan_id = Streams.plan(scope, Streams.monday(date))
+    key = Streams.slot_key(date, meal)
+    {:ok, state} = load_plan(scope, plan_id)
+
+    if match?(%{skipped: true}, state.slots[key]) do
+      :ok = restore_slots(scope, plan_id, %{key => %{slot: :empty, pin: :none}})
+      announce(scope)
+    else
+      :ok
+    end
+  end
+
   defp held_in({_date, :dinner}, held), do: held
   defp held_in(_place, %{slot: %{skipped: true}}), do: %{slot: :empty, pin: :none}
   defp held_in(_place, held), do: held

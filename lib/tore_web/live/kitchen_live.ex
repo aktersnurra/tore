@@ -211,11 +211,16 @@ defmodule ToreWeb.KitchenLive do
     {:reply, %{ok: true}, socket |> assign(undo: nil) |> read()}
   end
 
-  # Dinner wasn't cooked after all: what it used is back, and the plate is full.
+  # Dinner wasn't cooked after all: what it used is back, the plate is full, and on its own day.
   def handle_event("undo", _params, %{assigns: %{undo: {:cooked, cooked}}} = socket) do
     scope = socket.assigns.current_scope
     :ok = Pantry.put_back(scope, cooked.used)
     :ok = Recipes.record_used(scope, cooked.recipe, cooked.was)
+
+    for {plan_id, before} <- cooked.befores,
+        do: :ok = Planning.restore_slots(scope, plan_id, before)
+
+    if cooked.befores != %{}, do: Planning.announce(scope)
     {:reply, %{ok: true}, socket |> assign(undo: nil) |> read()}
   end
 
@@ -444,6 +449,7 @@ defmodule ToreWeb.KitchenLive do
           scope |> Recipes.get!(id) |> Recipes.uses(servings)
         end)
 
+    befores = bring_to_today(socket, params["day"], dish)
     :ok = Recipes.record_used(scope, id)
     used = Pantry.use_up(scope, uses)
     # Tomorrow is what's next now, so the note is worth picking again.
@@ -451,7 +457,9 @@ defmodule ToreWeb.KitchenLive do
 
     {:reply, %{gone: for(%{gone: true, name: name} <- used, do: name)},
      socket
-     |> assign(undo: {:cooked, %{used: used, recipe: id, was: recipe.last_used_at}})
+     |> assign(
+       undo: {:cooked, %{used: used, recipe: id, was: recipe.last_used_at, befores: befores}}
+     )
      |> read()}
   end
 
@@ -575,23 +583,43 @@ defmodule ToreWeb.KitchenLive do
   defp slot_of(scope, {date, meal}),
     do: {Tore.Streams.plan(scope, Tore.Streams.monday(date)), Tore.Streams.slot_key(date, meal)}
 
+  # What was cooked is eaten today, so another day's dinner or buns come to today. A lunch is often
+  # made the evening before, and so is a second dinner, when today's is eaten: those keep their day.
+  # Says what the plan was, for Ångra.
+  defp bring_to_today(%{assigns: %{scene: scene, current_scope: scope}}, day, dish) do
+    [first | later] = scene.days
+    today = Tore.Clock.today()
+
+    with true <- first.key == Date.to_iso8601(today) and first.done == nil,
+         %{} <- Enum.find(later ++ scene.bakes, &(&1.key == day and &1.dish == dish)),
+         {date, meal} = place when date != today <- Kitchen.place(day) do
+      befores = befores(scope, [place, {today, meal}])
+      :ok = Planning.bring_to(scope, place, today)
+      befores
+    else
+      _ -> %{}
+    end
+  end
+
   # Changes places on the plan, keeping them as they were for Ångra.
   defp change_plan(socket, change, places) do
     scope = socket.assigns.current_scope
-
-    befores =
-      places
-      |> Enum.map(&slot_of(scope, &1))
-      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-      |> Map.new(fn {plan_id, keys} ->
-        {:ok, state} = Planning.load_plan(scope, plan_id)
-        {plan_id, Planning.slots_before(state, keys)}
-      end)
+    befores = befores(scope, places)
 
     case change.(scope) do
       :ok -> {:reply, %{ok: true}, socket |> assign(undo: {:plan, befores}) |> read()}
       {:error, _reason} -> {:reply, %{ok: false}, read(socket)}
     end
+  end
+
+  defp befores(scope, places) do
+    places
+    |> Enum.map(&slot_of(scope, &1))
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {plan_id, keys} ->
+      {:ok, state} = Planning.load_plan(scope, plan_id)
+      {plan_id, Planning.slots_before(state, keys)}
+    end)
   end
 
   # What pi wrote as markdown, as it's said in a bubble: the words, with a list's lines on lines of

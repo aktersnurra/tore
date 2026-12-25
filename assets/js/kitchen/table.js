@@ -240,11 +240,17 @@ export const mount = (root, page) => {
     bubble.classList.toggle("answer", !!more.answer);
     bubble.hidden = !text;
     if (!text) return;
-    bubble.replaceChildren(
-      el("p", {}, text),
-      ...(act ? [el("button", { onclick: fn }, act)] : []),
-      ...(more.shut ? [el("button.shut", { "aria-label": "Stäng", onclick: more.shut }, "×")] : []),
-    );
+    const ways = [
+      act && el("button", { onclick: fn }, act),
+      more.shut && el("button.shut", { onclick: more.shut }, more.no || "Okej"),
+    ].filter(Boolean);
+    // What he asks stands by its answers, below what else he says.
+    const asks = more.no ? text.search(/[^.!?\n]*\?\s*$/) : text.length;
+    bubble.replaceChildren(...[
+      asks > 0 && el("p", {}, text.slice(0, asks).trim()),
+      more.no && el("p.asks", {}, text.slice(asks).trim()),
+      ways.length > 0 && el("div.then", {}, ways),
+    ].filter(Boolean));
     kick(bubble, "pop");
     if (more.ms) quiet = setTimeout(() => greet(), more.ms);
   };
@@ -650,11 +656,21 @@ export const mount = (root, page) => {
         : [larder.node, stall.node].includes(n) || (open !== null && !n.matches(".mine,.dial"));
     }
     // On a desk Tore is there to ask whatever you're doing.
-    const desk = root.classList.contains("desk");
-    talk.inert = open !== null && !desk;
+    const reached = ["desk", "asking"].some((c) => root.classList.contains(c));
+    talk.inert = open !== null && !reached;
     cam.inert = !!stove;
-    hud.inert = !!stove && !desk;
+    hud.inert = !!stove && !reached;
   };
+  // On a phone the stove's buttons are where the line to Tore is, so his face by the step brings the line up, and it
+  // goes again when he has answered or nothing was asked.
+  const ask = (on) => {
+    if (!stove || root.classList.contains("desk") || on === root.classList.contains("asking")) return;
+    root.classList.toggle("asking", on);
+    page.busy(!on);
+    aim();
+    if (on) page.line(() => setTimeout(() => told || ask(false), 250));
+  };
+  T.stove.ask = () => ask(true);
   // A note by what it's about. Set again it stays where it is, and only what changed in it moves.
   const sheet = (kids, again) => {
     near.classList.toggle("set", !!again);
@@ -1007,7 +1023,6 @@ export const mount = (root, page) => {
     cam.append(dial.node);
     const tell1 = () => {
       time.textContent = T.clock(plan.eat);
-      begin.textContent = plan.start - T.today > 30 ? "Börja nu" : "Börja";
       less.disabled = plan.eat - 5 < plan.soon;
       const work = plan.steps.filter((s) => s.do !== "rest" && s.do !== "serve")
         .reduce((a, s) => a + (["wait", "bake"].includes(s.do) && !s.take ? .5 : s.hands), 0);
@@ -1083,7 +1098,7 @@ export const mount = (root, page) => {
         b.style.setProperty("--c", i >= 0 ? T.colors[i + 1] : "#fff");
       });
     let buy = el("button");
-    const begin = el("button.main", { onclick: () => cook(key, ready()) });
+    const begin = el("button.main", { onclick: () => cook(key, ready()) }, "Börja nu");
     sheet([
       ...offers,
       el(
@@ -1126,6 +1141,8 @@ export const mount = (root, page) => {
     chip.hidden = true;
     stove = T.cook(root, plan, plate, seat, async (full, _used, later, stopped) => {
       stove = null;
+      root.classList.remove("asking");
+      aim();
       page.busy(false);
       const L = later && later[0], done = full && !!dishes[plan.ids[0]];
       if (stopped) {
@@ -1161,7 +1178,7 @@ export const mount = (root, page) => {
           Math.max(0, (L.at - T.today) * 60000 / T.rate),
         );
       }
-      await page.push("cooked", { dish: plan.ids[0], sides: plan.ids.slice(1) });
+      await page.push("cooked", { dish: plan.ids[0], sides: plan.ids.slice(1), day: key });
     }, from);
     aim();
     setTimeout(home, T.still.matches ? 0 : 450);
@@ -1496,6 +1513,7 @@ export const mount = (root, page) => {
   cam.append(bag);
 
   /* ---- said to Tore ---- */
+  const YES_OR_NO = /(^|[.!?\n]\s*)(Ska|Vill|Kan|Får|Är|Har|Behöver|Går|Räcker|Passar)\s[^.!?\n]*\?\s*$/;
   let told = false, noted = null;
   const tell = (text) => {
     page.mood("think");
@@ -1510,6 +1528,7 @@ export const mount = (root, page) => {
   const quieten = () => {
     page.mood("");
     stall.on ? stall.greet() : greet();
+    ask(false);
   };
   const heard = () => {
     const s = page.read("said");
@@ -1534,11 +1553,13 @@ export const mount = (root, page) => {
     }
     if (!told || !s) return;
     page.mood(s.text && !s.working ? "say" : "think");
+    if (s.text && s.working) return speak(s.text, null, null, { busy: true });
     if (s.text) {
-      return speak(s.text, null, null, {
-        busy: !!s.working,
-        shut: s.working ? null : () => (told = false, page.push("dismiss_pi_reply", {}), quieten()),
-      });
+      const shut = () => (told = false, page.push("dismiss_pi_reply", {}), quieten());
+      // Asked something that's answered with yes, it's a tap.
+      return YES_OR_NO.test(s.text)
+        ? speak(s.text, "Ja", () => tell("Ja"), { shut, no: "Nej" })
+        : speak(s.text, null, null, { shut });
     }
     if (s.working) return speak(s.working, null, null, { busy: true });
     told = false;

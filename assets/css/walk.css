@@ -369,7 +369,7 @@ body:has(#kitchen:not(.inside)) .tore-self {
 /* On a phone the stove's buttons are where he'd stand. On a desk he's in the way of nothing, but while the food rests
    he's the one in the picture. */
 @media (max-width: 63.99rem) {
-  html[data-kitchen-busy] body:has(#kitchen) :is(.tore,.tore-hands,.tore-self) {
+  html[data-kitchen-busy] body:has(#kitchen) .kitchen-bar :is(.tore,.tore-hands,.tore-self) {
     scale: .3;
     opacity: 0;
     pointer-events: none;
