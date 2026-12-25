@@ -40,11 +40,14 @@ beside the table (`assets/js/kitchen/desk.js`):
 
 - The list is taped to the front of the bag, with a line to write on. What you write is answered in the bubble, with
   Ångra.
-- The recipe book lies open, starred dinners first and those already on the table last. Drag a dish from it straight
+- The recipe book lies open, starred dinners first and those already on the table last. That order is made when the
+  page opens and then stands; a dish that gets a day is dimmed and marked with it. Drag a dish from the book straight
   to its day, or tap it and then the day.
 - The shelves and the shop fill the wall. The bag stands beside the stall, where what you tick is seen landing.
 - At the stove the step is on a card to the left, the plan to the right, and the stove between them. Tore stays on his
-  bit of counter, so you can ask while you cook.
+  bit of counter, so you can ask while you cook. On a phone his face by the step brings up the line to him, over the
+  stove's buttons, and it goes again when he has answered.
+- A thing's note at home opens beside it.
 
 Rules:
 
@@ -53,6 +56,14 @@ Rules:
 - **Buttons don't move.** The next step's button takes the last one's place; Ångra is in the bubble.
 - **Food may move, chrome may not.** What simmers turns slowly; nothing else moves on its own.
 - **No emoji and no generated pictures.** Food and dishes are drawn as shapes.
+
+While a dinner is on the stove, the table on the shelf (and on the phone's counter) has a steaming pan on it, on every
+page (`assets/js/cooking.js`).
+
+A dinner cooked on another day than its own moves to today, trading places with what today had; a lunch or a second
+dinner keeps its day (`Planning.bring_to/3`).
+
+When what Tore says ends with a yes or no question, the answers are two buttons.
 
 ## Dinner, lunch and baking
 

@@ -188,7 +188,7 @@ defmodule ToreWeb.StepCards do
           :if={@done}
           navigate={@close_to}
           data-role="close-done"
-          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
+          class="pill press h-14 flex-1 !bg-[#ffd84d] !text-[#27183f] text-[1.0625rem]"
         >
           {gettext("Close")}
         </.link>
@@ -217,14 +217,14 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click="step"
           phx-value-to={@index + 1}
-          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
+          class="pill press h-14 flex-1 !bg-[#ffd84d] !text-[#27183f] text-[1.0625rem]"
         >
           {gettext("Next")}
         </button>
         <.link
           :if={!@done and @index == @last and !@on_done}
           navigate={@close_to}
-          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
+          class="pill press h-14 flex-1 !bg-[#ffd84d] !text-[#27183f] text-[1.0625rem]"
         >
           <.icon name="ph-check" class="size-5" />
           {gettext("Done")}
@@ -234,7 +234,7 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click={@on_done}
           data-role="done"
-          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
+          class="pill press h-14 flex-1 !bg-[#ffd84d] !text-[#27183f] text-[1.0625rem]"
         >
           <.icon name="ph-check" class="size-5" />
           {gettext("Done")}

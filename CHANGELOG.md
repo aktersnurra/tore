@@ -18,6 +18,10 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - Food at the stove does what food does, by the clock: butter foams and browns, shrimp curl, spinach slumps, rice drinks its water, pasta goes soft, water comes to the boil, a sauce sinks and leaves a ring, egg white sets from the edge, a lid rattles. Dough can be poked.
 - Recipes got `moves` (steps the stove can act out) and `drawing` (the dish as SVG), both nullable (new migration). pi writes them in `finish_recipe` with `save_moves` and `draw_dish`. A recipe without moves has them read from its step text, with no model. `Tore.Recipes.finish_missing_moves/0`, run by hand, does the recipes from before; it costs a pi job each.
 - A full fridge, freezer, cupboard or crate has more shelves further down: a tag says how many things, and leaning in (or the wheel, on a wide screen) rolls to them.
+- A dinner cooked early moves to tonight, and trades places with what was there.
+- Tore can be asked from the stove on a phone too, and a question of his is answered with Ja or Nej.
+- A dinner on the stove shows as a steaming pan on the way back to the table, on every page.
+- "Lägg på veckan" on a recipe opens seven small plates by the button, and says which dish it takes the place of.
 - The five tabs and the menu are now a counter with the table, a line to Tore and a wooden drawer with every other page.
 - A desk has a layout of its own: no bar at the foot, but a shelf along the left wall with every place on it and Tore below. Beside the table the shopping list is taped to the bag, to write on, and the recipe book lies open, to drag dinners from. The stove, the shop, the shelves and the chat are laid out for the breadth.
 - New look on every page (tokens "Köket"): each starts with a coloured wall and its thing, dishes lie on plates, a recipe opens on the tablecloth, and its ingredients have pictures. Two typefaces, from Google Fonts for now.
