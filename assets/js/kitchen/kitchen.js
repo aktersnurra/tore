@@ -1341,7 +1341,8 @@ import { FOOD, T } from "./core";
     const face = () => {
       const D = plan.eat;
       v.plate.style.setProperty("--done", Math.min(1, Math.max(0, (t - plan.start) / (D - plan.start || 1))));
-      const say = `Klart ${T.clock(D)}`;
+      const late = Math.round(D - plan.wish),
+        say = `Klart ${T.clock(D)}${late > 1 ? `\n${late} min senare` : ""}`;
       if (due.textContent !== say) {
         due.textContent = say;
         if (due.dataset.on) {
@@ -1351,7 +1352,7 @@ import { FOOD, T } from "./core";
         }
         due.dataset.on = 1;
       }
-      due.classList.toggle("late", D - plan.wish > 1.4);
+      due.classList.toggle("late", late > 1);
       if (dial && kk.classList.contains("reading")) dial.show(plan, t);
     };
     // Ask for the rest of the plan again, with what is really on the clocks.

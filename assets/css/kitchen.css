@@ -1438,6 +1438,11 @@
   font-size: calc(var(--u)*3.4/var(--z,1));
   white-space: nowrap;
 }
+.tb .room > .below::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u)*-2/var(--z,1)) calc(var(--u)*-2/var(--z,1));
+}
 .tb .room:not(.open) > .below {
   opacity: 0;
 }
@@ -3993,6 +3998,14 @@
 .kk .due.late {
   background: #c5281a;
   color: #fff;
+  border-radius: calc(var(--u)*2.6);
+  white-space: pre;
+  text-align: center;
+}
+/* and what to do goes on beneath it */
+.kk:has(.due.late) .told h3::before {
+  width: calc(var(--u)*32);
+  height: calc(var(--u)*12);
 }
 .kk:is(.plating,.served,.reading) .due {
   opacity: 0;
