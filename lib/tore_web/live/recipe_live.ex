@@ -903,10 +903,7 @@ defmodule ToreWeb.RecipeLive do
         data-role="hero"
         class="book-dish"
       >
-        <div
-          class="on-cloth recipe-cloth reveal"
-          data-wall
-        >
+        <div class="on-cloth recipe-cloth reveal">
           <.plate
             dish={@selected}
             class="w-[min(68vw,17rem)] lg:w-[16rem]"

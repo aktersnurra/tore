@@ -8,6 +8,8 @@ defmodule ToreWeb.PantryLive do
 
   use ToreWeb, :live_view
 
+  import ToreWeb.Rooms, only: [wares: 1]
+
   alias Tore.Pantry
   alias Tore.Pantry.{Icons, PantryItem}
 
@@ -259,13 +261,8 @@ defmodule ToreWeb.PantryLive do
         </.place>
 
         <%!-- One line, like Shop's: "2 l mjölk" is two litres of milk --%>
-        <div class="sticky top-0 z-10 -mx-4 mt-3 bg-[var(--bg)] px-4 pt-4">
-          <form
-            id="put-away"
-            phx-submit="put_away"
-            phx-hook=".ClearOnSubmit"
-            class="add-line"
-          >
+        <div class="place-bar is-line">
+          <form id="put-away" phx-submit="put_away" phx-hook=".ClearOnSubmit" class="add-line">
             <.field
               id="put-away-name"
               name="name"
@@ -300,91 +297,69 @@ defmodule ToreWeb.PantryLive do
           </script>
         </div>
 
-        <div :if={@groups == []} class="pt-8 pb-2">
+        <div :if={@groups == []} class="pt-8 pb-2 text-[color:var(--on)]">
           <p class="t-head">{gettext("Nothing here yet")}</p>
-          <p class="mt-1.5 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
+          <p class="on-wall mt-1.5 max-w-[34rem]">
             {gettext(
               "What you tick off in Shop comes here, and Done in cook mode uses it up. Add anything else above."
             )}
           </p>
         </div>
 
-        <div class="boxes is-three mt-5">
-          <.box
+        <%!-- The fridge, the crates of greens, the freezer and the cupboard with their doors open,
+             everything standing on the shelves with its label on the edge. What's used up is in a
+             crate below. --%>
+        <div class="cabinets">
+          <.wares
             :for={{group, rows} <- @groups}
             id={"kept-#{group}"}
             label={group_label(group)}
-            tint={tint(group)}
             count={length(rows)}
-            open={group != :gone}
+            tint={tint(group)}
+            crate={group == :gone}
             data-group={group}
           >
-            <ul>
-              <li
-                :for={row <- rows}
-                id={"item-#{row.item.id}"}
-                data-item={row.item.id}
-                phx-hook="Swipe"
-                data-swipe-event={if row.group == :gone, do: "remove", else: "gone"}
-                data-id={row.item.id}
-                class="relative overflow-hidden"
-              >
-                <%!-- What a swipe left does, shown as the row slides over it --%>
-                <span
-                  data-swipe-label
-                  aria-hidden="true"
-                  class="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-4 font-semibold text-[color:var(--danger)] opacity-0"
-                  style="font-size: 0.9375rem;"
-                >
-                  <.icon
-                    name={if row.group == :gone, do: "ph-trash", else: "ph-check"}
-                    class="size-5"
-                  />
-                  {if row.group == :gone, do: gettext("Remove"), else: gettext("Gone")}
-                </span>
-                <div
-                  data-swipe-body
-                  class="box-row"
-                >
-                  <%!-- The row opens its sheet: what's left, its date, Slut and Ta bort --%>
-                  <button
-                    type="button"
-                    phx-click="open_item"
-                    phx-value-id={row.item.id}
-                    data-role="open"
-                    class="press press-soft flex min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    <.food
-                      name={row.icon}
-                      class={["size-11", row.group == :gone && "opacity-50 grayscale"]}
-                    />
-                    <span class="min-w-0 flex-1">
-                      <span class={[
-                        "block truncate font-semibold",
-                        row.group == :gone && "text-[color:var(--muted)]"
-                      ]}>
-                        {row.item.name}
-                      </span>
-                      <span
-                        :if={sub_line(row.item)}
-                        data-role="left"
-                        class="num block truncate text-[0.7812rem] text-[color:var(--muted)]"
-                      >
-                        {sub_line(row.item)}
-                      </span>
-                    </span>
-                  </button>
-                  <.status row={row} asking={@asking == row.item.id} />
-                </div>
-              </li>
-            </ul>
-          </.box>
+            <.stands
+              :for={row <- rows}
+              row={row}
+              asking={@asking == row.item.id}
+            />
+          </.wares>
         </div>
       </.page>
 
       <.item_sheet :if={item = sheet_item(@rows, @sheet)} item={item} />
       <.undo_bar :if={@undo} text={@undo.text} on_undo="undo" on_dismiss="dismiss_undo" />
     </Layouts.app>
+    """
+  end
+
+  attr :row, :map, required: true
+  attr :asking, :boolean, required: true
+
+  # One thing on its shelf: a tap opens its sheet, and what's worth saying about it hangs over it.
+  defp stands(assigns) do
+    ~H"""
+    <li
+      id={"item-#{@row.item.id}"}
+      data-item={@row.item.id}
+      class={["ware", @row.group == :gone && "is-gone", @row.status == :unsure && "is-unsure"]}
+    >
+      <button
+        type="button"
+        phx-click="open_item"
+        phx-value-id={@row.item.id}
+        data-role="open"
+        class="press-soft"
+      >
+        <.food name={@row.icon} class="ware-food" />
+        <span class="edge-label">
+          <b>{@row.item.name}</b>
+          <small :if={sub_line(@row.item)} data-role="left" class="num">{sub_line(@row.item)}</small>
+        </span>
+      </button>
+      <.status row={@row} asking={@asking} />
+    </li>
     """
   end
 
@@ -511,7 +486,7 @@ defmodule ToreWeb.PantryLive do
   # What's said about a thing, at the row's end. Asking puts Finns and Slut in the same place.
   defp status(%{asking: true} = assigns) do
     ~H"""
-    <span class="settle flex shrink-0 gap-1.5">
+    <span class="ware-says is-asking settle">
       <button
         type="button"
         phx-click="still_there"
@@ -538,7 +513,7 @@ defmodule ToreWeb.PantryLive do
     assigns = assign(assigns, :item, item)
 
     ~H"""
-    <span class="tag tag-red shrink-0">
+    <span class="ware-says tag tag-red">
       {if @item.expires_source == "estimate",
         do: gettext("Keeps till %{when}", when: when_text(@item.expires_at)),
         else: gettext("Goes off %{when}", when: when_text(@item.expires_at))}
@@ -553,7 +528,7 @@ defmodule ToreWeb.PantryLive do
       phx-click="ask"
       phx-value-id={@row.item.id}
       data-role="ask"
-      class="tag tag-grey press shrink-0"
+      class="ware-says tag tag-grey press"
     >
       {gettext("Still there?")}
     </button>
@@ -568,7 +543,7 @@ defmodule ToreWeb.PantryLive do
       phx-click="still_there"
       phx-value-id={@row.item.id}
       data-role="still-there"
-      class="pill pill-sm press"
+      class="ware-says tag tag-green press"
     >
       {gettext("Still there")}
     </button>
@@ -584,7 +559,7 @@ defmodule ToreWeb.PantryLive do
       phx-click="ask"
       phx-value-id={@row.item.id}
       data-role="ask"
-      class="tag tag-red press shrink-0"
+      class="ware-says tag tag-red press"
     >
       {gettext("Went off %{when}", when: when_text(@date))}
     </button>

@@ -133,7 +133,7 @@ html[data-walk]:not([data-walk="home"])::view-transition-new(thing-home):only-ch
   }
 }
 
-/* While it's away, its print is left where it stood. */
+/* One of them moves at a time: the page's own while it's on the page. */
 body:has(#kitchen:not(.inside)) :is(#tab-bar,#drawer) [data-thing="table"],
 body:has(.till-strip) :is(#tab-bar,#drawer) [data-thing="shop"],
 body:has(#kitchen.inside):not(:has(.till-strip)) :is(#tab-bar,#drawer) [data-thing="home"],
@@ -146,22 +146,6 @@ body:has(.place-budget .place-thing) :is(#tab-bar,#drawer) [data-thing="budget"]
 body:has(.place-settings .place-thing) :is(#tab-bar,#drawer) [data-thing="settings"] {
   view-transition-name: none;
 }
-@media (min-width: 64rem) {
-  body:has(#kitchen:not(.inside)) #tab-bar [data-thing="table"],
-  body:has(.till-strip) #tab-bar [data-thing="shop"],
-  body:has(#kitchen.inside):not(:has(.till-strip)) #tab-bar [data-thing="home"],
-  body:has(.place-plan .place-thing) #tab-bar [data-thing="plan"],
-  body:has(.place-shop .place-thing) #tab-bar [data-thing="shop"],
-  body:has(.place-home .place-thing) #tab-bar [data-thing="home"],
-  body:has(.place-recipes .place-thing) #tab-bar [data-thing="recipes"],
-  body:has(.place-deals .place-thing) #tab-bar [data-thing="deals"],
-  body:has(.place-budget .place-thing) #tab-bar [data-thing="budget"],
-  body:has(.place-settings .place-thing) #tab-bar [data-thing="settings"] {
-    filter: brightness(0);
-    opacity: .2;
-  }
-}
-
 /* ── A thing's own move: when it's set down, touched, or pointed at ── */
 .thing {
   overflow: visible;
@@ -388,43 +372,8 @@ html[data-kitchen-busy] body:has(#kitchen) :is(.tore,.tore-hands,.tore-self) {
   opacity: 0;
   pointer-events: none;
 }
-/* In an empty chat he stands at a piece of the counter instead, and not at the foot of the page too. */
-.tore-counter {
-  display: grid;
-  justify-items: center;
-}
-.tore-counter::before {
-  content: "";
-  grid-area: 1/1;
-  place-self: end center;
-  width: 8.75rem;
-  height: 7.75rem;
-  margin-bottom: -0.4375rem;
-  border-radius: 6.1875rem 6.1875rem 0 0;
-  background: #f6b8a6;
-}
-.tore-counter .tore-self {
-  grid-area: 1/1;
-  position: relative;
-  width: 6rem;
-  margin-bottom: -0.4375rem;
-  translate: 0 0;
-}
-.tore-counter > span {
-  position: relative;
-  width: 10.5rem;
-  height: 1.25rem;
-  border-radius: 6.1875rem;
-  background: #17644d;
-  box-shadow: inset 0 0.3125rem 0 #2b8568;
-}
-.tore-counter .tore-hands {
-  left: 2.25rem;
-  top: -0.5rem;
-  width: 6rem;
-  scale: 1;
-}
-body:has(.tore-counter) .kitchen-bar :is(.tore,.tore-hands) {
+/* In the chat he stands at the counter himself, and the line to write on is the chat's own (rooms.css). */
+body:has(.chat-room) .bar-line {
   visibility: hidden;
 }
 :is(.tore-self,.tore-hands) :is(.t-head,.t-hat,.t-eyes,.t-smile,.t-oh,.t-brow-l,.t-brow-r,.t-hand-l,.t-hand-r) {

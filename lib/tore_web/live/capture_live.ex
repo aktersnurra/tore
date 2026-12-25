@@ -73,6 +73,7 @@ defmodule ToreWeb.CaptureLive do
           recipe: recipe,
           chat: chat,
           chats: nil,
+          recent: if(session, do: [], else: Chats.search(scope, "", 6)),
           replies: [],
           messages: [],
           draft: nil,
@@ -422,8 +423,15 @@ defmodule ToreWeb.CaptureLive do
        )
        when name == "mcp__tore__get_recipe" do
     case read_card(event["result"]) do
-      nil -> socket
-      card -> update(socket, :messages, &cards_once(&1 ++ [card], socket.assigns.recipe))
+      nil ->
+        socket
+
+      card ->
+        update(
+          socket,
+          :messages,
+          &cards_once(&1 ++ [plated(card, socket.assigns.current_scope)], socket.assigns.recipe)
+        )
     end
   end
 
@@ -471,6 +479,7 @@ defmodule ToreWeb.CaptureLive do
         |> Enum.flat_map(&bubbles/1)
         |> cards_once(recipe)
         |> Enum.take(-@history_bubbles)
+        |> Enum.map(&plated(&1, scope))
 
       ids = for %{run_stream_id: id} <- bubbles, do: id
       statuses = Runs.statuses(scope, ids)
@@ -549,9 +558,7 @@ defmodule ToreWeb.CaptureLive do
           role: :recipe,
           id: id,
           title: title,
-          minutes: (r["prep_time_minutes"] || 0) + (r["cook_time_minutes"] || 0),
-          # No key in the tool's answer: the unversioned URL, which an ETag still answers with a 304.
-          picture: if(r["has_picture"] == true, do: ~p"/images/recipes/#{id}?#{[w: 256]}")
+          minutes: (r["prep_time_minutes"] || 0) + (r["cook_time_minutes"] || 0)
         }
 
       _ ->
@@ -567,9 +574,15 @@ defmodule ToreWeb.CaptureLive do
       id: recipe.id,
       title: recipe.title,
       minutes: (recipe.prep_time_minutes || 0) + (recipe.cook_time_minutes || 0),
-      picture: ToreWeb.RecipeImage.path(recipe, 256)
+      dish: recipe
     }
   end
+
+  # The card's dish as it lies on its plate elsewhere, if the recipe is still there.
+  defp plated(%{role: :recipe, id: id} = card, scope),
+    do: Map.put(card, :dish, Tore.Recipes.get(scope, id) || card)
+
+  defp plated(bubble, _scope), do: bubble
 
   # Each recipe's card once, where it was first read; a recipe's own chat has its card on top.
   defp cards_once(bubbles, recipe) do
@@ -659,7 +672,7 @@ defmodule ToreWeb.CaptureLive do
   defp markdown(text),
     do: raw(MDEx.to_html!(text, extension: [autolink: true, strikethrough: true]))
 
-  # Whether each message starts a run of Tore's: only the first gets Tore's name.
+  # Whether each message starts a run of Tore's: only the first has the bubble's tail.
   defp with_heads(messages) do
     {turns, _previous} =
       Enum.map_reduce(messages, nil, fn msg, previous ->
@@ -672,8 +685,8 @@ defmodule ToreWeb.CaptureLive do
   defp tore?(%{role: :assistant}), do: true
   defp tore?(_msg), do: false
 
-  # One message. Theirs sits on the right in a soft bubble; Tore's is reading text, under its name
-  # when it starts a run. A change pi made is a quiet line with its Undo.
+  # One message: theirs in blue on the right, Tore's in white, the first of a run with its tail
+  # towards him. A change pi made is a slip with its Undo.
   attr :msg, :map, required: true
   attr :head, :boolean, default: true
 
@@ -685,12 +698,12 @@ defmodule ToreWeb.CaptureLive do
 
   defp turn(%{msg: %{quiet: true}} = assigns) do
     ~H"""
-    <div data-role="bubble-assistant" class="rise-in flex items-start gap-2 text-[0.9375rem]">
+    <div data-role="bubble-assistant" class="did rise-in">
       <.icon
         name={if Map.get(@msg, :reverted), do: "ph-arrow-u-up-left", else: "ph-check-circle-fill"}
-        class="mt-0.5 size-[1.125rem] shrink-0 text-[color:var(--muted)]"
+        class="size-[1.125rem] shrink-0"
       />
-      <div class="min-w-0 flex-1 text-[color:var(--muted)]">
+      <div class="min-w-0 flex-1">
         <span>{@msg.text}</span>
         <.undo msg={@msg} />
       </div>
@@ -700,58 +713,39 @@ defmodule ToreWeb.CaptureLive do
 
   defp turn(%{msg: %{role: :user}} = assigns) do
     ~H"""
-    <div data-role="bubble-user" class="rise-in flex justify-end pl-10">
-      <div class="max-w-[85%] rounded-[1.125rem] bg-[var(--sunken)] px-4 py-2.5 text-[1rem] leading-relaxed text-[color:var(--text)]">
-        <span class="whitespace-pre-line">{@msg.text}</span>
-      </div>
+    <div data-role="bubble-user" class="says is-theirs rise-in">
+      <span class="whitespace-pre-line">{@msg.text}</span>
     </div>
     """
   end
 
   defp turn(assigns) do
     ~H"""
-    <div data-role="bubble-assistant" class="rise-in min-w-0">
-      <div :if={@head} class="mb-1 text-[0.875rem] font-semibold text-[color:var(--text)]">Tore</div>
-      <div class="chat-md text-[color:var(--text)]">{markdown(@msg.text)}</div>
+    <div data-role="bubble-assistant" class={["says rise-in", @head && "is-first"]}>
+      <span class="sr-only">Tore</span>
+      <div class="chat-md">{markdown(@msg.text)}</div>
     </div>
     """
   end
 
-  # A recipe Tore has in front of it: its picture, name and time, opening the recipe.
+  # A recipe Tore has in front of it: its plate, name and time, opening the recipe.
   attr :card, :map, required: true
 
   defp recipe_card(assigns) do
     ~H"""
-    <div data-role="recipe-card" class="max-w-sm">
-      <.link
-        navigate={~p"/recipes?#{[id: @card.id]}"}
-        class="press row-hover flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--hairline)] bg-[var(--surface)] p-2 pr-4"
-      >
-        <span class="relative size-14 shrink-0 overflow-hidden rounded-[var(--r-md)] bg-[var(--sunken)]">
-          <img
-            :if={@card.picture}
-            src={@card.picture}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            class="absolute inset-0 size-full object-cover"
-          />
-          <span :if={!@card.picture} class="flex size-full items-center justify-center">
-            <.icon name="ph-cooking-pot-duotone" class="size-6 text-[color:var(--muted)]" />
-          </span>
-        </span>
+    <div data-role="recipe-card">
+      <.link navigate={~p"/recipes?#{[id: @card.id]}"} class="chat-dish press">
+        <ToreWeb.Look.plate dish={@card.dish} class="size-16" />
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-[0.9375rem] font-semibold text-[color:var(--text)]">
-            {@card.title}
-          </span>
-          <span class="mt-0.5 flex items-center gap-1 text-[0.8125rem] text-[color:var(--muted)]">
-            <.icon name="ph-book-open" class="size-3.5" /> {gettext("Tore can see the recipe")}
+          <b class="block truncate">{@card.title}</b>
+          <small>
+            {gettext("Tore can see the recipe")}
             <span :if={@card.minutes > 0} class="num">
               · {gettext("%{minutes} min", minutes: @card.minutes)}
             </span>
-          </span>
+          </small>
         </span>
-        <.icon name="ph-caret-right" class="size-4 shrink-0 text-[color:var(--muted)]" />
+        <.icon name="ph-caret-right" class="size-4 shrink-0" />
       </.link>
     </div>
     """
@@ -777,120 +771,102 @@ defmodule ToreWeb.CaptureLive do
     """
   end
 
-  # The chat's title, which can be changed in place, and beside it the list of their chats.
+  # Tore listens until he's asked something, and thinks until he answers.
+  defp mood(%{draft: draft}) when is_binary(draft), do: "say"
+  defp mood(%{loading: true}), do: "think"
+  defp mood(_assigns), do: nil
+
+  # The chat's title, which can be changed in place, and beside it the old ones, hung up with a
+  # search over them.
   attr :chat, :any, required: true
   attr :chats, :list, default: nil
 
   defp chat_title(assigns) do
     ~H"""
-    <div class="relative flex min-w-0 items-center gap-0.5" phx-click-away={@chats && "close_chats"}>
-      <form :if={@chat} data-role="chat-title" phx-submit="rename" class="min-w-0">
-        <input
-          type="text"
-          name="title"
-          value={@chat.title}
-          placeholder={gettext("New chat")}
-          aria-label={gettext("Chat title")}
-          maxlength="60"
-          autocomplete="off"
-          phx-blur="rename"
-          class="w-full min-w-0 truncate rounded-[var(--r-sm)] bg-transparent px-2 py-1 text-[0.9375rem] font-semibold text-[color:var(--text)] placeholder:text-[color:var(--muted)] hover:bg-[var(--sunken)] focus:bg-[var(--sunken)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]"
-          style="field-sizing: content; max-width: min(28rem, 60vw);"
-        />
-      </form>
-      <span :if={!@chat} class="px-2 text-[0.9375rem] font-semibold text-[color:var(--text)]">
-        {gettext("New chat")}
-      </span>
+    <form :if={@chat} data-role="chat-title" phx-submit="rename" class="min-w-0">
+      <input
+        type="text"
+        name="title"
+        value={@chat.title}
+        placeholder={gettext("New chat")}
+        aria-label={gettext("Chat title")}
+        maxlength="60"
+        autocomplete="off"
+        phx-blur="rename"
+        class="chat-name"
+      />
+    </form>
+    <span :if={!@chat} class="chat-name">{gettext("New chat")}</span>
+    <div class="ml-auto" phx-click-away={@chats && "close_chats"}>
       <button
         type="button"
         phx-click="toggle_chats"
         data-role="chats"
-        aria-label={gettext("Chats")}
         aria-expanded={to_string(@chats != nil)}
-        class="icon-btn press shrink-0"
+        class="pill press"
       >
-        <.icon
-          name="ph-caret-down"
-          class={[
-            "size-4 motion-safe:transition-transform motion-safe:duration-150",
-            @chats && "rotate-180"
-          ]}
-        />
+        {gettext("Old chats")}
       </button>
-      <div
-        :if={@chats}
-        data-role="chat-list"
-        class="menu rise-in absolute top-11 left-0 z-10 w-72 origin-top-left"
-      >
-        <button
-          type="button"
-          phx-click="new_chat"
-          data-role="new-chat"
-          class="menu-row font-semibold"
-        >
-          <.icon name="ph-plus" class="size-4 text-[color:var(--muted)]" />
-          {gettext("New chat")}
-        </button>
-        <form
-          data-role="chat-search"
-          phx-change="search_chats"
-          phx-submit="search_chats"
-          class="p-2"
-        >
-          <.field
-            id="chat-search-q"
-            type="search"
-            name="q"
-            placeholder={gettext("Search chats")}
-            aria-label={gettext("Search chats")}
-            autocomplete="off"
-            phx-debounce="150"
-            phx-mounted={JS.focus()}
+      <div :if={@chats} data-role="chat-list" class="old-chats rise-in">
+        <div class="flex items-center gap-2">
+          <form
+            data-role="chat-search"
+            phx-change="search_chats"
+            phx-submit="search_chats"
+            class="add-line min-w-0 flex-1"
           >
-            <:leading>
-              <.icon name="ph-magnifying-glass" class="size-4 shrink-0 text-[color:var(--muted)]" />
-            </:leading>
-          </.field>
-        </form>
-        <p
-          :if={@chats == []}
-          class="px-4 py-3 text-[0.875rem] text-[color:var(--muted)]"
-        >
-          {gettext("No chat matches.")}
-        </p>
-        <div
-          :if={@chats != []}
-          data-scrolls
-          class="max-h-[60vh] overflow-y-auto overscroll-contain"
-        >
-          <button
-            :for={chat <- @chats}
-            type="button"
-            phx-click="open_chat"
-            phx-value-id={chat.id}
-            class="menu-row"
-          >
-            <span class="min-w-0 flex-1">
-              <span class="block truncate">{chat.title || gettext("Untitled chat")}</span>
-              <span
-                :if={chat.summary}
-                class="block truncate text-[color:var(--muted)]"
-                style="font-size: 0.8125rem;"
-              >
-                {chat.summary}
-              </span>
-            </span>
-            <.icon
-              :if={@chat && @chat.id == chat.id}
-              name="ph-check"
-              class="size-4 shrink-0 text-[color:var(--muted)]"
-            />
+            <.field
+              id="chat-search-q"
+              type="search"
+              name="q"
+              placeholder={gettext("Search chats")}
+              aria-label={gettext("Search chats")}
+              autocomplete="off"
+              phx-debounce="150"
+              phx-mounted={JS.focus()}
+            >
+              <:leading>
+                <.icon name="ph-magnifying-glass" class="size-4 shrink-0 text-[color:var(--muted)]" />
+              </:leading>
+            </.field>
+          </form>
+          <button type="button" phx-click="new_chat" data-role="new-chat" class="pill press shrink-0">
+            {gettext("New chat")}
           </button>
         </div>
+        <p :if={@chats == []} class="on-wall py-4">{gettext("No chat matches.")}</p>
+        <.order_rail :if={@chats != []} chats={@chats} chat={@chat} class="is-all" data-scrolls />
       </div>
     </div>
     """
   end
+
+  attr :chats, :list, required: true
+  attr :chat, :any, default: nil
+  attr :class, :any, default: nil
+  attr :rest, :global
+
+  # Chats as the orders in a kitchen: slips of paper hung on a steel rail.
+  defp order_rail(assigns) do
+    ~H"""
+    <div class={["order-rail", @class]} {@rest}>
+      <button
+        :for={chat <- @chats}
+        type="button"
+        phx-click="open_chat"
+        phx-value-id={chat.id}
+        aria-current={@chat && @chat.id == chat.id && "true"}
+        class="order press-soft"
+      >
+        <small>{day(chat.updated_at)}</small>
+        <b>{chat.title || gettext("Untitled chat")}</b>
+        <span :if={chat.summary}>{chat.summary}</span>
+      </button>
+    </div>
+    """
+  end
+
+  defp day(at), do: at |> Tore.Clock.date_of() |> ToreWeb.Dates.day()
 
   @impl true
   def render(assigns) do
@@ -899,8 +875,9 @@ defmodule ToreWeb.CaptureLive do
 
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <%!-- On a wide screen the chat is a page beside the menu; on a phone it's a sheet over it,
-           rising when the tray opens and not when it changes chats. --%>
+      <%!-- Tore stands at the counter and what's said hangs in the air as bubbles. On a phone the
+           whole screen, with a counter of its own; on a wide screen the line to write on takes the
+           place of the one in the bar below, which `place` follows. --%>
       <%!-- iOS keeps the page its full height under the keyboard, so on a phone the tray follows
            the part of the screen the keyboard leaves (the visual viewport) while it's up. The
            sizes go on <html>, which LiveView doesn't patch. Android resizes the page itself. --%>
@@ -914,6 +891,19 @@ defmodule ToreWeb.CaptureLive do
             this.el.addEventListener("touchmove", (e) => {
               if (!e.target.closest("[data-scrolls], textarea")) e.preventDefault()
             }, {passive: false})
+            // The line lies where the bar has its own, whatever stands beside it there.
+            this.place = () => {
+              const line = document.querySelector("#tab-bar .bar-line")?.getBoundingClientRect()
+              if (!line) return
+              this.el.style.setProperty("--line-x", `${line.x}px`)
+              this.el.style.setProperty("--line-w", `${line.width}px`)
+              this.el.style.setProperty("--line-b", `${innerHeight - line.bottom}px`)
+            }
+            this.placed = new ResizeObserver(this.place)
+            const line = document.querySelector("#tab-bar .bar-line")
+            if (line) this.placed.observe(line)
+            window.addEventListener("resize", this.place)
+            this.place()
             const vv = window.visualViewport
             if (!vv) return
             const wide = window.matchMedia("(min-width: 64rem)")
@@ -932,8 +922,11 @@ defmodule ToreWeb.CaptureLive do
             vv.addEventListener("scroll", this.fit)
             this.fit()
           },
+          updated() { this.place() },
           destroyed() {
             document.documentElement.classList.remove("tray-open", "kb-open")
+            this.placed?.disconnect()
+            window.removeEventListener("resize", this.place)
             const vv = window.visualViewport
             if (!vv || !this.fit) return
             vv.removeEventListener("resize", this.fit)
@@ -945,50 +938,32 @@ defmodule ToreWeb.CaptureLive do
         id="command-tray"
         data-role="command-tray"
         phx-hook=".KeyboardInset"
-        phx-mounted={
-          JS.transition(
-            {"motion-safe:transition-transform motion-safe:duration-200 ease-out",
-             "max-lg:translate-y-full", "translate-y-0"}
-          )
-        }
-        class="fixed inset-x-0 bottom-0 top-8 z-50 flex flex-col rounded-t-[1.75rem] bg-[var(--bg)] shadow-[var(--shadow-pop)] lg:top-0 lg:bottom-[5.375rem] lg:z-20 lg:rounded-none lg:shadow-none"
+        class="chat-room place-chats"
         phx-window-keydown="close_tray"
         phx-key="Escape"
       >
-        <div class="flex justify-center py-2 lg:hidden">
-          <.link navigate={@return_to} aria-label={gettext("Close")} data-role="tray-close">
-            <span class="block h-1.5 w-10 rounded-full bg-[color:var(--border)]"></span>
-          </.link>
-        </div>
-
-        <header class="flex h-12 shrink-0 items-center justify-between gap-3 px-3 lg:h-14 lg:px-5">
-          <span
-            :if={@recipe}
-            class="truncate px-1 text-[0.9375rem] font-semibold text-[color:var(--text)]"
-          >
+        <header class="chat-head">
+          <span :if={@recipe} class="chat-name">
             {gettext("About %{dish}", dish: @recipe.title)}
           </span>
           <.chat_title :if={!@recipe} chat={@chat} chats={@chats} />
-          <div class="flex shrink-0 items-center gap-1">
-            <button
-              :if={!@recipe && @chat}
-              type="button"
-              phx-click="new_chat"
-              data-role="tray-new-chat"
-              aria-label={gettext("New chat")}
-              title={gettext("New chat")}
-              class="icon-btn press"
-            >
-              <.icon name="ph-note-pencil" class="size-5" />
-            </button>
-            <.link
-              navigate={@return_to}
-              aria-label={gettext("Close")}
-              class="icon-btn press"
-            >
-              <.icon name="ph-x" class="size-5" />
-            </.link>
-          </div>
+          <button
+            :if={!@recipe && @chat}
+            type="button"
+            phx-click="new_chat"
+            data-role="tray-new-chat"
+            class={["pill press shrink-0", @chats && "invisible"]}
+          >
+            {gettext("New chat")}
+          </button>
+          <.link
+            navigate={@return_to}
+            aria-label={gettext("Close")}
+            data-role="tray-close"
+            class="icon-btn press shrink-0"
+          >
+            <.icon name="ph-x" class="size-5" />
+          </.link>
         </header>
 
         <script :type={Phoenix.LiveView.ColocatedHook} name=".ScrollBottom">
@@ -1008,26 +983,19 @@ defmodule ToreWeb.CaptureLive do
           id="chat-messages"
           phx-hook=".ScrollBottom"
           data-scrolls
-          class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          class="chat-air"
         >
-          <div class="mx-auto flex min-h-[calc(100%+1px)] w-full max-w-3xl flex-col px-4 py-6">
-            <div
-              :if={@messages == [] and not @loading}
-              class="my-auto flex flex-col items-center py-10 text-center"
-            >
-              <span class="reveal tore-counter" style="--i: 0" aria-hidden="true">
-                <.tore /><span><.tore_hands /></span>
-              </span>
-              <p
-                class="reveal t-title mt-4"
-                style="--i: 1"
-              >
-                {gettext("What do you need?")}
-              </p>
-              <p
-                class="reveal mt-2 max-w-[38ch] text-[color:var(--muted)]"
-                style="--i: 2; font-size: 0.9375rem; line-height: 1.5;"
-              >
+          <div class="chat-said">
+            <%!-- The latest few of the old ones, on the rail where orders hang --%>
+            <.order_rail :if={@recent != [] and @messages == [] and !@loading} chats={@recent} />
+
+            <div :if={@recipe} data-role="about-recipe">
+              <.recipe_card card={card_for(@recipe)} />
+            </div>
+
+            <div :if={@messages == [] and not @loading} class="says is-big rise-in">
+              <p class="t-title">{gettext("What do you need?")}</p>
+              <p>
                 {if @recipe,
                   do:
                     gettext(
@@ -1040,59 +1008,38 @@ defmodule ToreWeb.CaptureLive do
               </p>
             </div>
 
-            <div :if={@recipe} data-role="about-recipe" class="mb-6">
-              <.recipe_card card={card_for(@recipe)} />
+            <.turn :for={{msg, head} <- with_heads(@messages)} msg={msg} head={head} />
+
+            <div :if={@draft} data-role="draft" class={["says", @head && "is-first"]}>
+              <div class="chat-md is-streaming">{markdown(@draft)}</div>
             </div>
 
-            <div class="space-y-6">
-              <.turn :for={{msg, head} <- with_heads(@messages)} msg={msg} head={head} />
-
-              <div
-                :if={@draft}
-                data-role="draft"
-                class="min-w-0"
-              >
-                <div :if={@head} class="mb-1 text-[0.875rem] font-semibold text-[color:var(--text)]">
-                  Tore
-                </div>
-                <div class="chat-md is-streaming text-[color:var(--text)]">
-                  {markdown(@draft)}
-                </div>
-              </div>
-
-              <div
-                :if={@loading and is_nil(@draft)}
-                class="rise-in min-w-0"
-              >
-                <div :if={@head} class="mb-1 text-[0.875rem] font-semibold text-[color:var(--text)]">
-                  Tore
-                </div>
-                <div role="status" class="flex items-center gap-2">
-                  <.icon
-                    name="ph-arrows-clockwise"
-                    class="size-4 text-[color:var(--muted)] motion-safe:animate-spin"
-                  />
-                  <span
-                    id={"working-#{:erlang.phash2(@working)}"}
-                    data-role="working"
-                    class="settle text-[0.9375rem] text-[color:var(--muted)]"
-                  >
-                    {@working}
-                  </span>
-                </div>
-              </div>
+            <div
+              :if={@loading and is_nil(@draft)}
+              role="status"
+              class={["says is-working rise-in", @head && "is-first"]}
+            >
+              <span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id={"working-#{:erlang.phash2(@working)}"} data-role="working" class="settle">
+                {@working}
+              </span>
             </div>
           </div>
         </div>
 
-        <div class="composer-foot mx-auto w-full max-w-3xl px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-6">
+        <div class="chat-tore" aria-hidden="true">
+          <div class="tore" data-mood={mood(assigns)}><.tore /></div>
+          <.tore_hands />
+        </div>
+
+        <div class="composer-foot">
           <%!-- After an answer, what pi suggests saying next; in an empty chat, the kitchen's swaps. --%>
           <div
             :if={@replies != [] and not @loading}
             id={"replies-#{:erlang.phash2(@replies)}"}
             data-role="replies"
             data-scrolls
-            class="-mx-4 mb-2 flex gap-2 overflow-x-auto overscroll-contain px-4"
+            class="chat-picks"
           >
             <button
               :for={{reply, index} <- Enum.with_index(@replies)}
@@ -1110,7 +1057,7 @@ defmodule ToreWeb.CaptureLive do
             :if={@replies == [] and @messages == [] and @swaps != [] and not @loading}
             data-role="swaps"
             data-scrolls
-            class="-mx-4 mb-2 flex gap-2 overflow-x-auto overscroll-contain px-4"
+            class="chat-picks"
           >
             <button
               :for={{swap, index} <- Enum.with_index(@swaps)}
@@ -1154,7 +1101,21 @@ defmodule ToreWeb.CaptureLive do
             }
           </script>
           <form id="chat-form" phx-submit="send_message" phx-change="validate">
-            <div class="field-group flex items-end gap-2 rounded-[1.25rem] bg-[var(--surface)] py-2 pr-2 pl-4">
+            <div :if={@uploads.chat_photos.entries != []} class="chat-files">
+              <span :for={entry <- @uploads.chat_photos.entries} class="num">
+                <.icon name="ph-image" class="size-4" />
+                {entry.client_name} · {entry.progress}%
+              </span>
+            </div>
+            <div class="chat-line field-group">
+              <label
+                for={@uploads.chat_photos.ref}
+                aria-label={gettext("Attach a photo or PDF")}
+                title={gettext("Attach a photo or PDF")}
+                class="icon-btn press shrink-0 cursor-pointer"
+              >
+                <.icon name="ph-camera" class="size-5" />
+              </label>
               <textarea
                 id="chat-input"
                 name="message"
@@ -1163,8 +1124,6 @@ defmodule ToreWeb.CaptureLive do
                 placeholder={gettext("Message Tore…")}
                 aria-label={gettext("Message Tore…")}
                 autocomplete="off"
-                class="block max-h-48 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 leading-relaxed text-[color:var(--text)] placeholder:text-[color:var(--muted)] focus:outline-none"
-                style="font-size: 1rem;"
               >{@input}</textarea>
               <button
                 :if={not @loading}
@@ -1172,9 +1131,9 @@ defmodule ToreWeb.CaptureLive do
                 aria-label={gettext("Send")}
                 title={gettext("Send")}
                 data-role="send"
-                class="icon-btn press"
+                class="chat-send press"
               >
-                <.icon name="ph-arrow-elbow-down-left" class="size-5" />
+                <.icon name="ph-arrow-up" class="size-5" />
               </button>
               <button
                 :if={@loading}
@@ -1183,27 +1142,10 @@ defmodule ToreWeb.CaptureLive do
                 data-role="stop"
                 aria-label={gettext("Stop")}
                 title={gettext("Stop")}
-                class="press flex size-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] text-[color:var(--on-accent)] hover:bg-[color:var(--accent-hover)]"
+                class="chat-send is-stop press"
               >
                 <.icon name="ph-stop-fill" class="size-4" />
               </button>
-            </div>
-            <div class="mt-1.5 flex flex-wrap items-center gap-2 px-1">
-              <label
-                for={@uploads.chat_photos.ref}
-                aria-label={gettext("Attach a photo or PDF")}
-                title={gettext("Attach a photo or PDF")}
-                class="icon-btn press cursor-pointer"
-              >
-                <.icon name="ph-camera" class="size-5" />
-              </label>
-              <span
-                :for={entry <- @uploads.chat_photos.entries}
-                class="num inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--sunken)] px-3 text-[0.8125rem] text-[color:var(--text)]"
-              >
-                <.icon name="ph-image" class="size-4 text-[color:var(--muted)]" />
-                {entry.client_name} · {entry.progress}%
-              </span>
             </div>
             <input type="hidden" id="chat-sent" name="sent" phx-update="ignore" />
             <.live_file_input upload={@uploads.chat_photos} class="hidden" />

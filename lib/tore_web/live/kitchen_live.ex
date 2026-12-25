@@ -507,7 +507,6 @@ defmodule ToreWeb.KitchenLive do
       }
       aria-label={gettext("The kitchen")}
       class="tb"
-      data-wall
     >
     </main>
     <%!-- Opened by the shop's counter, which can't hold it: the scene's own markup is the hook's. --%>

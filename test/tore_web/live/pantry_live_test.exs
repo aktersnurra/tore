@@ -237,8 +237,9 @@ defmodule ToreWeb.PantryLiveTest do
       assert has_element?(view, ~s([data-group="fridge"] ) <> row)
       refute has_element?(view, "#undo-bar")
 
-      # A swipe pushes the same.
-      view |> element(row) |> render_hook("gone", %{"id" => to_string(butter.id)})
+      # Again, and it stays gone until Ångra is tapped.
+      open_sheet(view, butter)
+      view |> element(~s(#pantry-item [data-role="sheet-gone"])) |> render_click()
       assert has_element?(view, ~s([data-group="gone"] ) <> row)
       assert has_element?(view, "#undo-bar")
     end

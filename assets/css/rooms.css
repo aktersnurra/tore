@@ -1,7 +1,7 @@
 /* ── The rooms: every page is a wall of the same kitchen, and what's on it hangs, stands or lies there ── */
 
 /* A page's wall fills the window, in the place's own colour, and what's written straight on it is in --on. */
-body:has(.place) {
+body:has(.place,.chat-room) {
   --muted: #574a63;
   background: var(--wall);
 }
@@ -1401,6 +1401,1005 @@ body:has(.place-plan) {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 0 1.6rem;
+  }
+}
+
+/* ── Hemma: the fridge, the greens, the freezer and the cupboard, doors open ── */
+.cabinets {
+  display: grid;
+  gap: 1.6rem 1.2rem;
+  margin-top: 1.8rem;
+}
+.cabinets .wares {
+  --cell: 6.4rem;
+  --row: 9.7rem;
+  --in: #fff0d4;
+  --top: #eebd88;
+  --edge: #d99a63;
+  --rim: #c98a55;
+  border-radius: .9rem;
+  background: var(--in);
+  box-shadow: inset 0 0 0 .5rem var(--rim),0 .8rem 1.4rem -.5rem #7a4a1a59;
+  padding: .5rem .7rem .7rem;
+}
+.cabinets .wares-sign {
+  margin: .5rem .3rem 0;
+}
+.cabinets .wares-shelves {
+  background: repeating-linear-gradient(#0000 0 5.9rem,var(--top) 0 6.1rem,var(--edge) 0 6.6rem,#14255c1c 0 6.8rem,#0000 0 var(--row));
+}
+.cabinets [data-group="fridge"] {
+  --in: linear-gradient(#f4fbff,#dcedf8);
+  --top: #fff;
+  --edge: #b9d7ea;
+  --rim: #fff;
+}
+.cabinets [data-group="freezer"] {
+  --in: linear-gradient(#eef3ff,#d5dcf6);
+  --top: #fff;
+  --edge: #aebfe8;
+  --rim: #fff;
+}
+.cabinets [data-group="produce"] {
+  --in: #e6f0cf;
+  --top: #cfe0a4;
+  --edge: #7fa457;
+  --rim: #5d8a45;
+}
+.cabinets .ware {
+  position: relative;
+}
+.cabinets .ware > button:first-child {
+  grid-template-rows: 6rem 3.5rem;
+  height: var(--row);
+  padding: 0 .15rem;
+}
+.cabinets .ware-food {
+  width: 4.8rem;
+  height: 4.8rem;
+}
+.cabinets .edge-label {
+  align-self: start;
+  margin-top: .12rem;
+}
+.cabinets .edge-label b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: .92rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.cabinets .ware > .ware-says {
+  display: block;
+  width: auto;
+  position: absolute;
+  left: 50%;
+  top: .1rem;
+  z-index: 1;
+  translate: -50% 0;
+  max-width: 7.4rem;
+  height: auto;
+  min-height: 1.7rem;
+  padding: .2rem .55rem .25rem;
+  white-space: nowrap;
+  font: 700 .82rem/1.15 var(--font-hand);
+  rotate: -3deg;
+  box-shadow: 0 .1rem .2rem #14255c33;
+}
+button.ware-says::after {
+  content: '';
+  position: absolute;
+  inset: -.5rem;
+}
+.cabinets .ware > .ware-says.is-asking {
+  display: flex;
+  gap: .3rem;
+  max-width: none;
+  padding: 0;
+  rotate: 0deg;
+  box-shadow: none;
+}
+.ware-says.is-asking .pill {
+  background: #17644d;
+  color: #fff;
+}
+.ware-says.is-asking .pill:last-child {
+  background: #a82310;
+}
+.ware.is-unsure .ware-food {
+  opacity: .55;
+}
+.ware.is-gone .ware-food {
+  filter: grayscale(1);
+  opacity: .4;
+}
+.cabinets .wares.is-crate {
+  padding: 0;
+  background: #f3dcb9;
+  box-shadow: 0 .8rem 1.4rem -.5rem #7a4a1a59;
+}
+.cabinets .wares.is-crate .wares-sign {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.cabinets .is-crate .wares-shelves {
+  margin: .6rem;
+}
+@media (min-width: 48rem) {
+  .cabinets {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .cabinets .wares {
+    --cell: 6.2rem;
+  }
+  .cabinets .is-crate {
+    grid-column: 1/-1;
+  }
+}
+
+/* ── Inköp: the list on its pad, and the receipts on their string ── */
+.place-bar.is-line {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + .5rem);
+  z-index: 10;
+}
+.place-bar.is-line .add-line {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.place-bar .pill {
+  box-shadow: var(--shadow-card);
+}
+@media (min-width: 64rem) {
+  .place-bar.is-line {
+    width: min(46rem,58%);
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 63.99rem) {
+  .place-bar.is-line:has(.pill) {
+    top: calc(env(safe-area-inset-top) - 3rem);
+  }
+}
+.pad {
+  position: relative;
+  margin-top: 1.8rem;
+  padding: 3.2rem .5rem 1rem 1.2rem;
+  border-radius: .35rem .35rem .7rem .7rem;
+  background: linear-gradient(#8d1a0c 0 2rem,#6e1207 0 2.2rem,#e9d98a 0 2.35rem,#0000 0),linear-gradient(90deg,#0000 .55rem,#f0a59a 0 .65rem,#0000 0),#fff8cf;
+  color: #27183f;
+  box-shadow: 0 .3rem 0 #f1e6a8,0 .6rem 0 #e2d58d,0 1.3rem 1.6rem -.5rem #3f5a3459;
+}
+.pad .box {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.pad .box-lid {
+  width: calc(100% - .6rem);
+  height: 2.4rem;
+  margin: 0 .3rem;
+  border-radius: .7rem .3rem .8rem .25rem;
+}
+.pad .box-in {
+  padding: 0;
+}
+.pad .box-row {
+  min-height: 3.9rem;
+  padding: .3rem .4rem;
+  background: #fff8cf;
+}
+.pad .tick-row + .tick-row {
+  border-top: .07rem solid #b9cfe6;
+}
+.pad .tick-name {
+  font: 700 1.08rem/1.2 var(--font-hand);
+}
+.pad [data-role="amount"] > span {
+  background: #27183f12;
+  font: 600 .95rem/1 var(--font-hand);
+}
+.pad-foot {
+  display: block;
+  min-height: 2.75rem;
+  margin: .4rem auto 0;
+  padding: 0 1rem;
+  color: #5a3a4a;
+  font: 600 .95rem/1 var(--font-hand);
+  text-decoration: underline;
+  text-underline-offset: .22rem;
+}
+@media (min-width: 48rem) {
+  .pad {
+    padding: 3.4rem 1.2rem 1rem 2rem;
+    background: linear-gradient(#8d1a0c 0 2rem,#6e1207 0 2.2rem,#e9d98a 0 2.35rem,#0000 0),linear-gradient(90deg,#0000 1.1rem,#f0a59a 0 1.2rem,#0000 0),#fff8cf;
+  }
+}
+.is-spending {
+  margin-top: 3rem;
+  color: var(--on);
+}
+.is-spending .pegged {
+  height: 10.2rem;
+}
+.pegged-week {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 2.3rem;
+  margin: .5rem -.3rem .45rem;
+  border-radius: .4rem;
+  background: #efe9f4;
+  font: 600 .84rem/1 var(--font-hand);
+}
+
+/* ── Chattar: Tore at the counter, what's said in the air, and the old ones on the order rail ── */
+.chat-room {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--wall);
+  color: #27183f;
+}
+.chat-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: calc(env(safe-area-inset-top) + .6rem) .6rem .6rem 1rem;
+}
+.chat-name {
+  field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  padding: .45rem .7rem .5rem;
+  overflow: hidden;
+  border-radius: .3rem;
+  background: #fff;
+  color: #27183f;
+  font: 700 1.05rem/1.2 var(--font-hand);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  rotate: -1deg;
+  box-shadow: 0 .12rem .3rem #634f1440;
+}
+.chat-air {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-said {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .7rem;
+  min-height: calc(100% + 1px);
+  padding: .75rem 1rem 1.2rem;
+}
+.chat-said::before {
+  content: '';
+  flex: 1;
+}
+/* A bubble: his is white, with its tail towards him where he starts to speak; theirs is blue. */
+.says {
+  position: relative;
+  max-width: min(38rem,92%);
+  padding: .8rem 1.15rem .9rem;
+  border-radius: 1.4rem;
+  background: #fff;
+  color: #27183f;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  box-shadow: 0 .18rem 0 #e9c45a;
+}
+.says.is-first::before,
+.says.is-big::before,
+.says.is-theirs::before {
+  content: '';
+  position: absolute;
+  bottom: -.75rem;
+  left: 1.5rem;
+  width: 1.5rem;
+  height: 1.4rem;
+  background: inherit;
+  clip-path: polygon(0 0,100% 0,12% 100%);
+}
+.says.is-first {
+  margin-bottom: .6rem;
+}
+.says.is-theirs {
+  align-self: flex-end;
+  margin-bottom: .6rem;
+  background: #2b57c4;
+  color: #fff;
+  box-shadow: 0 .18rem 0 #1c3f99;
+}
+.says.is-theirs::before {
+  left: auto;
+  right: 1.5rem;
+  clip-path: polygon(0 0,100% 0,88% 100%);
+}
+.says.is-big {
+  margin-bottom: .8rem;
+  padding: 1.1rem 1.4rem 1.2rem;
+}
+.says.is-big p + p {
+  margin-top: .3rem;
+  color: #574a63;
+}
+.says.is-working {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  font-family: var(--font-hand);
+  font-weight: 600;
+}
+.chat-dots {
+  display: inline-flex;
+  gap: .25rem;
+}
+.chat-dots i {
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: #d3301b;
+  animation: simmer 1s infinite ease-in-out;
+}
+.chat-dots i:nth-child(2) {
+  animation-delay: .14s;
+}
+.chat-dots i:nth-child(3) {
+  animation-delay: .28s;
+}
+@keyframes simmer {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-dots i {
+    animation: none;
+  }
+}
+.did > div {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+/* What he did: a slip with its tick and its Ångra */
+.did {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 92%;
+  padding: .3rem .5rem .35rem .8rem;
+  border-radius: .35rem;
+  background: #fff8cf;
+  color: #3b2c4d;
+  font: 600 1rem/1.3 var(--font-hand);
+  box-shadow: 0 .12rem .25rem #634f1440;
+}
+.did > .icon,
+.did > [class*="ph-"]:first-child {
+  color: #17644d;
+}
+.chat-dish {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  width: min(24rem,calc(100vw - 2rem));
+  padding: .55rem 1rem .55rem .6rem;
+  border-radius: 1.4rem;
+  background: #2b57c4;
+  color: #fff;
+  font: 700 1.1rem/1.2 var(--font-hand);
+  box-shadow: 0 .18rem 0 #1c3f99;
+}
+.chat-dish small {
+  font: 500 .84rem/1.3 var(--font-hand);
+}
+/* Him, with his hands on the counter and what they may want to say next beside him */
+.chat-tore {
+  position: relative;
+  z-index: 1;
+  width: 6rem;
+  height: 0;
+  margin-left: 1rem;
+}
+.chat-tore .tore,
+.chat-tore .tore-hands {
+  left: 0;
+  width: 100%;
+  scale: 1;
+  transform-origin: 50% 100%;
+}
+.chat-tore .tore-self {
+  translate: 0 0;
+}
+.chat-tore .tore-hands {
+  z-index: 3;
+  top: -.55rem;
+}
+.composer-foot {
+  position: relative;
+  z-index: 2;
+  padding: .85rem .75rem calc(env(safe-area-inset-bottom)*.75 + .75rem);
+  background: linear-gradient(#2b8568 0 .375rem,#17644d .375rem);
+}
+.chat-picks {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .55rem);
+  left: 7.6rem;
+  display: flex;
+  gap: .5rem;
+  overflow-x: auto;
+  padding: .3rem 1rem .4rem 0;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.chat-picks .pill {
+  background: #fff;
+  box-shadow: 0 .12rem .3rem #634f1440;
+}
+.chat-said {
+  padding-bottom: 7.4rem;
+}
+.chat-line {
+  display: flex;
+  align-items: flex-end;
+  gap: .25rem;
+  padding: .25rem .375rem .25rem .3rem;
+  border-radius: 1.75rem;
+  background: #fff;
+}
+.chat-line:focus-within {
+  box-shadow: 0 0 0 .1875rem #ffd84d;
+}
+.chat-line textarea {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-height: 12rem;
+  align-self: center;
+  padding: .4rem .2rem;
+  resize: none;
+  background: none;
+  color: #27183f;
+  font: 500 1.0625rem/1.4 var(--font-hand);
+  outline: none;
+}
+.chat-line textarea::placeholder {
+  color: #6d5f78;
+  opacity: 1;
+}
+.chat-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: #ffd84d;
+  color: #27183f;
+}
+.chat-line textarea:placeholder-shown ~ .chat-send:not(.is-stop) {
+  opacity: .45;
+}
+.chat-send.is-stop {
+  background: #d3301b;
+  color: #fff;
+}
+.chat-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: 0 .3rem .5rem;
+}
+.chat-files > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2rem;
+  padding: 0 .75rem;
+  border-radius: 99px;
+  background: #fff;
+  font-size: .84rem;
+}
+/* The rail the orders hang on */
+.order-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(9.6rem,1fr));
+  gap: .9rem .7rem;
+  width: 100%;
+  padding-top: .75rem;
+}
+.order-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1rem auto;
+  height: 1.15rem;
+  background: linear-gradient(#f4f7fa,#c3ccd6 45%,#8e9aa8 60%,#dfe5ea);
+  box-shadow: 0 .2rem .3rem #634f1440;
+  z-index: 1;
+}
+.order {
+  display: grid;
+  align-content: start;
+  gap: .2rem;
+  min-height: 7rem;
+  padding: 1rem .75rem .8rem;
+  background: #fff;
+  color: #27183f;
+  font: 500 .88rem/1.25 var(--font-hand);
+  text-align: left;
+  transform-origin: 50% 0;
+  rotate: -.8deg;
+  box-shadow: 0 .15rem .35rem #634f1433;
+  transition: rotate .4s cubic-bezier(.34,1.56,.64,1);
+}
+.order:nth-child(even) {
+  rotate: 1deg;
+}
+.order small {
+  color: #6d5f78;
+}
+.order b {
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.order > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.order[aria-current] {
+  background: #ffe68a;
+}
+@media (hover: hover) {
+  .order:hover {
+    rotate: 0deg;
+  }
+}
+.order-rail:not(.is-all) {
+  margin-bottom: auto;
+}
+.chat-said:has(> .order-rail)::before {
+  content: none;
+}
+@media (max-width: 63.99rem) {
+  .chat-head {
+    flex-wrap: wrap;
+  }
+  .chat-head form[data-role="chat-title"] {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .order-rail:not(.is-all) > :nth-child(n + 5) {
+    display: none;
+  }
+}
+.old-chats {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: .3rem 1rem 1.2rem;
+  background: var(--wall);
+  box-shadow: 0 1.2rem 1.4rem -.6rem #634f1466;
+}
+.old-chats .order-rail {
+  max-height: 58vh;
+  margin: .9rem 0 0;
+  padding-bottom: 1rem;
+  overflow: hidden auto;
+}
+@media (min-width: 64rem) {
+  .chat-room {
+    inset: 0 0 5.75rem;
+    z-index: auto;
+    display: contents;
+  }
+  .chat-head {
+    position: fixed;
+    z-index: 21;
+    inset: 0 0 auto;
+    width: min(100%,80rem);
+    margin: 0 auto;
+    padding: 1.1rem 2rem .8rem;
+  }
+  .chat-name {
+    font-size: 1.3rem;
+  }
+  .chat-air {
+    position: fixed;
+    inset: 4.6rem 0 5.75rem;
+    z-index: 20;
+  }
+  .chat-said {
+    width: min(100%,80rem);
+    margin: 0 auto;
+    padding: .5rem 2rem 2.4rem 22rem;
+    gap: .9rem;
+  }
+  .chat-said .order-rail:not(.is-all) {
+    position: absolute;
+    left: max(2rem,50% - 38rem);
+    right: max(2rem,50% - 38rem);
+    top: .4rem;
+    width: auto;
+    grid-template-columns: repeat(6,minmax(0,1fr));
+  }
+  .says {
+    padding: 1rem 1.4rem 1.1rem;
+    font-size: 1.125rem;
+  }
+  /* The tail points sideways, to where he stands. */
+  .says.is-first::before,
+  .says.is-big::before {
+    left: -1.1rem;
+    bottom: 1.3rem;
+    width: 1.6rem;
+    height: 1.3rem;
+    clip-path: polygon(100% 0,100% 100%,0 80%);
+  }
+  .says.is-first,
+  .says.is-big {
+    margin-bottom: 0;
+  }
+  .says.is-big {
+    margin-bottom: 5.4rem;
+  }
+  /* His hands lie on the counter, over its edge, and the rest of him is behind it. */
+  .chat-tore {
+    display: contents;
+  }
+  .chat-tore .tore,
+  .chat-tore .tore-hands {
+    position: fixed;
+    z-index: 20;
+    top: auto;
+    left: max(2.6rem,50% - 37rem);
+    bottom: 5.55rem;
+    width: 16rem;
+  }
+  .chat-tore .tore-hands {
+    z-index: 41;
+    left: max(4.6rem,50% - 35rem);
+    bottom: 4.95rem;
+    width: 12rem;
+  }
+  .composer-foot {
+    position: fixed;
+    z-index: 41;
+    left: var(--line-x);
+    bottom: var(--line-b);
+    width: var(--line-w);
+    padding: 0;
+    background: none;
+  }
+  .chat-line {
+    min-height: 3rem;
+    box-shadow: 0 0 0 .3rem #17644d;
+  }
+  .chat-line:focus-within {
+    box-shadow: 0 0 0 .1875rem #ffd84d,0 0 0 .3rem #17644d;
+  }
+  .chat-picks {
+    position: fixed;
+    left: max(22rem,50% - 18rem);
+    right: 1rem;
+    bottom: 7.1rem;
+    flex-wrap: wrap;
+    padding: 0;
+  }
+  .old-chats {
+    right: 2rem;
+    left: 2rem;
+    border-radius: 0 0 1rem 1rem;
+  }
+  .old-chats .order-rail {
+    grid-template-columns: repeat(auto-fill,minmax(12rem,1fr));
+  }
+}
+
+/* ── Förberedelser: the steps as cards on a cutting board, and what they leave in lidded boxes ── */
+.chopping-board,
+.deck-board {
+  --wood: linear-gradient(100deg,#0000 0 11%,#a8683a26 11.4% 11.8%,#0000 12.2% 37%,#a8683a1f 37.3% 38%,#0000 38.4% 64%,#a8683a26 64.3% 64.8%,#0000 65.2% 88%,#a8683a1f 88.3% 89%,#0000 0);
+  background: radial-gradient(circle at calc(100% - 2.1rem) 50%,var(--hole) .8rem,#a8683a .82rem .95rem,#0000 1rem),var(--wood),#e8b683;
+  border-radius: 1.6rem;
+  box-shadow: inset 0 0 0 .3rem #f3cda0,0 .45rem 0 #b87a49,0 1.2rem 1.4rem -.3rem #7a2b1a59;
+}
+.chopping-board {
+  --hole: var(--wall);
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(9.4rem,1fr));
+  gap: 1rem .8rem;
+  margin-top: 1.8rem;
+  padding: 1.3rem 4rem 1.4rem 1.1rem;
+}
+.chopping-board.is-waiting {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  padding: 3rem 4rem 3rem 3rem;
+  color: #27183f;
+  font: 600 1.05rem/1.4 var(--font-hand);
+  text-align: center;
+}
+.prep-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .2rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.7rem .7rem .8rem;
+  border-radius: .5rem;
+  background: #fff;
+  color: #27183f;
+  font: 500 .9rem/1.25 var(--font-hand);
+  text-align: center;
+  rotate: -.9deg;
+  box-shadow: 0 .2rem .4rem #6e3b1c4d;
+}
+li:nth-child(even) > .prep-card {
+  rotate: .8deg;
+}
+.prep-card b {
+  margin-top: .3rem;
+  font-size: 1.05rem;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.prep-card small {
+  font-size: .88rem;
+  color: #574a63;
+}
+.prep-clock {
+  position: absolute;
+  left: .6rem;
+  top: .45rem;
+  color: #a82310;
+  font-weight: 700;
+}
+/* A minute wheel, as much of the hour red as the step takes */
+.prep-dial {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: auto;
+  padding-top: .4rem;
+  font-weight: 700;
+}
+.prep-dial::before {
+  content: '';
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle,#27183f .15rem,#0000 .17rem),conic-gradient(#d3301b calc(var(--m)*6deg),#f3e6ea 0);
+  box-shadow: inset 0 0 0 .12rem #27183f;
+}
+.prep-boxes {
+  margin-top: 2.4rem;
+  color: var(--on);
+}
+.prep-boxes ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem 1rem;
+  padding: 1rem .2rem .55rem;
+}
+.prep-boxes li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 10.4rem;
+}
+.prep-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9.6rem;
+  height: 7.6rem;
+  border-radius: .5rem .5rem 1.1rem 1.1rem;
+  background: linear-gradient(#ffffff80 0 2.1rem,#0000 0),linear-gradient(90deg,#ffffff59 .6rem,#0000 0),var(--in,#f0d48a);
+  box-shadow: inset 0 0 0 .22rem #ffffffb3;
+}
+.prep-box::before {
+  content: '';
+  position: absolute;
+  inset: -.5rem -.4rem auto;
+  height: 1.15rem;
+  border-radius: .4rem;
+  background: linear-gradient(#5b86ee 0 .3rem,#2b57c4 0);
+}
+.prep-box > img {
+  width: 4.2rem;
+  height: 4.2rem;
+  margin-top: -1.2rem;
+}
+.box-of-proteins {
+  --in: #e79a7f;
+}
+.box-of-bases {
+  --in: #f0d48a;
+}
+.box-of-sauces {
+  --in: #e8785f;
+}
+.box-of-vegetables {
+  --in: #a3cc7f;
+}
+/* A strip of tape with what it is and how long it keeps, as cooks write it */
+.tape {
+  position: absolute;
+  bottom: .7rem;
+  display: grid;
+  max-width: 10.4rem;
+  padding: .25rem .8rem .3rem;
+  background: #fff8cf;
+  color: #27183f;
+  font: 500 .82rem/1.2 var(--font-hand);
+  text-align: center;
+  rotate: -1.5deg;
+  clip-path: polygon(0 0,2% 20%,0 40%,2% 60%,0 80%,2% 100%,98% 100%,100% 80%,98% 60%,100% 40%,98% 20%,100% 0);
+}
+.tape b {
+  font-size: 1rem;
+}
+.prep-notes {
+  margin-top: 2.6rem;
+}
+@media (min-width: 48rem) {
+  .chopping-board {
+    grid-template-columns: repeat(auto-fill,minmax(12rem,1fr));
+    padding: 1.6rem 4.6rem 1.8rem 1.6rem;
+  }
+  .prep-notes {
+    grid-template-columns: repeat(auto-fit,minmax(14rem,20rem));
+  }
+}
+/* Following them: one card at a time, big enough to read from the sink */
+.deck {
+  --wall: #f7b9a8;
+  background: var(--wall);
+  color: #27183f;
+}
+.deck-board {
+  --hole: #f7b9a8;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: min(100% - 2rem,54rem);
+  min-height: 0;
+  margin: 1rem auto 1.6rem;
+  padding: 1.2rem 4rem 1.2rem 1.2rem;
+  overflow-y: auto;
+  text-align: left;
+}
+.deck-card {
+  display: block;
+  width: 100%;
+  max-width: 38rem;
+  padding: 1.6rem 1.6rem 1.8rem;
+  border-radius: .7rem;
+  background: #fff;
+  rotate: -.7deg;
+  box-shadow: 0 .3rem .7rem #6e3b1c59;
+  font-family: var(--font-hand);
+}
+.deck-food {
+  width: 6.5rem;
+  height: 6.5rem;
+}
+.deck-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: 1rem max(1rem,50% - 27rem) calc(env(safe-area-inset-bottom) + 1rem);
+  background: linear-gradient(#2b8568 0 .375rem,#17644d .375rem);
+}
+
+@media (max-width: 47.99rem) {
+  .chopping-board {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    padding: 1rem .8rem 4rem;
+    background: radial-gradient(circle at 50% calc(100% - 2rem),var(--hole) .8rem,#a8683a .82rem .95rem,#0000 1rem),var(--wood),#e8b683;
+  }
+  .chopping-board.is-waiting {
+    padding: 2.4rem 1.2rem 5rem;
+  }
+  .prep-card {
+    padding-inline: .5rem;
+  }
+  .deck-board {
+    padding: 1rem .9rem 4rem;
+    background: radial-gradient(circle at 50% calc(100% - 2rem),var(--hole) .8rem,#a8683a .82rem .95rem,#0000 1rem),var(--wood),#e8b683;
+  }
+}
+
+/* ── The front door from the outside, for whoever isn't in yet; and Tore asking for the language ── */
+.porch {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.6rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  background: linear-gradient(#bfe6f7 0 78%,#9ad08a 0);
+}
+.porch-door {
+  position: relative;
+  width: min(19rem,70vw,34vh);
+}
+.porch-door .hall-door {
+  display: block;
+}
+/* In the window, from behind the bars: head and hat, the chest cut off by the sill */
+.porch-tore {
+  position: absolute;
+  left: 28%;
+  top: 14.8%;
+  width: 44%;
+  height: 22.2%;
+  overflow: hidden;
+}
+.porch-tore .tore-self {
+  left: 12%;
+  bottom: -28%;
+  width: 76%;
+  translate: 0 0;
+}
+.porch .name-plate {
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  translate: -50% 0;
+  padding: .3rem 1.1rem .45rem;
+  border-radius: .5rem;
+  background: linear-gradient(170deg,#3f6de0,#2450bd);
+  color: #fff;
+  font: 700 1.6rem/1.1 var(--font-hand);
+  box-shadow: inset 0 0 0 .14rem #2450bd,inset 0 0 0 .22rem #fff,0 .12rem .25rem #14255c4d;
+}
+.is-welcome .composer-foot {
+  display: flex;
+  justify-content: center;
+  gap: .75rem;
+  padding-block: 1.1rem calc(env(safe-area-inset-bottom) + 1.1rem);
+}
+.is-welcome .composer-foot .pill {
+  flex: 0 1 14rem;
+  background: #fff;
+}
+@media (min-width: 64rem) {
+  .is-welcome .composer-foot {
+    inset: auto 0 0;
+    width: auto;
+    height: 5.75rem;
+    align-items: center;
+    padding: 0;
+    background: linear-gradient(#2b8568 0 .375rem,#17644d .375rem);
   }
 }
 

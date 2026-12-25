@@ -193,9 +193,9 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
    box resting on the keyboard, and the home-bar gap goes since the keyboard covers it. */
 @media (max-width: 63.99rem) {
   html.kb-open #command-tray {
-    top: calc(var(--kb-top) + 0.5rem);
+    top: var(--kb-top);
     bottom: auto;
-    height: calc(var(--kb-height) - 0.5rem);
+    height: var(--kb-height);
   }
   html.kb-open #command-tray .composer-foot { padding-bottom: 0.5rem; }
 }
@@ -435,7 +435,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .t-head    { font: 700 1.25rem/1.2 var(--font-hand); letter-spacing: 0; }
 /* A recipe's name in its hero */
 .t-hero    { font: 700 2rem/1.08 var(--font-hand); text-wrap: balance; }
-@media (min-width: 1024px) { .t-hero { font-size: 40px; } }
+@media (min-width: 1024px) { .t-hero { font-size: 2.5rem; } }
 .t-eyebrow { font-size: 0.8125rem; line-height: 1.3;  font-weight: 600; color: var(--muted); }
 
 /* ── Press: everything you can tap answers at once ────────────────────────── */

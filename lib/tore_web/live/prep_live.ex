@@ -1,8 +1,16 @@
 defmodule ToreWeb.PrepLive do
+  @moduledoc """
+  Förberedelser: what can be done ahead for the week's dinners (`Tore.Prep`). The steps lie as cards
+  on a cutting board, in order and by the clock; a tap follows them from there. What they leave
+  stands below in lidded boxes with a strip of tape on each, and how to keep it is noted beside.
+  """
   use ToreWeb, :live_view
 
+  alias Tore.Pantry.Icons
   alias Tore.Prep
   alias ToreWeb.StepCards
+
+  import ToreWeb.Rooms, only: [shelf: 1]
 
   @guide_timeout :timer.minutes(3)
 
@@ -20,14 +28,11 @@ defmodule ToreWeb.PrepLive do
        plan_id: plan_id,
        guide: guide,
        generating: false,
-       tab: "timeline",
        # nil, or the card the household is on while following the timeline
        step: nil,
        overview: false
      )}
   end
-
-  def handle_event("set_tab", %{"tab" => tab}, socket), do: {:noreply, assign(socket, tab: tab)}
 
   def handle_event("start", _params, socket), do: {:noreply, assign(socket, step: 0)}
 
@@ -75,26 +80,18 @@ defmodule ToreWeb.PrepLive do
   def handle_info(_message, socket), do: {:noreply, socket}
 
   def render(assigns) do
-    tabs = [
-      %{id: "timeline", label: gettext("Timeline")},
-      %{id: "components", label: gettext("Components")},
-      %{id: "notes", label: gettext("Notes")}
-    ]
+    steps = (assigns.guide && assigns.guide.timeline) || []
 
-    total_min =
-      case assigns.guide && assigns.guide.timeline do
-        nil -> 0
-        steps -> Enum.reduce(steps, 0, fn s, acc -> acc + (s["duration_min"] || 0) end)
-      end
-
-    assigns = assign(assigns, tabs: tabs, total_min: total_min)
+    assigns =
+      assign(assigns,
+        steps: by_the_clock(steps),
+        total_min: Enum.sum_by(steps, &(&1["duration_min"] || 0)),
+        boxes: boxes(assigns.guide),
+        notes: notes(assigns.guide)
+      )
 
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      socket={@socket}
-      current_user={@current_user}
-    >
+    <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
         <.place thing={:plan} title={gettext("Prep Guide")} back={[navigate: ~p"/plan"]}>
           <p class="num">
@@ -112,190 +109,129 @@ defmodule ToreWeb.PrepLive do
           close_to={~p"/prep"}
         />
 
-        <div class="slip mt-8 max-w-[42rem] p-0!">
-          <%= cond do %>
-            <% @generating -> %>
-              <div class="px-6 py-14 flex flex-col items-center text-center">
-                <div class="size-8 animate-spin rounded-full border-2 border-[color:var(--accent)] border-t-transparent mb-4">
-                </div>
-                <p class="text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-                  {gettext("Generating your prep guide…")}
-                </p>
-              </div>
-            <% @guide -> %>
-              <div class="px-4 pt-5 sm:px-6">
-                <div class="flex items-center gap-3">
-                  <h2 class="t-head min-w-0 flex-1">
-                    {gettext("Sunday Prep Plan")}
-                  </h2>
-                  <button
-                    type="button"
-                    phx-click="generate_guide"
-                    data-confirm={
-                      gettext("Regenerate the prep guide? The current guide will be replaced.")
-                    }
-                    aria-label={gettext("Make a new guide")}
-                    class="icon-btn press"
-                  >
-                    <.icon name="ph-arrows-clockwise" class="size-4" />
-                  </button>
-                </div>
-
-                <p class="mt-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-                  {gettext("Batch prep to make the week easier. Most components keep 3–4 days.")}
-                </p>
-
-                <button
-                  :if={@guide.timeline not in [nil, []]}
-                  type="button"
-                  phx-click="start"
-                  data-role="start-prep"
-                  class="pill pill-lg pill-lamp press mt-4 w-full"
-                >
-                  {gettext("Start prepping")}
-                </button>
-
-                <div class="mt-4">
-                  <.tabs items={@tabs} active={@tab} />
-                </div>
-
-                <div class="pt-5 pb-6">
-                  <%= cond do %>
-                    <% @tab == "timeline" and @guide.timeline -> %>
-                      {timeline_render(assigns)}
-                    <% @tab == "timeline" -> %>
-                      <.empty message={gettext("No timeline yet")} />
-                    <% @tab == "components" and @guide.prep_session -> %>
-                      <div class="space-y-6">
-                        <div
-                          :for={
-                            {key, label} <- [
-                              {"proteins", gettext("Proteins")},
-                              {"bases", gettext("Bases")},
-                              {"sauces", gettext("Sauces")},
-                              {"vegetables", gettext("Vegetables")}
-                            ]
-                          }
-                          :if={@guide.prep_session[key] not in [nil, []]}
-                        >
-                          <h3 class="section-label mb-2">
-                            {label}
-                          </h3>
-                          <ul class="space-y-2">
-                            <li
-                              :for={item <- @guide.prep_session[key]}
-                              class="flex gap-2"
-                              style="font-size: var(--t-body);"
-                            >
-                              <span class="mt-1.5 size-1.5 rounded-full bg-[color:var(--accent)] shrink-0">
-                              </span>
-                              <span>
-                                <span class="font-medium text-[var(--text)]">
-                                  {hd(String.split(item, " — ", parts: 2))}
-                                </span>
-                                <span
-                                  :if={String.contains?(item, " — ")}
-                                  class="text-[color:var(--muted)]"
-                                >
-                                  {" — " <> List.last(String.split(item, " — ", parts: 2))}
-                                </span>
-                              </span>
-                            </li>
-                          </ul>
-                        </div>
-                      </div>
-                    <% @tab == "components" -> %>
-                      <.empty message={gettext("No components")} />
-                    <% @tab == "notes" -> %>
-                      <ul
-                        :if={@guide.storage_notes}
-                        class="space-y-2"
-                        style="font-size: var(--t-body);"
-                      >
-                        <li
-                          :for={line <- String.split(@guide.storage_notes, ~r/\.\s+/, trim: true)}
-                          class="flex gap-2"
-                        >
-                          <span class="mt-1.5 size-1.5 rounded-full bg-[color:var(--subtle)] shrink-0">
-                          </span>
-                          <span class="text-[var(--text)]">{line}.</span>
-                        </li>
-                      </ul>
-                      <.empty :if={!@guide.storage_notes} message={gettext("No notes")} />
-                  <% end %>
-                </div>
-              </div>
-            <% true -> %>
-              <div class="px-6 py-14 flex flex-col items-center text-center">
-                <div class="mb-5">
-                  <.icon name="custom-prep" class="size-24" />
-                </div>
-                <h3 class="t-head">
-                  {gettext("No guide yet")}
-                </h3>
-                <p class="mt-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-                  {gettext("Assign recipes in the planner, then generate your prep guide.")}
-                </p>
-                <div class="mt-5">
-                  <.button variant={:primary} size={:lg} phx-click="generate_guide">
-                    <.icon name="ph-note-pencil" class="size-4" /> {gettext("Generate guide")}
-                  </.button>
-                </div>
-              </div>
-          <% end %>
+        <div :if={@guide && !@generating} class="place-bar">
+          <button
+            :if={@steps != []}
+            type="button"
+            phx-click="start"
+            data-role="start-prep"
+            class="pill pill-lamp press"
+          >
+            {gettext("Start prepping")}
+          </button>
+          <button
+            type="button"
+            phx-click="generate_guide"
+            data-confirm={gettext("Regenerate the prep guide? The current guide will be replaced.")}
+            class="pill press"
+          >
+            {gettext("Make a new guide")}
+          </button>
         </div>
+
+        <%= cond do %>
+          <% @generating -> %>
+            <div class="chopping-board is-waiting" role="status">
+              <span class="chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p>{gettext("Generating your prep guide…")}</p>
+            </div>
+          <% @guide -> %>
+            <ol :if={@steps != []} class="chopping-board">
+              <li :for={{step, i} <- Enum.with_index(@steps)}>
+                <button type="button" phx-click="step" phx-value-to={i} class="prep-card press-soft">
+                  <span class="prep-clock num">{step.clock}</span>
+                  <.food name={step.icon} class="size-16" />
+                  <b>{step.task}</b>
+                  <small :if={step.detail}>{step.detail}</small>
+                  <span
+                    :if={step.minutes}
+                    class="prep-dial num"
+                    style={"--m: #{min(step.minutes, 60)}"}
+                  >
+                    {gettext("%{minutes} min", minutes: step.minutes)}
+                  </span>
+                </button>
+              </li>
+            </ol>
+
+            <section :if={@boxes != []} class="prep-boxes">
+              <h2 class="t-head">{gettext("Ready for the week")}</h2>
+              <.shelf>
+                <ul>
+                  <li :for={box <- @boxes} class={"box-of-#{box.kind}"}>
+                    <span class="prep-box" aria-hidden="true"><.food name={box.icon} /></span>
+                    <span class="tape">
+                      <b>{box.name}</b>
+                      <small :if={box.keeps}>{box.keeps}</small>
+                    </span>
+                  </li>
+                </ul>
+              </.shelf>
+            </section>
+
+            <div :if={@notes != []} class="notes prep-notes">
+              <p :for={line <- @notes} class="note">{line}</p>
+            </div>
+          <% true -> %>
+            <div class="chopping-board is-waiting">
+              <.icon name="custom-prep" class="size-24" />
+              <p class="t-head">{gettext("No guide yet")}</p>
+              <p>{gettext("Assign recipes in the planner, then generate your prep guide.")}</p>
+              <button type="button" phx-click="generate_guide" class="pill pill-lamp press">
+                {gettext("Generate guide")}
+              </button>
+            </div>
+        <% end %>
       </.page>
     </Layouts.app>
     """
   end
+
+  # The steps with when each starts, counted from the first.
+  defp by_the_clock(steps) do
+    {steps, _end} =
+      Enum.map_reduce(steps, 0, fn step, at ->
+        task = step["task"] || step["uppgift"]
+        minutes = step["duration_min"]
+
+        {%{
+           task: task,
+           detail: step["detail"] || step["komponent"],
+           minutes: minutes,
+           clock: format_clock_min(at),
+           icon: picture(task)
+         }, at + (minutes || 0)}
+      end)
+
+    steps
+  end
+
+  # What the prep leaves, each as "name — how long it keeps".
+  defp boxes(%{prep_session: %{} = session}) do
+    for kind <- ~w(proteins bases sauces vegetables), item <- session[kind] || [] do
+      [name | keeps] = String.split(item, " — ", parts: 2)
+      %{kind: kind, name: name, keeps: List.first(keeps), icon: picture(name)}
+    end
+  end
+
+  defp boxes(_guide), do: []
+
+  defp notes(%{storage_notes: notes}) when is_binary(notes),
+    do: for(line <- String.split(notes, ~r/(?<=\.)\s+/, trim: true), do: line)
+
+  defp notes(_guide), do: []
+
+  defp picture(text), do: Icons.guess(text) || "jar"
 
   defp timeline_cards(guide) do
     Enum.map(guide.timeline, fn step ->
       %{
         text: step["task"] || step["uppgift"],
         needs: List.wrap(step["detail"] || step["komponent"]),
-        minutes: step["duration_min"]
+        minutes: step["duration_min"],
+        icon: picture(step["task"] || step["uppgift"])
       }
     end)
-  end
-
-  defp timeline_render(assigns) do
-    {steps, _} =
-      Enum.map_reduce(assigns.guide.timeline, 0, fn step, acc ->
-        clock = format_clock_min(acc)
-        new_acc = acc + (step["duration_min"] || 0)
-        {Map.put(step, :clock, clock), new_acc}
-      end)
-
-    assigns = assign(assigns, steps: steps)
-
-    ~H"""
-    <ol class="relative pl-7">
-      <span class="absolute left-2 top-2 bottom-2 w-px bg-[color:var(--hairline)]"></span>
-      <li :for={step <- @steps} class="relative pb-5 last:pb-0">
-        <span class="absolute -left-7 top-1 size-4 rounded-full bg-[color:var(--accent)] ring-4 ring-[var(--surface)]">
-        </span>
-        <div class="flex items-baseline gap-3">
-          <span
-            class="text-[color:var(--muted)] tabular-nums w-12 shrink-0"
-            style="font-size: var(--t-meta);"
-          >
-            {step.clock}
-          </span>
-          <p class="font-semibold text-[var(--text)]" style="font-size: var(--t-body);">
-            {step["task"] || step["uppgift"]}
-          </p>
-        </div>
-        <p
-          :if={step["detail"] || step["komponent"]}
-          class="ml-[3.75rem] mt-1 text-[color:var(--muted)]"
-          style="font-size: var(--t-meta);"
-        >
-          {step["detail"] || step["komponent"]}
-        </p>
-      </li>
-    </ol>
-    """
   end
 
   defp format_clock_min(min) do

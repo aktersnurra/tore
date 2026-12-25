@@ -60,7 +60,7 @@ defmodule ToreWeb.CaptureLiveTest do
   test "an empty conversation asks what they need", %{conn: conn} do
     {:ok, lv, _html} = live(conn, "/capture")
     assert render_async(lv) =~ "Vad behöver du?"
-    assert has_element?(lv, ".tore-counter svg.tore-self")
+    assert has_element?(lv, ".chat-tore svg.tore-self")
   end
 
   test "capture renders as a sheet with a close affordance", %{conn: conn} do

@@ -5,7 +5,7 @@ defmodule ToreWeb.StepCards do
   both use it.
 
   A card is a map: `:text` (what to do), and optionally `:label` (the phase it belongs to),
-  `:needs` (lines for what the step uses) and `:minutes`.
+  `:needs` (lines for what the step uses), `:minutes` and `:icon` (a food's picture).
 
   The screen that renders it owns the position and handles two events: `"step"` with a `"to"`
   index, and `"toggle_overview"`.
@@ -53,7 +53,7 @@ defmodule ToreWeb.StepCards do
     <div
       id={@id}
       phx-hook=".Awake"
-      class="fixed inset-0 z-[60] flex flex-col bg-[var(--bg)]"
+      class="deck fixed inset-0 z-[60] flex flex-col"
       phx-window-keydown="step_key"
     >
       <header class="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pt-3">
@@ -116,10 +116,11 @@ defmodule ToreWeb.StepCards do
         phx-click={!@done && "step"}
         phx-value-to={min(@index + 1, @last)}
         data-role="step-card"
-        class="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center overflow-y-auto px-5 py-6 text-left"
+        class="deck-board"
       >
         <%!-- Keyed by position, so each new step arrives instead of swapping in place --%>
-        <span id={if @done, do: "#{@id}-done", else: "#{@id}-card-#{@index}"} class="reveal block">
+        <span id={if @done, do: "#{@id}-done", else: "#{@id}-card-#{@index}"} class="deck-card reveal">
+          <ToreWeb.Look.food :if={@card[:icon]} name={@card.icon} class="deck-food" />
           <.icon
             :if={@done}
             name="ph-check-circle-fill"
@@ -143,12 +144,11 @@ defmodule ToreWeb.StepCards do
           </span>
           <span
             :if={@card[:needs] not in [nil, []]}
-            class="menu-lines mt-7 block"
-            style="padding-block: 0.25rem;"
+            class="mt-4 block"
           >
             <span
               :for={need <- @card.needs}
-              class="block py-3 text-[color:var(--text)]"
+              class="block py-1 text-[#574a63]"
               style="font-size: 1.1875rem; line-height: 1.3;"
             >
               {need}
@@ -172,7 +172,7 @@ defmodule ToreWeb.StepCards do
         </button>
       </div>
 
-      <footer class="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      <footer class="deck-foot">
         <%!-- Done: Undo takes the step buttons' width, Close takes Done's place --%>
         <button
           :if={@done}
@@ -188,7 +188,7 @@ defmodule ToreWeb.StepCards do
           :if={@done}
           navigate={@close_to}
           data-role="close-done"
-          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[1.0625rem] text-[color:var(--bg)]"
+          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
         >
           {gettext("Close")}
         </.link>
@@ -199,7 +199,7 @@ defmodule ToreWeb.StepCards do
           phx-value-to={max(@index - 1, 0)}
           disabled={@index == 0}
           aria-label={gettext("Previous step")}
-          class="press inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--sunken)] text-[color:var(--text)] disabled:opacity-30"
+          class="press inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-white text-[#27183f] disabled:opacity-40"
         >
           <.icon name="ph-caret-left" class="size-6" />
         </button>
@@ -208,7 +208,7 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click="toggle_overview"
           aria-label={gettext("All steps")}
-          class="press inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-[var(--sunken)] text-[color:var(--text)]"
+          class="press inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-white text-[#27183f]"
         >
           <.icon name="ph-list-bullets" class="size-6" />
         </button>
@@ -224,7 +224,7 @@ defmodule ToreWeb.StepCards do
         <.link
           :if={!@done and @index == @last and !@on_done}
           navigate={@close_to}
-          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[1.0625rem] text-[color:var(--bg)]"
+          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
         >
           <.icon name="ph-check" class="size-5" />
           {gettext("Done")}
@@ -234,7 +234,7 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click={@on_done}
           data-role="done"
-          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[1.0625rem] text-[color:var(--bg)]"
+          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
         >
           <.icon name="ph-check" class="size-5" />
           {gettext("Done")}

@@ -1,7 +1,7 @@
 defmodule ToreWeb.Spending do
   @moduledoc """
   What the household spent on food this month, under the shopping list: the month's total
-  against last month's, the latest receipts, eating out, and a receipt photo to scan. Shop owns
+  against last month's, the latest receipts and eating out pegged to a string, and a receipt photo to scan. Shop owns
   the upload and the reading (`ToreWeb.ShopLive`); this only draws it.
   """
 
@@ -44,17 +44,16 @@ defmodule ToreWeb.Spending do
 
   def spending(assigns) do
     ~H"""
-    <section id="spending" class="mt-12">
-      <div class="flex items-end justify-between gap-3">
+    <section id="spending" class="string-wall is-spending">
+      <div class="flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="t-eyebrow">{gettext("Spent this month")}</h2>
-          <p id="month-total" class="t-title num mt-1">
+          <h2 class="t-head">{gettext("Spent this month")}</h2>
+          <p id="month-total" class="t-title num">
             {money(@spending.month_total)} kr
           </p>
           <p
             :if={@spending.month_change}
-            class="num mt-0.5 text-[color:var(--muted)]"
-            style="font-size: var(--t-meta);"
+            class="on-wall num"
           >
             {gettext("%{change} compared with last month",
               change: signed_percent(@spending.month_change)
@@ -73,7 +72,7 @@ defmodule ToreWeb.Spending do
           <span
             :if={@scanning}
             role="status"
-            class="inline-flex h-11 items-center gap-2 text-[0.875rem] text-[color:var(--muted)]"
+            class="on-wall inline-flex h-11 items-center gap-2"
           >
             <.icon name="ph-arrows-clockwise" class="size-4 motion-safe:animate-spin" /> {gettext(
               "Reading the receipt…"
@@ -82,16 +81,18 @@ defmodule ToreWeb.Spending do
         </form>
       </div>
 
-      <ul :if={@spending.receipts != [] or @spending.dining != []} class="menu-lines mt-4">
+      <ul :if={@spending.receipts != [] or @spending.dining != []} class="string">
         <.spent_row
-          :for={r <- @spending.receipts}
+          :for={{r, i} <- Enum.with_index(@spending.receipts)}
+          at={i}
           title={r.store_name || gettext("Unknown store")}
           date={r.date}
           amount={r.total_amount}
           receipt={r}
         />
         <.spent_row
-          :for={d <- @spending.dining}
+          :for={{d, i} <- Enum.with_index(@spending.dining, length(@spending.receipts))}
+          at={i}
           title={d.place || gettext("Eating out")}
           date={d.date}
           amount={d.amount}
@@ -99,8 +100,7 @@ defmodule ToreWeb.Spending do
       </ul>
       <p
         :if={@spending.receipts == [] and @spending.dining == []}
-        class="mt-3 text-[color:var(--muted)]"
-        style="font-size: var(--t-meta);"
+        class="on-wall mt-3"
       >
         {gettext("No receipts yet. Scan one after you shop.")}
       </p>
@@ -108,6 +108,7 @@ defmodule ToreWeb.Spending do
     """
   end
 
+  attr :at, :integer, required: true, doc: "its place on the string"
   attr :title, :string, required: true
   attr :date, Date, required: true
   attr :amount, :any, required: true
@@ -118,16 +119,10 @@ defmodule ToreWeb.Spending do
 
   defp spent_row(assigns) do
     ~H"""
-    <li class="flex items-center gap-4 px-4 py-3">
-      <span class="min-w-0 flex-1">
-        <span class="block truncate text-[color:var(--text)]" style="font-size: var(--t-body);">
-          {@title}
-        </span>
-        <span class="mt-0.5 block text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-          {Calendar.strftime(@date, "%-d/%-m")}
-        </span>
-      </span>
-      <%!-- Quiet: which week it counts towards is a detail; the amount is the row's value. --%>
+    <li class="pegged" style={"--i: #{@at}"}>
+      <span class="peg" aria-hidden="true"></span>
+      <span>{Calendar.strftime(@date, "%-d/%-m")}</span>
+      <b class="pegged-store">{@title}</b>
       <button
         :if={@receipt}
         id={"receipt-week-#{@receipt.id}-#{@receipt.week_start}"}
@@ -135,20 +130,18 @@ defmodule ToreWeb.Spending do
         phx-click="move_receipt_week"
         phx-value-id={@receipt.id}
         data-role="receipt-week"
-        class="settle press num inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--sunken)] px-3 font-medium text-[color:var(--muted)] hover:text-[color:var(--text)]"
-        style="font-size: var(--t-meta);"
+        class="pegged-week settle press num"
         aria-label={
           gettext("Counts towards week %{week}. Tap to move it.",
             week: Tore.Streams.week_number(@receipt.week_start)
           )
         }
       >
-        <.icon name="ph-arrows-left-right" class="size-3.5" />
         {gettext("Week %{week}", week: Tore.Streams.week_number(@receipt.week_start))}
+        <.icon name="ph-arrows-left-right" class="size-3.5" />
       </button>
-      <span :if={@amount} class="num text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-        {money(@amount)} kr
-      </span>
+      <span :if={!@receipt} class="pegged-lines" aria-hidden="true"></span>
+      <b :if={@amount} class="num">{money(@amount)} kr</b>
     </li>
     """
   end

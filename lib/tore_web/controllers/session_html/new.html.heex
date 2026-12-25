@@ -1,22 +1,24 @@
 <Layouts.flash_group flash={@flash} />
-<div class="on-cloth login-cloth flex min-h-dvh items-center justify-center px-6 py-8">
-  <div class="w-full max-w-xs rounded-[32px] bg-[var(--surface)] p-6 text-center">
-    <.thing name={:table} class="mx-auto size-32" />
-    <h1 class="t-display mt-3 mb-6">{gettext("Tore")}</h1>
-    <.link
-      :if={oidc_configured?()}
-      href={~p"/auth/oidc"}
-      id="sign-in"
-      class="pill pill-lg pill-lamp press w-full"
-    >
-      {gettext("Sign in with Pocket ID")}
-    </.link>
-    <.link
-      :if={dev_routes?() and not oidc_configured?()}
-      href="/dev/login"
-      class="pill pill-lg pill-lamp press w-full"
-    >
-      {gettext("Sign in as dev")}
-    </.link>
+<%!-- The front door, from the outside. Tore looks out, and the sign on it lets you in. --%>
+<div class="porch">
+  <div class="porch-door">
+    <ToreWeb.Hall.door />
+    <span class="porch-tore" aria-hidden="true"><.tore /></span>
+    <h1 class="name-plate">{gettext("Tore")}</h1>
   </div>
+  <.link
+    :if={oidc_configured?()}
+    href={~p"/auth/oidc"}
+    id="sign-in"
+    class="pill pill-lg pill-lamp press"
+  >
+    {gettext("Sign in with Pocket ID")}
+  </.link>
+  <.link
+    :if={dev_routes?() and not oidc_configured?()}
+    href="/dev/login"
+    class="pill pill-lg pill-lamp press"
+  >
+    {gettext("Sign in as dev")}
+  </.link>
 </div>

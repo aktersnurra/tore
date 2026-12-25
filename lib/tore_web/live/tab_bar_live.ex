@@ -176,12 +176,8 @@ defmodule ToreWeb.TabBarLive do
           this.report = () => {
             this.pushEvent("here", {path: window.location.pathname, search: window.location.search})
             // The phone's own bar takes the colour of the page's wall.
-            const wall = document.querySelector("[data-wall]")
-            const colour = wall && getComputedStyle(wall).getPropertyValue("--wall").trim()
-            document.querySelectorAll("meta[name=theme-color]").forEach(m => {
-              m.dataset.own ||= m.content
-              m.content = colour || m.dataset.own
-            })
+            const wall = getComputedStyle(document.body).getPropertyValue("--wall").trim()
+            document.querySelector("meta[name=theme-color]").content = wall
           }
           this.report()
           window.addEventListener("phx:page-loading-stop", this.report)

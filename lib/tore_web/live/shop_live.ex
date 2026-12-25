@@ -376,169 +376,157 @@ defmodule ToreWeb.ShopLive do
     >
       <.page max_width={:xl}>
         <.place thing={:shop} title={gettext("Shop")} back={[navigate: ~p"/today?at=shop"]}>
-          <:actions :if={@total > 0}>
-            <.page_menu id="shop-menu">
-              <.menu_item menu="shop-menu" icon="ph-file-text" event="export_list">
-                {gettext("Show as text")}
-              </.menu_item>
-            </.page_menu>
-          </:actions>
           <p class="num">
             {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
           </p>
         </.place>
 
-        <header>
-          <%!-- What's at home and what's on offer, a tap from the list. Offers say when something
-               they buy is on offer and not on the list yet; a phone has room for the number only,
-               and the label says what it counts. --%>
-          <div class="mt-6 flex flex-wrap gap-2">
-            <.link navigate={~p"/today?at=home"} data-role="to-pantry" class="pill press">
-              <.thing name={:home} />
-              {gettext("At home")}
-            </.link>
-            <.link
-              navigate={~p"/deals"}
-              data-role="to-deals"
-              aria-label={
-                @offers_to_add > 0 &&
-                  gettext("Offers, %{count} not on the list", count: @offers_to_add)
-              }
-              class="pill press"
+        <%!-- What's at home and what's on offer, a tap from the list. Offers say when something
+             they buy is on offer and not on the list yet; a phone has room for the number only,
+             and the label says what it counts. Then one line to write on: "2 l mjölk" is read as
+             two litres of milk. Enter (and the phone's Go key) adds; cleared after, focus kept.
+             The scanner sits at its end while it's empty, and send takes its place. --%>
+        <div class="place-bar is-line">
+          <.link navigate={~p"/today?at=home"} data-role="to-pantry" class="pill press">
+            <.thing name={:home} />
+            {gettext("At home")}
+          </.link>
+          <.link
+            navigate={~p"/deals"}
+            data-role="to-deals"
+            aria-label={
+              @offers_to_add > 0 &&
+                gettext("Offers, %{count} not on the list", count: @offers_to_add)
+            }
+            class="pill press"
+          >
+            <.thing name={:deals} />
+            {gettext("Offers")}
+            <span :if={@offers_to_add > 0} class="num font-normal text-[color:var(--muted)]">
+              ·
+              <span class="sm:hidden">{@offers_to_add}</span><span class="hidden sm:inline">{gettext("%{count} not on the list", count: @offers_to_add)}</span>
+            </span>
+          </.link>
+          <form id="add-item" phx-submit="add_item" class="add-line">
+            <.field
+              id="add-item-name"
+              name="name"
+              placeholder={gettext("Add, e.g. 2 l milk")}
+              aria-label={gettext("Add to the list")}
+              autocomplete="off"
+              required
+              send={gettext("Add")}
+              enterkeyhint="go"
             >
-              <.thing name={:deals} />
-              {gettext("Offers")}
-              <span :if={@offers_to_add > 0} class="num font-normal text-[color:var(--muted)]">
-                ·
-                <span class="sm:hidden">{@offers_to_add}</span><span class="hidden sm:inline">{gettext("%{count} not on the list", count: @offers_to_add)}</span>
-              </span>
-            </.link>
-          </div>
-        </header>
-
-        <%!-- On a laptop the list is one column and what was spent the other. --%>
-        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,23.75rem)] lg:items-start lg:gap-x-16">
-          <div class="min-w-0">
-            <%!-- A receipt being read shows by its button instead. --%>
-            <ToreWeb.PiReply.pi_reply reply={@pi_reply} working={!@scanning && @pi_working} />
-
-            <%!-- One line, where the thumb starts: "2 l mjölk" is read as two litres of milk. Enter
-             (and the phone's Go key) adds; cleared after, focus kept. The scanner sits at its end
-             while it's empty, and send takes its place once something is typed. --%>
-            <div class="sticky top-0 z-10 -mx-4 mt-3 bg-[var(--bg)] px-4">
-              <form
-                id="add-item"
-                phx-submit="add_item"
-                class="add-line pb-2"
-              >
-                <.field
-                  id="add-item-name"
-                  name="name"
-                  placeholder={gettext("Add, e.g. 2 l milk")}
-                  aria-label={gettext("Add to the list")}
-                  autocomplete="off"
-                  required
-                  send={gettext("Add")}
-                  enterkeyhint="go"
+              <:leading>
+                <.icon name="ph-plus" class="size-5 shrink-0 text-[color:var(--muted)]" />
+              </:leading>
+              <:trailing>
+                <button
+                  type="button"
+                  data-role="scan"
+                  phx-click="open_scanner"
+                  aria-label={gettext("Scan what you bought")}
+                  class="icon-btn press -mr-2 shrink-0"
                 >
-                  <:leading>
-                    <.icon name="ph-plus" class="size-5 shrink-0 text-[color:var(--muted)]" />
-                  </:leading>
-                  <:trailing>
-                    <button
-                      type="button"
-                      data-role="scan"
-                      phx-click="open_scanner"
-                      aria-label={gettext("Scan what you bought")}
-                      class="icon-btn press -mr-2 shrink-0"
-                    >
-                      <.icon name="ph-barcode" class="size-5" />
-                    </button>
-                  </:trailing>
-                </.field>
-              </form>
-            </div>
-
-            <div
-              :if={@export_text}
-              class="rise-in mt-4 rounded-[var(--r-xl)] bg-[var(--surface)] p-4"
-            >
-              <div class="mb-2 flex items-center justify-between">
-                <span class="section-label">{gettext("The list as text")}</span>
-                <.icon_button icon="ph-x" label={gettext("Close")} phx-click="clear_export" />
-              </div>
-              <textarea
-                readonly
-                aria-label={gettext("The list as text")}
-                class="w-full resize-none bg-transparent text-[var(--text)] focus:outline-none"
-                style="font-size: var(--t-meta);"
-                rows="6"
-              ><%= @export_text %></textarea>
-            </div>
-
-            <div :if={@total == 0} class="pt-8 pb-2">
-              <p class="t-head">{gettext("Nothing to buy")}</p>
-              <p
-                :if={@dinners == %{}}
-                class="mt-1.5 text-[color:var(--muted)]"
-                style="font-size: 0.9375rem;"
-              >
-                {gettext("Add what you need above, or plan some dinners and the list makes itself.")}
-              </p>
-              <p
-                :if={@dinners != %{}}
-                class="mt-1.5 text-[color:var(--muted)]"
-                style="font-size: 0.9375rem;"
-              >
-                {gettext("The week's dinners are planned. The list leaves out what's at home.")}
-              </p>
-              <button
-                :if={@dinners != %{}}
-                type="button"
-                phx-click="make_list"
-                disabled={@making_list}
-                data-role="make-list"
-                class="pill pill-lamp press mt-5"
-              >
-                <.icon
-                  name={if @making_list, do: "ph-arrows-clockwise", else: "ph-list-bullets"}
-                  class={@making_list && "motion-safe:animate-spin"}
-                />
-                {if @making_list, do: gettext("Making the list…"), else: gettext("Make the list")}
-              </button>
-            </div>
-
-            <%!-- The store's sections, each a tinted tag that folds its rows away. On a wide screen they
-                 run down two columns in the store's order, each section kept whole. --%>
-            <div class="boxes mt-3">
-              <.box
-                :for={{section, section_items} <- @groups}
-                id={"items-#{section}"}
-                label={ToreWeb.Look.section_label(section)}
-                tint={ToreWeb.Look.section_tint(section)}
-                count={length(section_items)}
-              >
-                <ul id={"list-#{section}"} phx-hook=".Tick">
-                  <.item_row
-                    :for={item <- section_items}
-                    item={item}
-                    icon={Tore.Kitchen.icon(@icons, item.name, section)}
-                    offer_gone={item.id in @offers_gone}
-                    dinner={dinner_line(@dinners, item)}
-                  />
-                </ul>
-              </.box>
-            </div>
-          </div>
-
-          <div class="min-w-0 lg:sticky lg:top-4 lg:[&>section]:mt-3">
-            <ToreWeb.Spending.spending
-              spending={@spending}
-              scanning={@scanning}
-              upload={@uploads.receipt_photo}
-            />
-          </div>
+                  <.icon name="ph-barcode" class="size-5" />
+                </button>
+              </:trailing>
+            </.field>
+          </form>
         </div>
+
+        <%!-- A receipt being read shows by its button instead. --%>
+        <ToreWeb.PiReply.pi_reply reply={@pi_reply} working={!@scanning && @pi_working} />
+
+        <%!-- The list itself: a pad of paper --%>
+        <div class="pad">
+          <div
+            :if={@export_text}
+            class="rise-in rounded-[var(--r-lg)] bg-white p-4"
+          >
+            <div class="mb-2 flex items-center justify-between">
+              <span class="section-label">{gettext("The list as text")}</span>
+              <.icon_button icon="ph-x" label={gettext("Close")} phx-click="clear_export" />
+            </div>
+            <textarea
+              readonly
+              aria-label={gettext("The list as text")}
+              class="w-full resize-none bg-transparent text-[var(--text)] focus:outline-none"
+              style="font-size: var(--t-meta);"
+              rows="6"
+            ><%= @export_text %></textarea>
+          </div>
+
+          <div :if={@total == 0} class="px-2 py-4">
+            <p class="t-head">{gettext("Nothing to buy")}</p>
+            <p
+              :if={@dinners == %{}}
+              class="mt-1.5 text-[color:var(--muted)]"
+              style="font-size: 0.9375rem;"
+            >
+              {gettext("Add what you need above, or plan some dinners and the list makes itself.")}
+            </p>
+            <p
+              :if={@dinners != %{}}
+              class="mt-1.5 text-[color:var(--muted)]"
+              style="font-size: 0.9375rem;"
+            >
+              {gettext("The week's dinners are planned. The list leaves out what's at home.")}
+            </p>
+            <button
+              :if={@dinners != %{}}
+              type="button"
+              phx-click="make_list"
+              disabled={@making_list}
+              data-role="make-list"
+              class="pill pill-lamp press mt-5"
+            >
+              <.icon
+                name={if @making_list, do: "ph-arrows-clockwise", else: "ph-list-bullets"}
+                class={@making_list && "motion-safe:animate-spin"}
+              />
+              {if @making_list, do: gettext("Making the list…"), else: gettext("Make the list")}
+            </button>
+          </div>
+
+          <%!-- The store's sections, each a tinted tag that folds its rows away. On a wide screen they
+                 run down two columns in the store's order, each section kept whole. --%>
+          <div class="boxes is-three">
+            <.box
+              :for={{section, section_items} <- @groups}
+              id={"items-#{section}"}
+              label={ToreWeb.Look.section_label(section)}
+              tint={ToreWeb.Look.section_tint(section)}
+              count={length(section_items)}
+            >
+              <ul id={"list-#{section}"} phx-hook=".Tick">
+                <.item_row
+                  :for={item <- section_items}
+                  item={item}
+                  icon={Tore.Kitchen.icon(@icons, item.name, section)}
+                  offer_gone={item.id in @offers_gone}
+                  dinner={dinner_line(@dinners, item)}
+                />
+              </ul>
+            </.box>
+          </div>
+          <button
+            :if={@total > 0 and !@export_text}
+            type="button"
+            phx-click="export_list"
+            data-role="as-text"
+            class="pad-foot press"
+          >
+            {gettext("Show as text")}
+          </button>
+        </div>
+
+        <ToreWeb.Spending.spending
+          spending={@spending}
+          scanning={@scanning}
+          upload={@uploads.receipt_photo}
+        />
       </.page>
 
       <.scanner :if={@scanner} scanner={@scanner} />

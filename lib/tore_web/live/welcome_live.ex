@@ -24,27 +24,36 @@ defmodule ToreWeb.WelcomeLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.page max_width={:md}>
-        <.place thing={:table} title={gettext("Welcome to Tore")} />
-        <div class="slip mt-8 p-5!">
-          <p class="text-[color:var(--muted)] mb-5" style="font-size: var(--t-body);">
-            {gettext(
-              "Pick the language your household keeps its recipes, lists and receipts in. It can't be changed later."
-            )}
-          </p>
-          <div class="flex flex-col gap-3">
-            <button
-              :for={locale <- @locales}
-              type="button"
-              phx-click="pick"
-              phx-value-locale={locale}
-              class="pill pill-lg press w-full"
-            >
-              {Household.locale_label(locale)}
-            </button>
+      <%!-- Tore at the counter, asking (as in the chat) --%>
+      <div class="chat-room place-chats is-welcome">
+        <div class="chat-air">
+          <div class="chat-said">
+            <div class="says is-big">
+              <h1 class="t-title">{gettext("Welcome to Tore")}</h1>
+              <p>
+                {gettext(
+                  "Pick the language your household keeps its recipes, lists and receipts in. It can't be changed later."
+                )}
+              </p>
+            </div>
           </div>
         </div>
-      </.page>
+        <div class="chat-tore" aria-hidden="true">
+          <div class="tore"><.tore /></div>
+          <.tore_hands />
+        </div>
+        <div class="composer-foot">
+          <button
+            :for={locale <- @locales}
+            type="button"
+            phx-click="pick"
+            phx-value-locale={locale}
+            class="pill pill-lg press"
+          >
+            {Household.locale_label(locale)}
+          </button>
+        </div>
+      </div>
     </Layouts.app>
     """
   end

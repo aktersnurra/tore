@@ -146,7 +146,7 @@ defmodule ToreWeb.Things do
   """
   def place(assigns) do
     ~H"""
-    <header class={["place", "place-#{@thing}"]} data-wall>
+    <header class={["place", "place-#{@thing}"]}>
       <.link
         :if={@back}
         {@back}
