@@ -174,6 +174,7 @@ export const pantry = (k) => {
       const row = seat.row = ih / (long ? Math.max(1.55, n - .45) : n), cell = iw / c;
       const size = Math.min(cell * .94, row - band - .6, 17), { hold, racks, below } = holds[p];
       at(zones[p], x + w / 2, y + h / 2);
+      zones[p].tabIndex = wide ? -1 : 0; // there's nothing to lean in to, it's all in sight
       at(hold, x + w / 2, iy + ih / 2);
       at(below, x + w / 2, iy + ih - 4);
       zones[p].style.setProperty("--h", h);

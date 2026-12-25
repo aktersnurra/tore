@@ -526,7 +526,7 @@ defmodule ToreWeb.RecipeLive do
       current_user={@current_user}
     >
       <.page max_width={:xl}>
-        <div class="mb-5">
+        <div class="mb-5" inert={@selected != nil}>
           <.place thing={:recipes} title={gettext("Recipes")}>
             <p class="num">{recipe_count_label(@recipes)}</p>
           </.place>
@@ -647,7 +647,7 @@ defmodule ToreWeb.RecipeLive do
 
         <%!-- The library by collection. A group's tag shows that collection alone; tapped again,
              all of them. --%>
-        <div class={["plate-shelves", @view == :list && "is-index"]}>
+        <div class={["plate-shelves", @view == :list && "is-index"]} inert={@selected != nil}>
           <section
             :for={{type, recipes} <- groups(@recipes, @filter_type)}
             class="wares"

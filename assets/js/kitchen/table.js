@@ -629,6 +629,10 @@ export const mount = (root, page) => {
       drop0();
       greet();
     });
+    // Picked up with the keyboard, the plates are where you go next.
+    if (document.activeElement?.matches(":focus-visible")) {
+      plates[(days.find((d) => !d.dish && !d.out) || days[0]).key].focus();
+    }
   };
   const place = (key) => {
     const { id } = placing;
