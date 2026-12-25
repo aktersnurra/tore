@@ -699,7 +699,7 @@ by itself. Slut (Gone) teaches it: how long the pack lasted since it was bought 
 `interval_days` halfway there (so the list follows too), or else the ingredient's own `lasts_days`,
 which then comes between the rhythm and Jev's guess. What's only for cooking learns nothing.
 The same call picks each ingredient's picture for its Hemma row (`ingredients.icon`, a name), from
-the food icons `Tore.Pantry.Icons` has (Iconito Food, MIT, and eight drawn to match), each with what
+the 99 `Tore.Pantry.Icons` has (drawn by Claude in the dishes' style, 2026-12-25), each with what
 it stands for in English and in Swedish ("grapes, raisins; vindruvor, russin"), since Jev guesses at
 a Swedish name it doesn't know (2026-11-21: "morot" got salt, "russin" rice). It's also told the
 language the names are in, and each ingredient's section when Tore knows it. One Jev answers with that isn't there is not kept and is asked again, and a row whose
@@ -1194,7 +1194,8 @@ and paid by their plan; no MCP tool calls a model, so a household nobody sponsor
   household and the session, and signs in as that household with no person.
 - **Tools.** Reads: `get_context` (language, today, diet, memory, both weeks' plan and their budget against
   the estimate, the basics, the list, the pantry, what's due), `get_planning_history` (six weeks of days),
-  `search_recipes`, `get_recipe`, `list_receipts`, `list_deals` (with the ingredient each offer matched),
+  `search_recipes`, `get_recipe`, `recipes_to_finish` (those without moves or drawing, with the
+  `finish_recipe` job's how, so their own Claude does it on their plan), `list_receipts`, `list_deals` (with the ingredient each offer matched),
   `what_if` (the week's forecast with its plan changed in memory, next to now, by the rung the budget page goes
   by; nothing is saved), `suggest_swaps` (pi's swaps for the sheet before cooking; nothing is saved). Writes call `Capture.Dispatch`, with `actor: :mcp`: `set_dinner` and `change_day` (both
   take `meal: "lunch"`), `set_days_off`, `add_to_list`, `check_off`,
@@ -1273,7 +1274,6 @@ One pattern: **pi, with tools.**
 config :tore, Tore.Scheduler,
   jobs: [
     {"0 3 * * *",  {Tore.Deals,                          :clear_expired,      []}},
-    {"30 3 * * *", {Tore.Recipes,                        :draw_missing_pictures, []}},  # off in dev and test
     {"0 4 * * 0",  {Tore.Harness.InboxSweeper,           :sweep_weekly,       []}},
     {"0 6 * * 6",  {Tore.Agent,                          :run_weekly,         ["weekly_reflection"]}},
     {"0 7 * * 4",  {Tore.Agent,                          :run_weekly,         ["find_recipes"]}},
@@ -1288,8 +1288,6 @@ AI's behalf is a pi background job (`Tore.Agent`), whose every write is a `Kitch
 `/mcp` — it never calls a context function directly, per §A.2's hard rule. A job is recorded in
 `agent_jobs` with pi's summary and cost; a scheduled one runs once a week per household. `Tore.Deals.clear_expired`
 and `Tore.Deals.scrape_all` are deterministic maintenance, not AI actions, and stay direct.
-`Tore.Recipes.draw_missing_pictures` only starts a `finish_recipe` job for each recipe that has no
-picture, the same job saving one starts.
 
 ---
 

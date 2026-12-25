@@ -1782,6 +1782,18 @@ import { FOOD, T } from "./core";
       const s = doing = steps[i], g = s.to, k = s.food[0];
       clearInterval(toss);
       count[g] ??= 0;
+      // Tapped on while the food was still falling: it hurries down, and belongs to the pan like the rest.
+      const late = s.do === "flip" && !quick ? held.filter((n) => n.parentNode === fx) : [];
+      if (late.length) {
+        late.forEach((n) => n.getAnimations().forEach((a) => a.updatePlaybackRate(5)));
+        await T.wait(180);
+        if (gone) return;
+        late.forEach((n) => {
+          n.getAnimations().forEach((a) => a.cancel());
+          own(n, g, n.home);
+          if (n.piece) n.under = 0;
+        });
+      }
       if (["wait", "mix", "flip"].includes(s.do) && !s.bg) simmers(g, s);
       for (const q of kit) {
         // What was on its way gets there before the next thing happens.

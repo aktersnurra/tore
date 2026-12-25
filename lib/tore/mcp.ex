@@ -16,6 +16,7 @@ defmodule Tore.Mcp do
     Tools.GetPlanningHistory,
     Tools.SearchRecipes,
     Tools.GetRecipe,
+    Tools.RecipesToFinish,
     Tools.ListReceipts,
     Tools.ListDeals,
     Tools.SetDinner,

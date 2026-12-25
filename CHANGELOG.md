@@ -21,6 +21,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - New look on every page (tokens "Köket"): each starts with a coloured wall and its thing, dishes lie on plates, a recipe opens on the tablecloth, and its ingredients have pictures. Two typefaces, from Google Fonts for now.
 - The step cards moved from `/recipes/:id/cook` to `/recipes/:id/cards`, in the recipe's ⋯. HomeLive is gone.
 - Each part of a partitioned test run has its own database (`MIX_TEST_PARTITION`).
+- Tore serves its own fonts (Shantell Sans and Familjen Grotesk, `priv/static/fonts`, OFL); nothing is loaded from Google.
+- All 99 ingredient pictures are drawn by Claude in the dishes' style, in place of Iconito's.
+- `recipes_to_finish` (MCP): the recipes without moves or a drawing, and how to write them, so the person's own Claude finishes old recipes on their plan. It replaces `Tore.Recipes.finish_missing_moves/0`, which paid pi for each.
+- No photo is made on its own any more: `finish_recipe` draws the dish instead, and the nightly `draw_missing_pictures` job is gone. "New picture" on a recipe still asks the image model.
+- Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 
 ### A setting for Tore planning the week (2026-12-11)
 

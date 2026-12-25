@@ -1,9 +1,7 @@
 defmodule Tore.Pantry.Icons do
   @moduledoc """
-  The pictures a pantry row can have: Iconito's Food icons (MIT), with a few drawn in the same
-  style for what a pantry has and the set doesn't (tin, jar, salt, frozen, avocado, chili,
-  ginger, crispbread). They're kept in `priv/static/images/food`, so every device sees the same
-  picture. Jev picks one per ingredient (`Tore.Pantry.Lasts`), from what each stands for; until
+  The pictures a pantry row can have, drawn by Claude for Tore in the style of its dishes. They're
+  kept in `priv/static/images/food`, so every device sees the same picture. Jev picks one per ingredient (`Tore.Pantry.Lasts`), from what each stands for; until
   it has, a row has its category's.
   """
 

@@ -51,6 +51,10 @@ Tools act on the household that's active in the app; switch it in Settings. Star
 conversation with the `plan_week` prompt. Claude reads `get_context` first: the household's
 language, diet, memory, plan, list and pantry.
 
+Recipes from before the kitchen could cook them get their moves and drawings this way too: "finish
+my old recipes in Tore". Claude asks `recipes_to_finish` for what's left and how, and saves them
+one at a time, so it can stop halfway and go on another day.
+
 ChatGPT isn't tried yet.
 
 ## Check it

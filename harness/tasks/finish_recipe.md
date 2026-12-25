@@ -13,12 +13,13 @@ Read it with `get_recipe`, then do what it needs and nothing else:
    ingredients are its parts'; send them back as `get_recipe` gave them.
 2. **Moves.** If it has no moves (`has_moves` is false), or you wrote its steps just now, write
    them from its steps as "How moves are written" below says, and save them with `save_moves`.
-3. **Picture.** If it has no picture (`has_picture` is false), or you're told to draw it again,
-   draw one with `draw_recipe_picture`. Describe the finished dish as the recipe makes it.
-4. **Drawing.** If it has no drawing (`has_drawing` is false), draw the dish as "How a dish is
+3. **Drawing.** If it has no drawing (`has_drawing` is false), draw the dish as "How a dish is
    drawn" below says, and save it with `draw_dish`.
+4. **Picture.** Only when you're told to draw its picture again: `draw_recipe_picture`, a paid
+   photo. Describe the finished dish as the recipe makes it. A recipe without one is fine, the
+   plate shows the drawing.
 
-If it already has all four and nothing more is asked, do nothing. When a save is refused, fix what
+If it has its steps, moves and drawing and nothing more is asked, do nothing. When a save is refused, fix what
 the answer names and send it again.
 
 ## How moves are written

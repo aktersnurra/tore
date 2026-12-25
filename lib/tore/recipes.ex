@@ -27,7 +27,7 @@ defmodule Tore.Recipes do
   @spec topic(Scope.t()) :: String.t()
   def topic(%Scope{household_id: id}), do: "recipes:household:#{id}"
 
-  @doc "Creates a recipe. Its picture and missing cook steps come from pi (`finish/3`)."
+  @doc "Creates a recipe. Its moves, drawing and missing cook steps come from pi (`finish/3`)."
   @spec create(Scope.t(), map()) :: {:ok, Recipe.t()} | {:error, Ecto.Changeset.t()}
   def create(%Scope{} = scope, attrs) do
     {tag_names, attrs} = Map.pop(attrs, :tags, [])
@@ -108,7 +108,7 @@ defmodule Tore.Recipes do
   @doc """
   Puts a meal together from recipes the household has (`part_ids`, in order): a dinner whose
   ingredients are its parts', and which follows them when they change. A part can't have parts
-  of its own. The caller has pi write its cooking order and draw its picture (`finish/3`); when a
+  of its own. The caller has pi write its cooking order and draw the dish (`finish/3`); when a
   part changes, the order is cleared and written again the next time the meal is cooked.
   """
   @spec put_together(
@@ -378,8 +378,8 @@ defmodule Tore.Recipes do
 
   @doc """
   Has pi finish a recipe in the background (`harness/tasks/finish_recipe.md`): write the cook
-  steps and moves and draw the picture and dish it doesn't have. `details` says what else, such
-  as "Its instructions were changed by hand." The changes arrive as `{:recipe_changed, id}`.
+  steps and moves and draw the dish it doesn't have. `details` says what else, such as "Its
+  instructions were changed by hand." The changes arrive as `{:recipe_changed, id}`.
   """
   @spec finish(Scope.t(), integer(), String.t() | nil) :: :ok
   def finish(%Scope{} = scope, recipe_id, details \\ nil) when is_integer(recipe_id) do
@@ -401,23 +401,13 @@ defmodule Tore.Recipes do
   end
 
   @doc """
-  Has pi write the moves and draw the dish of every recipe that lacks either, one at a time, for
-  every household: those from before the kitchen could cook them. Each is a paid pi job out of the
-  household's month, so this is run by hand on the server
-  (`bin/tore eval "Tore.Recipes.finish_missing_moves()"`), never by the app. Stopped halfway, it
-  goes on with the rest the next time.
+  The recipes that lack moves or a drawing, by title: those from before the kitchen could cook
+  them. The person's own Claude finishes them (`Tore.Mcp.Tools.RecipesToFinish`).
   """
-  @spec finish_missing_moves() :: :ok
-  def finish_missing_moves do
-    lacking = from(r in Recipe, where: is_nil(r.moves) or is_nil(r.drawing))
-
-    for id <- Tore.Household.list_ids(),
-        scope = Scope.for_household(id),
-        recipe <- Repo.all(lacking, Scope.repo_opts(scope)) do
-      Tore.Agent.run(scope, "finish_recipe", nil, "Recipe #{recipe.id}.")
-    end
-
-    :ok
+  @spec unfinished(Scope.t()) :: [Recipe.t()]
+  def unfinished(%Scope{} = scope) do
+    from(r in Recipe, where: is_nil(r.moves) or is_nil(r.drawing), order_by: r.title)
+    |> Repo.all(Scope.repo_opts(scope))
   end
 
   @doc """
@@ -515,8 +505,7 @@ defmodule Tore.Recipes do
 
   @doc """
   A just-saved recipe's picture and steps: the photo on its page when pi passed one (`image_url`),
-  fetched for free, then `finish/3` for whatever is still missing, so pi draws a picture only
-  when there's no photo to use. In the background, like `finish/3`.
+  fetched for free, then `finish/3`. In the background, like `finish/3`.
   """
   @spec finish_saved(Scope.t(), integer(), String.t() | nil) :: :ok
   def finish_saved(%Scope{} = scope, recipe_id, image_url) when is_binary(image_url) do
@@ -779,26 +768,6 @@ defmodule Tore.Recipes do
     |> Enum.map(fn {id, quantity, unit, notes} ->
       {id, quantity && Decimal.normalize(quantity), unit, notes}
     end)
-  end
-
-  @doc """
-  Has pi draw a picture for each recipe that has none, in every household: one whose picture
-  failed when it was saved, or one from before pictures were drawn. `Tore.Scheduler` runs it at
-  night, so no recipe stays without a photo for long. Each picture is a paid call, so it does
-  nothing where `config :tore, :draw_missing_pictures, false` (dev and test).
-  """
-  @spec draw_missing_pictures() :: :ok
-  def draw_missing_pictures do
-    if Application.get_env(:tore, :draw_missing_pictures, true) do
-      for id <- Tore.Household.list_ids(),
-          scope = Scope.for_household(id),
-          recipe <-
-            Repo.all(from(r in Recipe, where: is_nil(r.image_path)), Scope.repo_opts(scope)) do
-        Tore.Agent.run(scope, "finish_recipe", nil, "Recipe #{recipe.id}.")
-      end
-    end
-
-    :ok
   end
 
   # ── Query filters ──────────────────────────────────────────────────────────

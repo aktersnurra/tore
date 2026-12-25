@@ -240,8 +240,7 @@ pages are places in the same kitchen, and quieter.
   (follows the phone, or `data-theme`). The walls, the table and the counter keep their colours in both.
   The main action is ink, and the lit yellow in the dark; type on it uses `--on-accent`.
 - **Pictures lead where there's a dish.** Recipes is a gallery of plates, and no plate is
-  ever empty (`<.plate>`, `ToreWeb.Look`) or holds a stock image. Pictures
-  that failed are drawn again at night (`Tore.Recipes.draw_missing_pictures/0`).
+  ever empty (`<.plate>`, `ToreWeb.Look`) or holds a stock image.
   Its + starts from a link: paste one and the sheet closes at once while Tore reads the recipe
   in; a toast at the bottom says "Sparade …" or why it couldn't, in pi's words. "Write it
   yourself" under the field is the way out to the form, taking along what was typed (a link as
@@ -280,8 +279,8 @@ aubergine.
 - **A tag's colour is its meaning.** Orange is dinner, yellow baking, green sauces & sides (and
   done), blue assemblies (and the week), red tonight or missing, purple leftovers, grey quiet.
 - **Red never nags.** An open Thursday is not an error.
-- **Things are drawn, chrome is Phosphor.** Places are things (`<.thing>`), food is food (Iconito and
-  our own), dishes are drawn. Phosphor (MIT, vendored under `assets/vendor/phosphor`) is for the small
+- **Things are drawn, chrome is Phosphor.** Places are things (`<.thing>`), food and dishes are drawn
+  in one style. Phosphor (MIT, vendored under `assets/vendor/phosphor`) is for the small
   controls. No emoji.
 
 Chosen 2026-12-24, replacing Papper (ink on white, after Notion), which read as plain.
@@ -345,8 +344,8 @@ WCAG 2.2 requires at least 4.5:1 contrast for normal text, 3:1 for large text, a
 ## 4.5 Typography
 
 Two faces: titles, names of dishes and buttons are written by hand (`--font-hand`, Shantell Sans); all
-that is read is plain (`--font-plain`, Familjen Grotesk). The local version gets them from Google Fonts;
-they are to be served by Tore itself before this is deployed.
+that is read is plain (`--font-plain`, Familjen Grotesk). Tore serves both
+itself (`priv/static/fonts`, latin and latin-ext, under the OFL).
 
 ```css
 --t-display: 34px;
@@ -1206,11 +1205,9 @@ page asks to be done.
   & grönt, Frys, Skafferi (the rest), and Slut folded shut at the bottom. A row sits where its
   section puts it until the household moves it (2026-12-01).
 - A row: its picture, the name, the amount or when it was bought, and at most one thing said
-  about it at the end. The picture is one of Iconito's Food icons (MIT, warm flat
-  illustrations; served from `/images/food`, so every device shows the same one), 32 px, with
-  no tile behind it. What a pantry has and the set lacks was drawn in the same style: tin, jar,
-  salt, frozen, avocado, chili, ginger, crispbread. Jev picks one per ingredient from the 99
-  Tore has (`Tore.Pantry.Icons`); until then the row has its category's (milk for dairy, beef
+  about it at the end. The picture is one of the 99 Claude drew for Tore in the dishes'
+  style (2026-12-25; served from `/images/food`, so every device shows the same one), 32 px, with
+  no tile behind it. Jev picks one per ingredient (`Tore.Pantry.Icons`); until then the row has its category's (milk for dairy, beef
   for meat, carrot for produce, flour for dry goods, tin, jar…). Under Slut it's faded and
   grey. There are no photos: pack photos and the household's own were dropped (2026-11-20)
   for one consistent look.

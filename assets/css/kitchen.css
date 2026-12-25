@@ -340,11 +340,12 @@
   translate: -50% 0;
   background: #c5281a;
   color: #fff;
-  font-size: calc(var(--u)*3.1);
+  font-size: calc(var(--u)*2.9);
   line-height: 1.2;
-  padding: calc(var(--u)*.4) calc(var(--u)*1.6);
+  padding: calc(var(--u)*.4) calc(var(--u)*.9);
   border-radius: 99px;
   white-space: nowrap;
+  letter-spacing: -.02em;
 }
 .tb .item.mild i {
   background: var(--sun);

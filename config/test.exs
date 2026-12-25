@@ -67,7 +67,6 @@ config :tore, :oidc_start_worker, false
 config :tore, :extra_run_kinds, [Tore.Harness.TestKind]
 config :tore, :fail_interrupted_runs_at_boot, false
 config :tore, :agent_in_background, false
-config :tore, :draw_missing_pictures, false
 
 # Today switches to tomorrow at 21:00; in tests only when a test says so, whatever the hour.
 config :tore, :evening_over, 24

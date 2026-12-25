@@ -69,6 +69,29 @@ defmodule Tore.Mcp.KitchenToolsTest do
              Moves.for_recipe(Recipes.get!(home_scope(), id), 2)
   end
 
+  test "recipes_to_finish gives what lacks moves or a drawing, and how to write both", %{id: id} do
+    assert %{
+             "recipes" => [
+               %{
+                 "recipe_id" => ^id,
+                 "title" => "Risgrynsgröt",
+                 "has_moves" => false,
+                 "has_drawing" => false
+               }
+             ],
+             "how" => how
+           } = ok("recipes_to_finish", %{})
+
+    assert how =~ "## How a dish is drawn"
+    refute how =~ "at the end of this message"
+
+    ok("save_moves", %{"recipe_id" => id, "parts" => @parts})
+    assert %{"recipes" => [%{"has_moves" => true}]} = ok("recipes_to_finish", %{})
+
+    ok("draw_dish", %{"recipe_id" => id, "svg" => @svg})
+    assert ok("recipes_to_finish", %{}) == %{"recipes" => []}
+  end
+
   test "draw_dish saves the drawing, and tells the screens", %{id: id} do
     assert %{"has_drawing" => false} = ok("get_recipe", %{"recipe_id" => id})
 

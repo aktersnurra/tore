@@ -1,4 +1,3 @@
-Food icons from Iconito Food (https://github.com/iconi-to/free-food, https://iconi.to), MIT
-(`LICENSE`), unchanged, only those `Tore.Pantry.Icons` lists. Drawn for Tore in the same style
-(1024 viewBox, flat fills, light from the top left), MIT as well: tin, jar, salt, frozen,
-avocado, chili, ginger, crispbread.
+Drawn by Claude for Tore, in the style of the dishes (`harness/tasks/finish_recipe.md`): a -50 -50
+100 100 viewBox, flat fills, light from the top left, and a shadow of its own under each. One per
+name in `Tore.Pantry.Icons`. They replaced Iconito's Food icons on 2026-12-25.

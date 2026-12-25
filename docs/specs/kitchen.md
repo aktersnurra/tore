@@ -110,8 +110,8 @@ cook does the next steps meanwhile. `text` is at most 110 characters and `how`, 
   English, with no model. A verb it doesn't know becomes `show`, so no step is lost.
 - **Servings** scale the amounts in `how`, never the numbers in `text`.
 
-Recipes from before this get theirs with `Tore.Recipes.finish_missing_moves/0`, run by hand: each is
-a paid pi job.
+Recipes from before this get theirs, and their drawing, from the person's own Claude over MCP, on their own
+plan: `recipes_to_finish` gives what's left and the job's own instructions.
 
 ## A dish as a drawing
 
@@ -120,7 +120,8 @@ from above in a box of -100 -100 200 200. Its parts are `<g id>`s in `<defs>`; a
 be shown raw, done and browned. Only shapes and hex colours are let in, and the file is served on its own
 with a policy that lets it run nothing (`/images/drawings/:id`).
 
-A plate shows the drawing, else the photo, else an icon of what the dish is (`<.plate>`).
+A plate shows the drawing, else the photo, else an icon of what the dish is (`<.plate>`). No photo is made
+on its own: a recipe keeps its page's, and an image model draws one only from "New picture" on its page.
 
 ## Heat
 

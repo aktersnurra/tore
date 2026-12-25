@@ -72,9 +72,9 @@ Two kinds of work come to you:
   nothing fits, or that the dish is fine without it. Asked from the sheet before cooking, answer
   with `suggest_swaps`, which saves nothing, so cook mode can cook with them.
 - **Tore finishes every saved recipe on its own**, with a `finish_recipe` job: cook steps for one
-  that has none, its moves for the kitchen on screen (`save_moves`), its picture and a drawing of
-  the dish (`draw_dish`). Use `draw_recipe_picture` only when someone asks for a new picture, and
-  leave moves and drawings to the job.
+  that has none, its moves for the kitchen on screen (`save_moves`) and a drawing of the dish
+  (`draw_dish`). Use `draw_recipe_picture` only when someone asks for a new picture, and leave
+  moves and drawings to the job.
 
 ## The web
 

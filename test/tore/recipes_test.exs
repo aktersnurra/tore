@@ -216,39 +216,6 @@ defmodule Tore.RecipesTest do
       for recipe <- [a, b],
           do: assert(Enum.any?(prompts, &(&1 =~ "Recipe #{recipe.id}. Draw its picture again.")))
     end
-
-    test "finish_missing_moves has pi finish only the recipes without moves or drawing", %{
-      pi_log: log
-    } do
-      {:ok, bare} = Recipes.create(home_scope(), recipe_attrs(%{title: "A"}))
-
-      {:ok, done} =
-        Recipes.create(home_scope(), recipe_attrs(%{title: "B", moves: "[]", drawing: "<svg/>"}))
-
-      assert :ok = Recipes.finish_missing_moves()
-
-      prompts = for %{"type" => "prompt", "message" => m} <- pi_records(log), do: m
-      assert Enum.any?(prompts, &(&1 =~ "Recipe #{bare.id}."))
-      refute Enum.any?(prompts, &(&1 =~ "Recipe #{done.id}."))
-    end
-
-    test "draw_missing_pictures has pi draw only the recipes without one, and only where it's on",
-         %{pi_log: log} do
-      {:ok, bare} = Recipes.create(home_scope(), recipe_attrs(%{title: "A"}))
-      {:ok, drawn} = Recipes.create(home_scope(), recipe_attrs(%{title: "B"}))
-      {:ok, _} = Recipes.update(home_scope(), drawn, %{image_path: "households/1/recipes/b.jpg"})
-
-      assert :ok = Recipes.draw_missing_pictures()
-      refute File.exists?(log)
-
-      Application.put_env(:tore, :draw_missing_pictures, true)
-      on_exit(fn -> Application.put_env(:tore, :draw_missing_pictures, false) end)
-
-      assert :ok = Recipes.draw_missing_pictures()
-      prompts = for %{"type" => "prompt", "message" => m} <- pi_records(log), do: m
-      assert Enum.any?(prompts, &(&1 =~ "Recipe #{bare.id}."))
-      refute Enum.any?(prompts, &(&1 =~ "Recipe #{drawn.id}."))
-    end
   end
 
   describe "create/1" do
