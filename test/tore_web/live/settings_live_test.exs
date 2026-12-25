@@ -311,7 +311,7 @@ defmodule ToreWeb.SettingsLiveTest do
       for {section, value} <- [
             {"name", home_household().name},
             {"members", "#{length(Tore.Accounts.list_members(home_scope()))} personer"},
-            {"food", "Nötter"},
+            {"food", "Aldrig nötter"},
             {"memory", "Inga än"},
             {"ai", "$0.00"}
           ] do

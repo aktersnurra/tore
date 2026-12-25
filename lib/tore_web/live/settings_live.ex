@@ -1,14 +1,14 @@
 defmodule ToreWeb.SettingsLive do
   @moduledoc """
-  Settings as one grouped list, each row with what it's set to; a row opens its setting on a page
-  of its own (`/settings/<section>`), patched in so going back is instant. The look (system, light
-  or dark) is chosen on the list itself: it's the device's, kept in the browser.
+  Settings are what hangs by the front door (`ToreWeb.Hall`), each thing showing what it's set to.
+  One opens on a page of its own (`/settings/<section>`), patched in so going back is instant. The
+  light (by the sun, always day, always evening) is the device's, kept in the browser.
   """
   use ToreWeb, :live_view
 
   alias Tore.Household.Memory
   alias Tore.{Accounts, Costs, Household, Members}
-  alias ToreWeb.UserSession
+  alias ToreWeb.{Hall, UserSession}
 
   def mount(_params, _session, socket) do
     scope = socket.assigns.current_scope
@@ -206,14 +206,6 @@ defmodule ToreWeb.SettingsLive do
   defp format_usd(nil), do: "$0.00"
   defp format_usd(v), do: "$#{:erlang.float_to_binary(v / 1, decimals: 2)}"
 
-  # Each page's icon and tint, above its title and on its row, as the other pages have theirs.
-  defp section_icon("name"), do: %{icon: "ph-house-simple-duotone", tint: "orange"}
-  defp section_icon("members"), do: %{icon: "ph-users-duotone", tint: "blue"}
-  defp section_icon("food"), do: %{icon: "ph-carrot-duotone", tint: "green"}
-  defp section_icon("memory"), do: %{icon: "ph-brain-duotone", tint: "purple"}
-  defp section_icon("ai"), do: %{icon: "ph-coins-duotone", tint: "yellow"}
-  defp section_icon("households"), do: %{icon: "ph-buildings-duotone", tint: "grey"}
-
   defp section_title("name"), do: gettext("Name")
   defp section_title("members"), do: gettext("Members")
   defp section_title("food"), do: gettext("Diet and allergies")
@@ -223,9 +215,13 @@ defmodule ToreWeb.SettingsLive do
 
   # What a row shows it's set to.
   defp food_value(prefs) do
-    case (prefs.dietary_restrictions || []) ++ (prefs.allergies || []) do
-      [] -> gettext("Anything")
-      chosen -> Enum.map_join(chosen, " · ", &preference_label/1)
+    foods = fn chosen -> Enum.map_join(chosen || [], ", ", &preference_label/1) end
+
+    case {foods.(prefs.dietary_restrictions), foods.(prefs.allergies)} do
+      {"", ""} -> gettext("Anything")
+      {eats, ""} -> eats
+      {"", never} -> gettext("Never %{foods}", foods: String.downcase(never))
+      {eats, never} -> eats <> ". " <> gettext("Never %{foods}", foods: String.downcase(never))
     end
   end
 
@@ -312,120 +308,105 @@ defmodule ToreWeb.SettingsLive do
           title={if @section, do: section_title(@section), else: gettext("Settings")}
           back={@section && [patch: ~p"/settings"]}
         >
-          <p>{@household.name}</p>
+          <p :if={@section}>{@household.name}</p>
         </.place>
-        <%!-- The list --%>
-        <div :if={!@section} id="settings-list" class="settle">
-          <div class="boxes mt-7">
-            <.group label={gettext("Household")}>
-              <.setting section="name" label={gettext("Name")} value={@household.name} />
-              <.setting
-                section="members"
-                label={gettext("Members")}
-                value={members_value(@users, @pending)}
-              />
-              <div class="flex min-h-12 items-center gap-3 py-2">
-                <.page_icon
-                  icon="ph-translate-duotone"
-                  tint="grey"
-                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
-                />
-                <span class="flex-1">{gettext("Language")}</span>
-                <span class="text-[color:var(--muted)]">
-                  {Household.locale_label(@household.locale)}
+        <div :if={!@section} id="settings-list" class="hall settle">
+          <.hung section="name" class="hall-name">
+            <span class="name-plate">{@household.name}</span>
+          </.hung>
+
+          <.hung section="members" class="hall-keys">
+            <span class="key-rack">
+              <span class="rack-board">
+                <b>{gettext("Members")}</b> {members_value(@users, @pending)}
+              </span>
+              <span class="rack-keys">
+                <span :for={{user, i} <- Enum.with_index(@users)}>
+                  <Hall.key name={user.name} tint={i} />{user.name}
                 </span>
-              </div>
-              <:footer>
-                {gettext("Used for reading receipts, recipes and grocery labels. Chosen once.")}
-              </:footer>
-            </.group>
+                <span :for={{pending, i} <- Enum.with_index(@pending, length(@users))}>
+                  <Hall.key name={pending.username} tint={i} waiting />{pending.username}
+                </span>
+              </span>
+            </span>
+          </.hung>
 
-            <.group label={gettext("Food")}>
-              <.setting
-                section="food"
-                label={gettext("Diet and allergies")}
-                value={food_value(@prefs)}
-              />
-              <:footer>
-                {gettext("Tore checks every plan against these. Tastes it learns as you plan.")}
-              </:footer>
-            </.group>
+          <.hung section="food" class="hall-cloth">
+            <span class="cloth">
+              <b>{gettext("Diet and allergies")}</b>
+              <span class="cloth-says">{food_value(@prefs)}</span>
+            </span>
+          </.hung>
 
-            <.group label="Tore">
-              <.setting
-                section="memory"
-                label={gettext("Things Tore has learned")}
-                value={memory_value(@memory)}
-              />
-              <.setting
-                section="ai"
-                label={gettext("AI usage")}
-                value={gettext("%{amount} this month", amount: format_usd(@ai.this_month))}
-              />
-              <%!-- A switch on the list, as the look is: nothing more to set. --%>
-              <div class="flex min-h-12 items-center gap-3 py-2">
-                <.page_icon
-                  icon="ph-calendar-blank-duotone"
-                  tint="blue"
-                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
-                />
-                <span class="flex-1">{gettext("Plan the coming week")}</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={to_string(@household.plans_week)}
-                  aria-label={gettext("Plan the coming week")}
-                  phx-click="toggle_plans_week"
-                  class="switch shrink-0"
-                >
-                </button>
-              </div>
-              <:footer>
-                {gettext(
-                  "Tore plans the open days of next week between Friday and Sunday, once the offers are in. Plan says when it has, with Undo."
-                )}
-              </:footer>
-            </.group>
+          <.hung section="memory" class="hall-cork">
+            <span class="cork">
+              <span :for={entry <- newest(@memory)} class="cork-note">
+                <span class="line-clamp-3">{entry.text}</span>
+              </span>
+              <span class="hall-tag">
+                <b>{gettext("Things Tore has learned")}</b> {memory_value(@memory)}
+              </span>
+            </span>
+          </.hung>
 
-            <.group label={gettext("This device")}>
-              <div class="flex min-h-12 items-center gap-3 py-2">
-                <.page_icon
-                  icon="ph-circle-half-duotone"
-                  tint="grey"
-                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
-                />
-                <span class="flex-1">{gettext("Look")}</span>
-                <.look />
-              </div>
-            </.group>
+          <.hung section="ai" class="hall-meter">
+            <Hall.meter amount={format_usd(@ai.this_month)} used={share(@ai.this_month, @ai_limit)} />
+            <span class="hall-tag">
+              <b>{gettext("AI usage")}</b> {gettext("%{amount} this month",
+                amount: format_usd(@ai.this_month)
+              )}
+            </span>
+          </.hung>
 
-            <.group label={gettext("Account")}>
-              <.setting
-                :if={length(@households) >= 2}
-                section="households"
-                label={gettext("Your households")}
-                value={@household.name}
-              />
-              <.link
-                href={~p"/logout"}
-                method="delete"
-                class="press -mx-4 flex min-h-12 items-center gap-3 px-4 py-2 text-[color:var(--danger)] row-hover"
-              >
-                <.page_icon
-                  icon="ph-sign-out-duotone"
-                  tint="red"
-                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
-                />
-                {gettext("Sign out")}
-              </.link>
-            </.group>
+          <div class="hall-week">
+            <.thing name={:plan} />
+            <span class="hall-tag">
+              <b>{gettext("Plan the coming week")}</b>
+              {gettext("From Friday to Sunday, once the offers are in. You can undo it.")}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={to_string(@household.plans_week)}
+              aria-label={gettext("Plan the coming week")}
+              phx-click="toggle_plans_week"
+              class="switch"
+            >
+            </button>
           </div>
+
+          <div class="hall-light">
+            <Hall.lamp />
+            <.look />
+          </div>
+
+          <div class="hall-more">
+            <.hung :if={length(@households) >= 2} section="households">
+              <span class="hall-tag is-link">
+                <b>{gettext("Your households")}</b> {@household.name}
+              </span>
+            </.hung>
+            <span class="hall-tag">
+              <b>{gettext("Language")}</b>
+              {Household.locale_label(@household.locale)}, {gettext("chosen once")}
+            </span>
+          </div>
+
+          <.link href={~p"/logout"} method="delete" class="hall-out">
+            <Hall.door />
+            <span class="name-plate">{gettext("Sign out")}</span>
+          </.link>
         </div>
 
         <%!-- One setting, on its own page --%>
-        <div :if={@section} id={"settings-#{@section}"} class="settle mt-8 max-w-[42rem]">
+        <div :if={@section} id={"settings-#{@section}"} class="settle mt-8">
           <%!-- A plain field: Enter saves it, and it flashes green when saved. --%>
-          <form :if={@section == "name"} phx-submit="rename_household" phx-change="edit_name">
+          <form
+            :if={@section == "name"}
+            phx-submit="rename_household"
+            phx-change="edit_name"
+            class="name-plate is-big"
+          >
             <.field
               id="household-name"
               name="name"
@@ -440,60 +421,49 @@ defmodule ToreWeb.SettingsLive do
             />
           </form>
 
-          <div :if={@section == "members"} class="menu-lines py-4">
-            <div class="flex flex-col gap-3">
+          <div :if={@section == "members"} class="key-rack is-big">
+            <span class="rack-board"></span>
+            <div class="rack-keys">
               <div
-                :for={user <- @users}
+                :for={{user, i} <- Enum.with_index(@users)}
                 data-role="member"
                 class={["member-row", @member_added == {:user, user.id} && "row-added"]}
               >
-                <span
-                  class="size-9 rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent-ink)] inline-flex items-center justify-center font-semibold shrink-0"
-                  style="font-size: var(--t-meta);"
-                >
-                  {String.first(user.name)}
-                </span>
-                <div class="flex-1 min-w-0">
-                  <p class="font-medium text-[var(--text)] truncate" style="font-size: var(--t-body);">
-                    {user.name}
-                  </p>
-                  <p class="text-[color:var(--muted)] truncate" style="font-size: var(--t-meta);">
-                    {user.username}
-                  </p>
-                </div>
-                <.icon_button
+                <Hall.key name={user.name} tint={i} />
+                <b>{user.name}</b>
+                <small>{user.username}</small>
+                <button
                   :if={length(@users) > 1}
-                  icon={if user.id == @current_user.id, do: "ph-sign-out", else: "ph-trash"}
-                  label={
+                  type="button"
+                  phx-click="remove_member"
+                  phx-value-id={user.id}
+                  aria-label={
                     if user.id == @current_user.id,
                       do: gettext("Leave"),
                       else: gettext("Remove %{name}", name: user.name)
                   }
-                  variant={:danger}
-                  phx-click="remove_member"
-                  phx-value-id={user.id}
-                />
+                  class="unhook press"
+                >
+                  <.icon name="ph-x" class="size-4" />
+                </button>
               </div>
               <div
-                :for={pending <- @pending}
+                :for={{pending, i} <- Enum.with_index(@pending, length(@users))}
                 data-role="member"
                 class={["member-row", @member_added == {:pending, pending.username} && "row-added"]}
               >
-                <div class="flex-1 min-w-0">
-                  <p class="font-medium text-[var(--text)] truncate" style="font-size: var(--t-body);">
-                    {pending.username}
-                  </p>
-                  <p class="text-[color:var(--muted)] truncate" style="font-size: var(--t-meta);">
-                    {gettext("Joins at their first sign-in")}
-                  </p>
-                </div>
-                <.icon_button
-                  icon="ph-trash"
-                  label={gettext("Remove %{name}", name: pending.username)}
-                  variant={:danger}
+                <Hall.key name={pending.username} tint={i} waiting />
+                <b>{pending.username}</b>
+                <small>{gettext("Joins at their first sign-in")}</small>
+                <button
+                  type="button"
                   phx-click="cancel_pending"
                   phx-value-id={pending.id}
-                />
+                  aria-label={gettext("Remove %{name}", name: pending.username)}
+                  class="unhook press"
+                >
+                  <.icon name="ph-x" class="size-4" />
+                </button>
               </div>
             </div>
 
@@ -504,25 +474,28 @@ defmodule ToreWeb.SettingsLive do
               id={"add-member-#{@member_form_generation}"}
               phx-submit="add_member"
               phx-mounted={@member_form_generation > 0 && JS.focus_first()}
-              class="mt-4"
+              class="new-key"
             >
-              <.field
-                id={"member-username-#{@member_form_generation}"}
-                name="username"
-                value={@member_username}
-                placeholder={gettext("Pocket ID username")}
-                aria-label={gettext("Pocket ID username")}
-                autocomplete="off"
-                autocapitalize="off"
-                required
-                errors={List.wrap(@member_error)}
-                enterkeyhint="done"
-              />
-              <button type="submit" class="sr-only">{gettext("Add")}</button>
+              <b>{gettext("Hang up a key for someone")}</b>
+              <div>
+                <.field
+                  id={"member-username-#{@member_form_generation}"}
+                  name="username"
+                  value={@member_username}
+                  placeholder={gettext("Pocket ID username")}
+                  aria-label={gettext("Pocket ID username")}
+                  autocomplete="off"
+                  autocapitalize="off"
+                  required
+                  errors={List.wrap(@member_error)}
+                  enterkeyhint="done"
+                />
+                <button type="submit" class="pill pill-lamp press">{gettext("Add")}</button>
+              </div>
             </form>
           </div>
 
-          <div :if={@section == "food"} class="space-y-6">
+          <div :if={@section == "food"} class="cloth is-big space-y-6">
             <div>
               <p class="section-label mb-2">{gettext("We eat")}</p>
               <.preference_chips
@@ -535,155 +508,153 @@ defmodule ToreWeb.SettingsLive do
               <p class="section-label mb-2">{gettext("Never include")}</p>
               <.preference_chips items={@allergies} chosen={@prefs.allergies} event="toggle_allergy" />
             </div>
-            <p class="text-[0.8125rem] text-[color:var(--muted)]">
+            <p>
               {gettext("Tore checks every plan against these. Tastes it learns as you plan.")}
             </p>
           </div>
 
-          <%!-- Each part is one card of rows, as the other settings are; a part with nothing in
-             it isn't shown. --%>
-          <div :if={@section == "memory"} class="space-y-6">
-            <p
-              :if={Enum.all?(@memory, &(&1.entries == []))}
-              class="menu-lines py-4 text-[color:var(--muted)]"
-              style="font-size: var(--t-body);"
+          <%!-- Each part is a board of notes; a part with nothing in it isn't shown. --%>
+          <div :if={@section == "memory"} class="grid gap-6">
+            <div :if={Enum.all?(@memory, &(&1.entries == []))} class="cork is-big">
+              <p class="cork-note">{gettext("No memories yet. Tore learns as you cook.")}</p>
+            </div>
+            <section
+              :for={part <- @memory}
+              :if={part.entries != []}
+              data-part={part.store}
+              class="cork is-big"
             >
-              {gettext("No memories yet. Tore learns as you cook.")}
-            </p>
-            <section :for={part <- @memory} :if={part.entries != []} data-part={part.store}>
-              <div class="mb-2 flex items-center justify-between gap-3 px-1">
-                <h3 class="section-label">{memory_part_label(part.store)}</h3>
-                <%!-- How full the part is: a small blue bar, and the number beside it. --%>
-                <span class="flex items-center gap-2">
-                  <span
-                    role="meter"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-valuenow={part.percent}
-                    aria-label={gettext("%{percent}% full", percent: part.percent)}
-                    class="meter"
-                  >
-                    <span class="meter-fill" style={"width: #{part.percent}%"}></span>
-                  </span>
-                  <span
-                    class="num text-[color:var(--muted)]"
-                    style="font-size: var(--t-meta);"
-                    aria-hidden="true"
-                  >
-                    {gettext("%{percent}% full", percent: part.percent)}
-                  </span>
+              <h3 class="hall-tag">
+                <b>{memory_part_label(part.store)}</b>
+                <span
+                  role="meter"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={part.percent}
+                  aria-label={gettext("%{percent}% full", percent: part.percent)}
+                  class="meter"
+                >
+                  <span class="meter-fill" style={"width: #{part.percent}%"}></span>
                 </span>
-              </div>
-              <ul class="menu-lines">
-                <li :for={entry <- part.entries} class="flex items-start gap-2 py-1">
-                  <p class="flex-1 py-2.5 text-[color:var(--text)]" style="font-size: var(--t-body);">
-                    {entry.text}
-                  </p>
-                  <.icon_button
-                    icon="ph-trash"
-                    label={gettext("Forget")}
-                    variant={:danger}
+                <span class="num" aria-hidden="true">
+                  {gettext("%{percent}% full", percent: part.percent)}
+                </span>
+              </h3>
+              <ul>
+                <li :for={entry <- part.entries} class="cork-note">
+                  {entry.text}
+                  <button
+                    type="button"
                     phx-click="forget_memory"
                     phx-value-id={entry.id}
-                  />
+                    class="forget press"
+                  >
+                    {gettext("Forget")}
+                  </button>
                 </li>
               </ul>
             </section>
           </div>
 
-          <div :if={@section == "ai"} class="menu-lines py-4">
-            <div :if={@current_user.ai_enabled} class="mb-4 flex items-center justify-between gap-3">
-              <p class="flex-1 min-w-0 text-[var(--text)]" style="font-size: var(--t-body);">
-                {gettext("Use my credits for this household")}
-              </p>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={to_string(@sponsoring)}
-                aria-label={gettext("Use my credits for this household")}
-                phx-click="toggle_ai_sponsor"
-                class="switch shrink-0"
+          <div :if={@section == "ai"} class="meter-page">
+            <Hall.meter amount={format_usd(@ai.this_month)} used={share(@ai.this_month, @ai_limit)} />
+            <div class="paper-sheet">
+              <div :if={@current_user.ai_enabled} class="mb-4 flex items-center justify-between gap-3">
+                <p class="flex-1 min-w-0 text-[var(--text)]" style="font-size: var(--t-body);">
+                  {gettext("Use my credits for this household")}
+                </p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={to_string(@sponsoring)}
+                  aria-label={gettext("Use my credits for this household")}
+                  phx-click="toggle_ai_sponsor"
+                  class="switch shrink-0"
+                >
+                </button>
+              </div>
+              <p
+                :if={@ai_sponsor && @ai_sponsor.id != @current_user.id}
+                class="mb-4 text-[color:var(--muted)]"
+                style="font-size: var(--t-meta);"
               >
-              </button>
-            </div>
-            <p
-              :if={@ai_sponsor && @ai_sponsor.id != @current_user.id}
-              class="mb-4 text-[color:var(--muted)]"
-              style="font-size: var(--t-meta);"
-            >
-              {gettext("AI uses %{name}'s credits.", name: @ai_sponsor.name)}
-            </p>
-            <p
-              :if={!@ai_sponsor && !@current_user.ai_enabled}
-              class="mb-4 text-[color:var(--muted)]"
-              style="font-size: var(--t-meta);"
-            >
-              {gettext("AI is off for this household.")}
-            </p>
-            <div class="flex flex-col gap-2">
-              <div class="flex justify-between">
-                <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
-                  {gettext("This month")}
-                </span>
-                <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
-                  {format_usd(@ai.this_month)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
-                  {gettext("Limit this month")}
-                </span>
-                <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
-                  {format_usd(@ai_limit)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
-                  {gettext("Last 30 days")}
-                </span>
-                <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
-                  {format_usd(@ai.last_30_days)}
-                </span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
-                  {gettext("Total")}
-                </span>
-                <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
-                  {format_usd(@ai.total)}
-                </span>
-              </div>
-            </div>
-            <div :if={@sponsoring} class="mt-3 flex items-center gap-2">
-              <.button variant={:secondary} phx-click="add_ai_extra">
-                {gettext("Add $10 this month")}
-              </.button>
-              <.button :if={@ai_extra > 0} variant={:ghost} phx-click="take_back_ai_extra">
-                {gettext("Take back $10")}
-              </.button>
-            </div>
-            <div
-              :if={@ai.by_feature != []}
-              class="mt-6 flex flex-col gap-1.5"
-            >
-              <p class="mb-1 font-bold" style="font-size: var(--t-meta);">
-                {gettext("This month by feature")}
+                {gettext("AI uses %{name}'s credits.", name: @ai_sponsor.name)}
               </p>
+              <p
+                :if={!@ai_sponsor && !@current_user.ai_enabled}
+                class="mb-4 text-[color:var(--muted)]"
+                style="font-size: var(--t-meta);"
+              >
+                {gettext("AI is off for this household.")}
+              </p>
+              <div class="flex flex-col gap-2">
+                <div class="flex justify-between">
+                  <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
+                    {gettext("This month")}
+                  </span>
+                  <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
+                    {format_usd(@ai.this_month)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
+                    {gettext("Limit this month")}
+                  </span>
+                  <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
+                    {format_usd(@ai_limit)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
+                    {gettext("Last 30 days")}
+                  </span>
+                  <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
+                    {format_usd(@ai.last_30_days)}
+                  </span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
+                    {gettext("Total")}
+                  </span>
+                  <span class="font-medium tabular-nums" style="font-size: var(--t-body);">
+                    {format_usd(@ai.total)}
+                  </span>
+                </div>
+              </div>
+              <div :if={@sponsoring} class="mt-3 flex items-center gap-2">
+                <.button variant={:secondary} phx-click="add_ai_extra">
+                  {gettext("Add $10 this month")}
+                </.button>
+                <.button :if={@ai_extra > 0} variant={:ghost} phx-click="take_back_ai_extra">
+                  {gettext("Take back $10")}
+                </.button>
+              </div>
               <div
-                :for={{feature, calls, cost} <- @ai.by_feature}
-                class="flex justify-between items-center"
+                :if={@ai.by_feature != []}
+                class="mt-6 flex flex-col gap-1.5"
               >
-                <span class="text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-                  {feature_label(feature)}
-                </span>
-                <span class="text-[color:var(--muted)] tabular-nums" style="font-size: var(--t-meta);">
-                  {calls}× · {format_usd(cost)}
-                </span>
+                <p class="mb-1 font-bold" style="font-size: var(--t-meta);">
+                  {gettext("This month by feature")}
+                </p>
+                <div
+                  :for={{feature, calls, cost} <- @ai.by_feature}
+                  class="flex justify-between items-center"
+                >
+                  <span class="text-[color:var(--muted)]" style="font-size: var(--t-meta);">
+                    {feature_label(feature)}
+                  </span>
+                  <span
+                    class="text-[color:var(--muted)] tabular-nums"
+                    style="font-size: var(--t-meta);"
+                  >
+                    {calls}× · {format_usd(cost)}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div :if={@section == "households"} class="menu-lines py-4">
+          <div :if={@section == "households"} class="paper-sheet">
             <div class="flex flex-col gap-3">
               <div :for={entry <- @households} class="flex items-center gap-3">
                 <p
@@ -717,69 +688,46 @@ defmodule ToreWeb.SettingsLive do
     """
   end
 
-  # A group of rows under a quiet label, with a line of explanation under it when it needs one.
-  attr :label, :string, required: true
-  slot :inner_block, required: true
-  slot :footer
-
-  defp group(assigns) do
-    ~H"""
-    <section>
-      <h2 class="t-head mb-2 px-1">{@label}</h2>
-      <div class="menu-lines overflow-hidden text-[1rem] text-[color:var(--text)]">
-        {render_slot(@inner_block)}
-      </div>
-      <p
-        :for={footer <- @footer}
-        class="mt-2 px-1 text-[0.8125rem] leading-snug text-[color:var(--muted)]"
-      >
-        {render_slot(footer)}
-      </p>
-    </section>
-    """
-  end
-
-  # A setting: its name, what it's set to, and a way into its page.
+  # A thing on the wall that opens its setting's page.
   attr :section, :string, required: true
-  attr :label, :string, required: true
-  attr :value, :string, required: true
-  attr :rest, :global
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
 
-  defp setting(assigns) do
+  defp hung(assigns) do
     ~H"""
-    <.link
-      patch={~p"/settings/#{@section}"}
-      data-role="setting"
-      class="press row-hover -mx-4 flex min-h-12 items-center gap-3 px-4 py-2"
-      {@rest}
-    >
-      <.page_icon
-        {section_icon(@section)}
-        class="size-7 shrink-0 rounded-[var(--r-sm)]"
-      />
-      <span class="shrink-0">{@label}</span>
-      <span class="min-w-0 flex-1 truncate text-right text-[color:var(--muted)]">{@value}</span>
-      <.icon name="ph-caret-right" class="size-4 shrink-0 text-[color:var(--subtle)]" />
+    <.link patch={~p"/settings/#{@section}"} data-role="setting" class={["hung", @class]}>
+      {render_slot(@inner_block)}
     </.link>
     """
   end
 
-  # System, light or dark: the browser keeps it (see the root layout), so which one is on is shown
+  # The last few things learned, for the board by the door.
+  defp newest(memory),
+    do:
+      memory
+      |> Enum.flat_map(& &1.entries)
+      |> Enum.sort_by(& &1.id, :desc)
+      |> Enum.take(2)
+
+  defp share(_used, limit) when limit in [nil, 0, 0.0], do: 0.0
+  defp share(used, limit), do: (used || 0) / limit
+
+  # By the sun, always day or always evening: the browser keeps it (see the root layout), so which one is on is shown
   # from the page's own data-theme rather than from the server.
   defp look(assigns) do
     ~H"""
     <div
       data-role="look"
       role="group"
-      aria-label={gettext("Look")}
+      aria-label={gettext("The light")}
       class="segs segs-sm"
     >
       <button
         :for={
           {theme, label} <- [
-            {"system", gettext("System")},
-            {"light", gettext("Light")},
-            {"dark", gettext("Dark")}
+            {"system", gettext("By the sun")},
+            {"light", gettext("Day")},
+            {"dark", gettext("Evening")}
           ]
         }
         type="button"

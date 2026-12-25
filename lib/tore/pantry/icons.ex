@@ -196,6 +196,40 @@ defmodule Tore.Pantry.Icons do
   def shown(icon, category) when icon in [nil, @none], do: for_category(category)
   def shown(icon, _category), do: icon
 
+  # The Swedish words for each picture, the longest first, so "jordnötssmör" is not butter.
+  @words @icons
+         |> Kernel.++(@things)
+         |> Enum.flat_map(fn {name, says} ->
+           [_english | swedish] = String.split(says, ";")
+
+           for word <- swedish |> Enum.join(",") |> String.split([",", ":"]),
+               word = String.trim(word),
+               String.length(word) > 2,
+               do: {word, name}
+         end)
+         |> Enum.sort_by(&(-String.length(elem(&1, 0))))
+
+  @doc """
+  The picture for a product nobody has bought, by the words in its name, or nil. Nobody is asked:
+  it's for what's only looked at, such as an offer.
+
+      iex> Tore.Pantry.Icons.guess("Kronfågel Kycklinglårfilé")
+      "chicken"
+      iex> Tore.Pantry.Icons.guess("Arla Mellanmjölk")
+      "milk"
+      iex> Tore.Pantry.Icons.guess("Presentkort")
+      nil
+  """
+  @spec guess(String.t()) :: String.t() | nil
+  def guess(product) do
+    words = product |> String.downcase() |> String.split(~r/[^\p{L}]+/u, trim: true)
+
+    Enum.find_value(@words, fn {word, name} ->
+      if Enum.any?(words, &(String.starts_with?(&1, word) or String.ends_with?(&1, word))),
+        do: name
+    end)
+  end
+
   @doc "A category's picture, for a row Jev hasn't been asked about."
   @spec for_category(String.t() | nil) :: String.t()
   def for_category("dairy"), do: "milk"

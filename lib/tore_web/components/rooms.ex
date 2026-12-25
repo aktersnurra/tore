@@ -5,6 +5,8 @@ defmodule ToreWeb.Rooms do
   """
   use Phoenix.Component
 
+  alias Phoenix.LiveView.JS
+
   slot :inner_block, required: true
   attr :class, :any, default: nil
   attr :rest, :global
@@ -16,6 +18,52 @@ defmodule ToreWeb.Rooms do
       {render_slot(@inner_block)}
       <span class="plank" aria-hidden="true"></span>
     </div>
+    """
+  end
+
+  slot :inner_block, required: true
+  attr :class, :any, default: nil
+
+  @doc "A market stall: an awning, and under it the shelves with the wares (`wares/1`)."
+  def stall(assigns) do
+    ~H"""
+    <div class={["stall", @class]}>
+      <span class="awning" aria-hidden="true"></span>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  attr :count, :integer, required: true
+  attr :tint, :string, required: true, doc: "one of the tags' colours"
+  attr :crate, :boolean, default: false, doc: "in a crate with its lid on until it's opened"
+  attr :rest, :global
+  slot :inner_block, required: true, doc: "each a `li.ware`"
+
+  @doc "A stall's shelves of one kind of wares, under its sign; or a crate of them."
+  def wares(assigns) do
+    ~H"""
+    <section class={["wares", @crate && "is-crate"]} style={"--n: #{max(@count, 2)}"} {@rest}>
+      <h2>
+        <button
+          type="button"
+          phx-click={
+            JS.toggle(to: "##{@id}") |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+          }
+          aria-expanded={to_string(!@crate)}
+          aria-controls={@id}
+          data-role="group-head"
+          class={["wares-sign press-soft", "tag-#{@tint}"]}
+        >
+          {@label}
+          <span class="num">{@count}</span>
+          <span class="ph-caret-down wares-caret" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <ul id={@id} class={["wares-shelves", @crate && "hidden"]}>{render_slot(@inner_block)}</ul>
+    </section>
     """
   end
 

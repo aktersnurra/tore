@@ -2,19 +2,28 @@ defmodule ToreWeb.DealsLive do
   @moduledoc """
   Erbjudanden: this week's offers on things the household buys anyway, first what the meals
   call for, then what it usually buys, the rest folded away (ui.md, "Erbjudanden"). Everything is
-  read from `Tore.Deals.page/3`; + puts a deal on this week's list.
+  read from `Tore.Deals.page/3`. It's a stall: a tap puts a thing in the bag, which is this week's
+  list, and a tap on its label takes out again what was put there from here.
   """
   use ToreWeb, :live_view
 
   alias Tore.{Deals, Money, Shop, Streams}
   alias Tore.Deals.Deal
+  alias Tore.Pantry.Icons
+  alias ToreWeb.Rooms
 
   @impl true
   def mount(_params, _session, socket),
     do:
       {:ok,
        socket
-       |> assign(store_url: "", store_error: nil, adding_store: false, reading_stores: false)
+       |> assign(
+         store_url: "",
+         store_error: nil,
+         adding_store: false,
+         reading_stores: false,
+         put: %{}
+       )
        |> load()}
 
   defp load(socket) do
@@ -23,7 +32,16 @@ defmodule ToreWeb.DealsLive do
     page = Deals.page(socket.assigns.current_scope, week, today)
     logos = Map.new(page.stores, &{&1.store.store.name, &1.store.store.logo})
     icons = Tore.Kitchen.icons(socket.assigns.current_scope, Enum.map(entries(page), & &1.name))
-    assign(socket, week: week, page: page, logos: logos, icons: icons)
+    list = Streams.shop_list(socket.assigns.current_scope, week)
+    {:ok, %{items: items}} = Shop.load_list(socket.assigns.current_scope, list)
+
+    assign(socket,
+      week: week,
+      page: page,
+      logos: logos,
+      icons: icons,
+      to_buy: Enum.count(items, fn {_id, item} -> !item.checked end)
+    )
   end
 
   defp entries(page),
@@ -42,13 +60,25 @@ defmodule ToreWeb.DealsLive do
       entry ->
         user_id = socket.assigns[:current_user] && socket.assigns.current_user.id
 
-        {:ok, _} =
+        {:ok, events} =
           Shop.add_item(scope, Streams.shop_list(scope, week), entry.name, nil, nil, user_id,
             deal_id: entry.deal.id
           )
 
-        {:noreply, load(socket)}
+        put = for %{item_id: item_id} <- events, into: socket.assigns.put, do: {id, item_id}
+        {:noreply, socket |> assign(put: put) |> load()}
     end
+  end
+
+  # What was put in the bag here comes out again; what was on the list already is left alone.
+  def handle_event("take_out", %{"id" => id}, socket) do
+    %{put: put, week: week, current_scope: scope, current_user: user} = socket.assigns
+    {item_id, put} = Map.pop(put, String.to_integer(id))
+
+    if item_id,
+      do: {:ok, _} = Shop.remove_item(scope, Streams.shop_list(scope, week), item_id, user.id)
+
+    {:noreply, socket |> assign(put: put) |> load()}
   end
 
   # A store just added is read at once, in the background, and a toast says what came of it.
@@ -168,86 +198,49 @@ defmodule ToreWeb.DealsLive do
     {:noreply, load(socket)}
   end
 
+  @groups [:meals, :usual, :maybe, :others, :not_for_us]
+
   @impl true
   def render(assigns) do
+    assigns =
+      assign(assigns,
+        groups: for(group <- @groups, assigns.page[group] != [], do: {group, assigns.page[group]})
+      )
+
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
         <.place thing={:deals} title={gettext("Offers")}>
           <p>{week_line(@week)}</p>
+          <p data-role="headline" class="place-says">{headline(@page)}</p>
+          <p :if={sub = sub_line(@page)}>{sub}</p>
         </.place>
 
-        <header class="mt-8">
-          <h2 data-role="headline" class="t-title">{headline(@page)}</h2>
-          <p
-            :if={sub = sub_line(@page)}
-            class="mt-1 text-[color:var(--muted)]"
-            style="font-size: 0.9375rem;"
-          >
-            {sub}
-          </p>
-        </header>
-
-        <div class="mt-5 grid gap-4">
+        <Rooms.stall :if={@groups != []} class="is-red">
           <.group
-            :if={@page.meals != []}
-            role="meals"
-            label={gettext("For this week's meals")}
-            tint="orange"
-            entries={@page.meals}
+            :for={{group, entries} <- @groups}
+            group={group}
+            entries={entries}
             logos={@logos}
             icons={@icons}
-            open
+            put={@put}
           />
-          <.group
-            :if={@page.usual != []}
-            role="usual"
-            label={gettext("Things you usually buy")}
-            tint="green"
-            entries={@page.usual}
-            logos={@logos}
-            icons={@icons}
-            open
+        </Rooms.stall>
+        <div class="stall-foot">
+          <.stores
+            stores={@page.stores}
+            url={@store_url}
+            error={@store_error}
+            adding={@adding_store}
+            reading={@reading_stores}
           />
-          <.group
-            :if={@page.maybe != []}
-            role="maybe"
-            label={gettext("Might be for you")}
-            tint="blue"
-            entries={@page.maybe}
-            logos={@logos}
-            icons={@icons}
-            open
-          />
-          <.group
-            :if={@page.others != []}
-            role="others"
-            label={gettext("Other offers")}
-            tint="grey"
-            entries={@page.others}
-            logos={@logos}
-            icons={@icons}
-            open={false}
-          />
-          <.group
-            :if={@page.not_for_us != []}
-            role="not-for-us"
-            label={gettext("Not for you")}
-            tint="grey"
-            entries={@page.not_for_us}
-            logos={@logos}
-            icons={@icons}
-            open={false}
-          />
+          <.link :if={@groups != []} navigate={~p"/shop"} data-role="to-shop" class="foot-bag press">
+            <.thing name={:shop} />
+            <span id={"to-buy-#{@to_buy}"} class="bag-label settle">
+              {gettext("%{count} to buy", count: @to_buy)}
+            </span>
+          </.link>
         </div>
-
-        <.stores
-          stores={@page.stores}
-          url={@store_url}
-          error={@store_error}
-          adding={@adding_store}
-          reading={@reading_stores}
-        />
       </.page>
     </Layouts.app>
     """
@@ -259,44 +252,27 @@ defmodule ToreWeb.DealsLive do
   attr :adding, :boolean, default: false
   attr :reading, :boolean, default: false, doc: "the stores are being read now"
 
-  # The stores Tore reads offers from, at the foot: they're set once and rarely touched.
+  # The stores Tore reads offers from, each a sign that hangs by the stall and is turned to open or
+  # shut.
   defp stores(assigns) do
     ~H"""
-    <section data-role="stores" class="mt-10 max-w-[32.5rem]">
-      <div class="flex items-center justify-between gap-3">
+    <section data-role="stores" class="store-signs">
+      <header>
         <h2 class="t-head">{gettext("Stores")}</h2>
-        <button
-          :if={@stores != []}
-          type="button"
-          phx-click="read_stores"
-          disabled={@reading}
-          data-role="read-stores"
-          class="press pill disabled:opacity-60"
-        >
-          <.icon
-            name="ph-arrows-clockwise"
-            class={["size-4", @reading && "motion-safe:animate-spin"]}
-          />
-          {if @reading, do: gettext("Fetching…"), else: gettext("Fetch now")}
-        </button>
-      </div>
-      <p class="text-[color:var(--muted)]" style="font-size: 0.8125rem;">
-        {gettext("Tore reads their offers every morning.")}
-      </p>
-      <div class="menu-lines mt-3">
+        <p>{gettext("Tore reads their offers every morning.")}</p>
+      </header>
+      <div class="signs">
         <div
           :for={%{store: hs, deals: count} <- @stores}
           data-role="store"
-          class="flex min-h-14 items-center gap-3"
+          class={["store-sign", !hs.scrape_enabled && "is-shut"]}
         >
-          <.store_mark name={hs.store.name} logo={hs.store.logo} class="size-9 text-[1rem]" />
-          <span class="min-w-0 flex-1 truncate">{hs.store.name}</span>
-          <span
-            :if={hs.scrape_enabled}
-            class="num shrink-0 text-[color:var(--muted)]"
-            style="font-size: 0.7812rem;"
-          >
-            {ngettext("%{count} offer", "%{count} offers", count)}
+          <.store_mark name={hs.store.name} logo={hs.store.logo} class="size-10 text-[1.1rem]" />
+          <b>{hs.store.name}</b>
+          <span class="num">
+            {if hs.scrape_enabled,
+              do: ngettext("%{count} offer", "%{count} offers", count),
+              else: gettext("not read")}
           </span>
           <button
             type="button"
@@ -305,17 +281,18 @@ defmodule ToreWeb.DealsLive do
             aria-label={gettext("Read offers from %{store}", store: hs.store.name)}
             phx-click="toggle_store"
             phx-value-id={hs.id}
-            class="switch"
+            class="turn-sign press"
           >
+            {if hs.scrape_enabled, do: gettext("Open"), else: gettext("Shut")}
           </button>
           <button
             type="button"
             phx-click="remove_store"
             phx-value-id={hs.id}
             aria-label={gettext("Remove %{store}", store: hs.store.name)}
-            class="press grid size-11 -my-1.5 -mr-2 shrink-0 place-items-center rounded-[var(--r-pill)] text-[color:var(--muted)] hover:bg-[var(--danger-soft)] hover:text-[color:var(--danger)]"
+            class="unhook press"
           >
-            <.icon name="ph-trash" class="size-4" />
+            <.icon name="ph-x" class="size-4" />
           </button>
         </div>
         <button
@@ -323,17 +300,18 @@ defmodule ToreWeb.DealsLive do
           type="button"
           data-role="add-store"
           phx-click="open_store_form"
-          class="press press-soft flex min-h-12 w-full items-center gap-3 text-[color:var(--muted)]"
+          class="store-sign is-blank press"
         >
-          <span class="grid size-9 place-items-center"><.icon name="ph-plus" class="size-5" /></span>
-          {gettext("Add a store")}
+          <.icon name="ph-plus" class="size-7" />
+          <b>{gettext("Add a store")}</b>
         </button>
         <form
           :if={@stores == [] or @adding or @error}
           id="store-form"
           phx-submit="add_store"
-          class="settle py-2"
+          class="store-sign is-form settle"
         >
+          <b>{gettext("Link to a store's offers")}</b>
           <.field
             id="store-url"
             type="url"
@@ -348,108 +326,117 @@ defmodule ToreWeb.DealsLive do
             required
             enterkeyhint="done"
           />
-          <button type="submit" class="sr-only">{gettext("Add")}</button>
+          <button type="submit" class="pill pill-lamp press">{gettext("Add")}</button>
         </form>
       </div>
+      <button
+        :if={@stores != []}
+        type="button"
+        phx-click="read_stores"
+        disabled={@reading}
+        data-role="read-stores"
+        class="press pill disabled:opacity-60"
+      >
+        <.icon
+          name="ph-arrows-clockwise"
+          class={["size-4", @reading && "motion-safe:animate-spin"]}
+        />
+        {if @reading, do: gettext("Fetching…"), else: gettext("Fetch now")}
+      </button>
     </section>
     """
   end
 
-  attr :role, :string, required: true
-  attr :label, :string, required: true
-  attr :tint, :string, required: true
+  attr :group, :atom, required: true
   attr :entries, :list, required: true
   attr :logos, :map, required: true, doc: "each store's logo, by its name"
   attr :icons, :map, required: true, doc: "the pictures of what the household knows, by key"
-  attr :open, :boolean, default: true
+  attr :put, :map, required: true
 
+  # What's for them stands on the shelves; the rest is in crates under them until it's asked for.
   defp group(assigns) do
+    role = assigns.group |> to_string() |> String.replace("_", "-")
+
+    assigns =
+      assign(assigns,
+        role: "group-#{role}",
+        crate?: assigns.group in [:others, :not_for_us]
+      )
+
     ~H"""
-    <.box
-      id={"group-#{@role}"}
-      data-role={"group-#{@role}"}
-      label={@label}
-      tint={@tint}
+    <Rooms.wares
+      id={@role}
+      data-role={@role}
+      label={group_label(@group)}
       count={length(@entries)}
-      open={@open}
+      tint={group_tint(@group)}
+      crate={@crate?}
     >
-      <ul class="lg:grid lg:grid-cols-2">
-        <.deal
-          :for={entry <- @entries}
-          entry={entry}
-          logo={@logos[entry.deal.store]}
-          icon={@icons[Tore.Recipes.Ingredient.to_key(entry.name)]}
-        />
-      </ul>
-    </.box>
+      <.deal
+        :for={{entry, i} <- Enum.with_index(@entries)}
+        entry={entry}
+        i={i}
+        logo={@logos[entry.deal.store]}
+        icon={
+          @icons[Tore.Recipes.Ingredient.to_key(entry.name)] || Icons.guess(entry.deal.product_name)
+        }
+        put?={Map.has_key?(@put, entry.deal.id)}
+      />
+    </Rooms.wares>
     """
   end
 
+  defp group_label(:meals), do: gettext("For this week's meals")
+  defp group_label(:usual), do: gettext("Things you usually buy")
+  defp group_label(:maybe), do: gettext("Might be for you")
+  defp group_label(:others), do: gettext("Other offers")
+  defp group_label(:not_for_us), do: gettext("Not for you")
+
+  defp group_tint(:meals), do: "orange"
+  defp group_tint(:usual), do: "green"
+  defp group_tint(:maybe), do: "blue"
+  defp group_tint(_group), do: "grey"
+
   attr :entry, :map, required: true
+  attr :i, :integer, required: true
   attr :logo, :string, default: nil
   attr :icon, :string, default: nil
+  attr :put?, :boolean, required: true
 
-  # What it is, where and how long, and its price on a tag. Something the household never bought has
-  # no picture, so its store's mark stands there.
+  # What it is, with its price on a sign and its name on the shelf's edge. In the bag, its place on
+  # the shelf is empty and its label crossed out.
   defp deal(assigns) do
     ~H"""
-    <li data-role="deal" class="box-row deal-row">
-      <.food :if={@icon} name={@icon} />
-      <.store_mark :if={!@icon} name={@entry.deal.store} logo={@logo} class="size-11 text-[1.25rem]" />
-      <div class="min-w-0" style="grid-area: words;">
-        <p class="line-clamp-2 leading-tight font-semibold">
-          <span data-role="deal-name">{@entry.deal.product_name}</span>
-          <span
-            :if={@entry.deal.size}
-            class="font-normal text-[color:var(--muted)]"
-            style="font-size: 0.8125rem;"
-          >
-            {@entry.deal.size}
-          </span>
-        </p>
-        <p
-          class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[color:var(--muted)]"
-          style="font-size: 0.8125rem;"
-        >
-          <.store_mark :if={@icon} name={@entry.deal.store} logo={@logo} />
-          <span class="truncate">
-            {[@entry.deal.store, until(@entry.deal.valid_until)]
-            |> Enum.reject(&is_nil/1)
-            |> Enum.join(" · ")}
-          </span>
-        </p>
-        <p :if={@entry.meal} class="truncate text-[color:var(--muted)]" style="font-size: 0.8125rem;">
-          {gettext("for %{meal}", meal: @entry.meal)}
-        </p>
-      </div>
-      <div class="num deal-price">
-        <span class="price-tag">{Deal.tag(@entry.deal)}</span>
-        <span :if={was = was(@entry.deal)} class="text-[0.75rem] text-[color:var(--muted)]">
-          <s>{was}</s>
-          <span :if={@entry.saving} class="ml-1">−{Money.format(@entry.saving)} kr</span>
-        </span>
-      </div>
-      <%!-- What says it's on the list stands where the + was, so nothing shifts. --%>
-      <span
-        :if={@entry.on_list?}
-        id={"on-list-#{@entry.deal.id}"}
-        data-role="on-list"
-        title={gettext("On the list")}
-        class="settle grid size-11 shrink-0 place-items-center rounded-full bg-[var(--tag-green)] text-[color:var(--tag-green-ink)]"
-      >
-        <.icon name="ph-check" class="size-5" />
-        <span class="sr-only">{gettext("On the list")}</span>
-      </span>
+    <li data-role="deal" class={["ware", @entry.on_list? && "is-in"]} style={"--i: #{@i}"}>
       <button
-        :if={!@entry.on_list?}
         type="button"
-        phx-click="add"
+        phx-click={if(@entry.on_list?, do: "take_out", else: "add")}
         phx-value-id={@entry.deal.id}
-        data-role="add-deal"
-        aria-label={gettext("Put %{name} on the list", name: @entry.name)}
-        class="step-btn press phx-click-loading:opacity-60"
+        data-role={if(@entry.on_list?, do: "on-list", else: "add-deal")}
+        disabled={@entry.on_list? and not @put?}
+        aria-label={
+          cond do
+            @put? -> gettext("Take %{name} off the list", name: @entry.name)
+            @entry.on_list? -> gettext("%{name}, on the list", name: @entry.name)
+            true -> gettext("Put %{name} on the list", name: @entry.name)
+          end
+        }
       >
-        <.icon name="ph-plus" class="size-5" />
+        <.food name={@icon || "box"} class="ware-food" />
+        <span :if={@entry.on_list?} class="ware-in">
+          {if @put?, do: gettext("In the bag"), else: gettext("On the list")}
+        </span>
+        <span class="shelf-price">
+          <span class="price num">{Deal.tag(@entry.deal)}</span>
+          <b data-role="deal-name">{@entry.deal.product_name}</b>
+          <small :if={@entry.meal} class="line-clamp-1">
+            {gettext("for %{meal}", meal: @entry.meal)}
+          </small>
+          <small :if={line = size_and_was(@entry)} class="num">{line}</small>
+          <small>
+            <.store_mark name={@entry.deal.store} logo={@logo} /> {until(@entry.deal.valid_until)}
+          </small>
+        </span>
       </button>
     </li>
     """
@@ -475,6 +462,19 @@ defmodule ToreWeb.DealsLive do
 
   defp sub_line(_page), do: nil
 
+  # What it holds, unless the line above it says what it's for, and what it costs otherwise.
+  defp size_and_was(%{deal: deal, meal: meal}) do
+    was = was(deal)
+
+    [!meal && deal.size, was && gettext("usually %{price}", price: was)]
+    |> Enum.filter(& &1)
+    |> Enum.join(", ")
+    |> case do
+      "" -> nil
+      line -> line
+    end
+  end
+
   # The regular price, per item when the offer is for several.
   defp was(%{regular_price: nil}), do: nil
   defp was(%{regular_price: regular, quantity: q}) when q > 1, do: "#{Money.price(regular)}/st"
@@ -486,8 +486,11 @@ defmodule ToreWeb.DealsLive do
 
   defp until(nil), do: nil
 
-  defp until(date),
-    do: gettext("until %{day}", day: "#{weekday(date)} #{date.day}/#{date.month}")
+  # A day within the week goes by its name, one after it by its date.
+  defp until(date) do
+    near? = Date.diff(date, Tore.Clock.today()) < 7
+    gettext("until %{day}", day: if(near?, do: weekday(date), else: "#{date.day}/#{date.month}"))
+  end
 
   defp weekday(date),
     do: date |> ToreWeb.Dates.weekday() |> String.slice(0, 3) |> String.downcase()

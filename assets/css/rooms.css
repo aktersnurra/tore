@@ -13,6 +13,26 @@ body:has(.place-budget) {
   --wall: #bfe5d5;
   --on-soft: #2f5a4c;
 }
+body:has(.place-shop) {
+  --wall: #cfe6b8;
+  --on-soft: #3f5a34;
+}
+body:has(.place-home) {
+  --wall: #ffd9a0;
+  --on-soft: #6b4a22;
+}
+body:has(.place-recipes) {
+  --wall: #a9cdf5;
+  --on-soft: #2d4a74;
+}
+body:has(.place-settings) {
+  --wall: #d9cdf0;
+  --on-soft: #4b3f6b;
+}
+body:has(.place-chats) {
+  --wall: #ffe08a;
+  --on-soft: #634f14;
+}
 .on-wall {
   color: var(--on-soft);
 }
@@ -180,6 +200,815 @@ html[data-theme="dark"] body::after {
   min-height: 2.4rem;
   padding-inline: .6rem;
   margin-block: .2rem;
+}
+
+/* A market stall: an awning over shelves of wares. Every row is a shelf, as high as the next. */
+.stall {
+  --stripe: #1f7a5e;
+  --rail: #0f4836;
+  --row: 14.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  position: relative;
+  margin: 1.4rem -.5rem 0;
+  padding: 3.4rem .9rem .9rem;
+  border-radius: 0 0 .6rem .6rem;
+  background: linear-gradient(90deg,#e2a76f,#c98a55 .9rem,#0000 0 calc(100% - .9rem),#c98a55 0,#a86a38),#fff0d4;
+  box-shadow: 0 .8rem 1.4rem -.4rem #7a2b1a4d;
+}
+.stall.is-red {
+  --stripe: #d3301b;
+  --rail: #8d1a0c;
+}
+.stall > .awning {
+  position: absolute;
+  inset: -.6rem -.7rem auto;
+  z-index: 2;
+  height: 4rem;
+  filter: drop-shadow(0 .35rem .2rem #4a162638);
+  pointer-events: none;
+}
+.stall > .awning::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--rail),var(--rail)) 0 0/100% .5rem no-repeat,linear-gradient(90deg,var(--stripe) 50%,#fff 0) 0 0/4rem 100% round;
+  mask: linear-gradient(#000 0 0) 0 0/100% calc(100% - .97rem) no-repeat,radial-gradient(ellipse 25% 100% at 25% 0,#000 97%,#0000),radial-gradient(ellipse 25%
+    100% at 75% 0,#000 97%,#0000);
+  mask-position: 0 0,0 100%,0 100%;
+  mask-size: 100% calc(100% - .97rem),4rem 1rem,4rem 1rem;
+  mask-repeat: no-repeat,round no-repeat,round no-repeat;
+}
+/* The crates stand on the floor of it, under the last shelf. */
+.stall::after {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+}
+/* Few of a kind share a shelf with the next kind; the shelves always go from wall to wall. */
+.wares {
+  --cell: 6.7rem;
+  flex: var(--n) 1 calc(var(--n) * var(--cell));
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 48rem) {
+  .stall {
+    --row: 13.2rem;
+  }
+  .wares {
+    --cell: 8.6rem;
+  }
+}
+.wares-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: calc(100% - 1rem);
+  min-height: 2.75rem;
+  margin: 1rem .5rem 0;
+  padding: 0 1rem;
+  border-radius: .55rem;
+  font: 700 1.06rem/1 var(--font-hand);
+  white-space: nowrap;
+  box-shadow: 0 .12rem .25rem #14255c33;
+}
+.wares-sign .num {
+  opacity: .75;
+}
+.wares-caret {
+  width: 1rem;
+  height: 1rem;
+  transition: rotate var(--dur-base) var(--ease-spring);
+}
+.wares-sign[aria-expanded="false"] .wares-caret {
+  rotate: -90deg;
+}
+.wares-shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(var(--cell),1fr));
+  grid-auto-rows: var(--row);
+  background: repeating-linear-gradient(
+    #0000 0 6.75rem,
+    #eebd88 0 7rem,
+    #d99a63 0 8.1rem,
+    #7a2b1a2e 0 8.35rem,
+    #0000 0 var(--row)
+  );
+}
+.wares-shelves.hidden {
+  display: none;
+}
+.ware {
+  min-width: 0;
+}
+.ware > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: 6.85rem calc(var(--row) - 6.85rem);
+  justify-items: center;
+  align-items: end;
+  width: 100%;
+  height: var(--row);
+  padding: 0 .25rem;
+}
+.ware-food {
+  width: 5.6rem;
+  height: 5.6rem;
+  margin-bottom: -.12rem;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 .12rem .1rem #14255c44);
+  transition: scale .3s var(--ease-spring),translate .3s var(--ease-spring),opacity .2s;
+}
+@media (hover: hover) {
+  .ware > button:not(:disabled):hover .ware-food {
+    translate: 0 -.35rem;
+  }
+}
+.ware > button:active .ware-food {
+  scale: .92;
+}
+/* The shelf's own label, as in the shop: the price first, on yellow */
+.shelf-price {
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  justify-items: center;
+  width: min(100%,9rem);
+  margin-top: .3rem;
+  padding: .3rem .3rem .35rem;
+  border-radius: .3rem;
+  background: linear-gradient(#ffd84d 0 1.75rem,#fff 0);
+  color: #27183f;
+  font: 500 .72rem/1.15 var(--font-hand);
+  text-align: center;
+  box-shadow: 0 .1rem .22rem #14255c4d;
+}
+.shelf-price > * {
+  max-width: 100%;
+}
+.shelf-price .price {
+  height: 1.45rem;
+  font: 800 clamp(.94rem,calc(.7rem + .9vw),1.06rem)/1.4 var(--font-hand);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+.shelf-price b {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: .22rem;
+  font-size: .84rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.shelf-price small {
+  margin-top: .1rem;
+  font-size: .72rem;
+  text-wrap: balance;
+  color: #5b4d68;
+}
+.shelf-price small:last-child {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  white-space: nowrap;
+}
+.shelf-price .store-i {
+  width: 1rem;
+  height: 1rem;
+  font-size: .6rem;
+}
+/* In the bag: its place is empty, and its label crossed out */
+.ware.is-in .ware-food {
+  opacity: 0;
+  translate: 0 2rem;
+  scale: .4;
+}
+.ware.is-in .shelf-price {
+  background: #fffaf0;
+  box-shadow: 0 0 0 .08rem #d9b98f;
+}
+.ware.is-in .shelf-price b {
+  text-decoration: line-through;
+}
+.ware-in {
+  position: absolute;
+  top: 3.6rem;
+  padding: .3rem .7rem;
+  border-radius: 99px;
+  background: #17644d;
+  color: #fff;
+  font: 700 .84rem/1.2 var(--font-hand);
+  rotate: -4deg;
+  animation: pop var(--dur-base) var(--ease-spring);
+}
+/* A crate, with its lid on */
+.wares.is-crate {
+  flex: 1 1 18rem;
+  order: 2;
+}
+.wares.is-crate:has([aria-expanded="true"]) {
+  flex-basis: 100%;
+}
+.wares.is-crate .wares-sign {
+  width: calc(100% - 1rem);
+  min-height: 3.4rem;
+  justify-content: start;
+  background: linear-gradient(#dba069 .3rem,#c98a55 0 calc(100% - .4rem),#a86a38 0);
+  color: #fff;
+  border-radius: .35rem;
+  text-shadow: 0 .06rem .1rem #6e3b1c;
+}
+.wares.is-crate .wares-caret {
+  margin-left: auto;
+}
+
+/* The signs of the stores, hung beside it, and the bag */
+.stall-foot {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  color: var(--on);
+}
+.store-signs {
+  display: grid;
+  justify-items: start;
+  gap: .8rem;
+  min-width: 0;
+}
+.store-signs header p {
+  color: var(--on-soft);
+  font: 500 .92rem/1.3 var(--font-hand);
+}
+.signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 1rem;
+  padding-top: .9rem;
+}
+.store-sign {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .25rem;
+  width: 10.4rem;
+  min-height: 9rem;
+  padding: .9rem .8rem .8rem;
+  border-radius: .8rem;
+  background: #fff;
+  color: #27183f;
+  font: 500 .84rem/1.2 var(--font-hand);
+  text-align: center;
+  box-shadow: 0 .2rem 0 #cbbdd6,0 .5rem .9rem #14255c2e;
+}
+.store-sign::before {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: -.95rem;
+  height: 1rem;
+  border: solid #6e3b1c;
+  border-width: 0 .14rem;
+}
+.store-sign > b {
+  font-size: 1rem;
+}
+.store-sign.is-shut {
+  background: #efe5ee;
+}
+.store-sign.is-shut .store-i {
+  opacity: .45;
+}
+.store-sign.is-blank {
+  place-content: center;
+  gap: .4rem;
+  background: #ffffff80;
+  box-shadow: inset 0 0 0 .14rem #fff;
+}
+.store-sign.is-form {
+  width: min(22rem,82vw);
+  gap: .6rem;
+}
+.store-sign.is-form > div {
+  width: 100%;
+}
+.turn-sign {
+  min-height: 2.4rem;
+  min-width: 5.4rem;
+  margin-top: auto;
+  border-radius: .5rem;
+  background: #17644d;
+  color: #fff;
+  font: 700 .95rem/1 var(--font-hand);
+}
+.is-shut .turn-sign {
+  background: #a82310;
+  rotate: -3deg;
+}
+.unhook {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  color: #6d5f78;
+}
+.foot-bag {
+  position: relative;
+  flex: none;
+  align-self: end;
+  width: 7.4rem;
+}
+.foot-bag .thing {
+  width: 100%;
+  height: auto;
+}
+.bag-label {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  translate: -50% 0;
+  padding: .3rem .6rem;
+  border-radius: .3rem;
+  background: #fff;
+  color: #27183f;
+  font: 700 .95rem/1.1 var(--font-hand);
+  white-space: nowrap;
+  rotate: -3deg;
+  box-shadow: 0 .06rem .15rem #14255c55;
+}
+.place-words .place-says {
+  margin-top: .55rem;
+  font: 700 1.2rem/1.2 var(--font-hand);
+}
+
+/* ── Inställningar: the wall by the front door ── */
+.hall {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 2.2rem 1.4rem;
+  align-items: start;
+  margin-top: 1.8rem;
+  color: var(--on);
+  font-family: var(--font-hand);
+}
+.hall > * {
+  min-width: 0;
+}
+.hung {
+  display: grid;
+  justify-items: center;
+  transform-origin: 50% 0;
+  transition: rotate .4s var(--ease-spring);
+}
+@media (hover: hover) {
+  .hung:hover {
+    rotate: -1deg;
+  }
+}
+.hung:active {
+  rotate: 1.4deg;
+}
+.hall :is(.hall-name,.hall-keys,.hall-light,.hall-out,.hall-more) {
+  grid-column: 1/-1;
+}
+@media (min-width: 64rem) {
+  .hall {
+    grid-template-columns: repeat(4,minmax(0,1fr)) 15rem;
+    grid-template-areas: "name name keys keys door" "cloth cork meter week door" "more more more more door";
+    gap: 2rem;
+    margin-top: 1rem;
+  }
+  /* The lamp hangs from the ceiling, between the page's name and its thing. */
+  .hall .hall-light {
+    position: absolute;
+    top: -11.2rem;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .hall .hall-lamp {
+    width: 10rem;
+    margin-top: 0;
+  }
+  .hall .hall-name {
+    grid-area: name;
+    align-self: center;
+  }
+  .hall .hall-keys {
+    grid-area: keys;
+  }
+  .hall .hall-cloth {
+    grid-area: cloth;
+  }
+  .hall .hall-cork {
+    grid-area: cork;
+  }
+  .hall .hall-meter {
+    grid-area: meter;
+  }
+  .hall .hall-week {
+    grid-area: week;
+  }
+  .hall .hall-more {
+    grid-area: more;
+  }
+  .hall .hall-out {
+    grid-area: door;
+    align-self: end;
+  }
+}
+/* What a thing is and what it's set to */
+.hall-tag {
+  display: block;
+  max-width: 100%;
+  padding: .45rem .8rem .5rem;
+  border-radius: .4rem;
+  background: #fff;
+  color: #27183f;
+  font: 500 .88rem/1.25 var(--font-hand);
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 .1rem .25rem #14255c33;
+}
+.hall-tag b {
+  display: block;
+  font-size: 1.02rem;
+}
+/* Enamel: the name on the door */
+.name-plate {
+  display: block;
+  max-width: 100%;
+  padding: .8rem 2rem .9rem;
+  border-radius: .8rem;
+  background: radial-gradient(circle at .75rem .75rem,#fff .16rem,#0000 .2rem),radial-gradient(circle at calc(100% - .75rem) .75rem,#fff .16rem,#0000 .2rem),radial-gradient(circle at
+    .75rem calc(100% - .75rem),#fff .16rem,#0000 .2rem),radial-gradient(circle at calc(100% - .75rem) calc(100% - .75rem),#fff .16rem,#0000 .2rem),linear-gradient(170deg,#3f6de0,#2450bd);
+  color: #fff;
+  font: 700 clamp(1.7rem,1rem + 3vw,2.7rem)/1.15 var(--font-hand);
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 0 .3rem #2450bd,inset 0 0 0 .42rem #fff,0 .3rem .6rem #14255c4d;
+}
+.name-plate.is-big {
+  max-width: 34rem;
+  padding: 2.4rem;
+}
+.name-plate.is-big input {
+  font: 700 1.6rem/1.2 var(--font-hand);
+}
+/* The keys, one each */
+.key-rack {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+.rack-board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 .6rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: .3rem 1rem;
+  border-radius: .5rem;
+  background: linear-gradient(#dba069 .25rem,#c98a55 0 calc(100% - .35rem),#a86a38 0);
+  color: #fff;
+  font: 500 1rem/1.2 var(--font-hand);
+  text-shadow: 0 .06rem .1rem #6e3b1c;
+  box-shadow: 0 .3rem .5rem -.1rem #14255c40;
+}
+.rack-board b {
+  font-size: 1.15rem;
+}
+.rack-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.6rem;
+  margin-top: -.55rem;
+  font: 600 1rem/1.2 var(--font-hand);
+  text-align: center;
+}
+.rack-keys > span {
+  display: grid;
+  justify-items: center;
+}
+.key {
+  width: 3.9rem;
+  filter: drop-shadow(0 .15rem .12rem #14255c4d);
+}
+.key-tag {
+  fill: #d3301b;
+}
+.key text {
+  fill: #fff;
+  font: 800 23px/1 var(--font-hand);
+}
+.key-1 .key-tag {
+  fill: #2c5bd0;
+}
+.key-2 .key-tag {
+  fill: #1f7a5e;
+}
+.key-3 .key-tag {
+  fill: #a4427a;
+}
+.key-4 .key-tag {
+  fill: #b9620b;
+}
+.key.is-waiting {
+  opacity: .5;
+}
+.key-rack.is-big {
+  max-width: 44rem;
+}
+.is-big .rack-keys {
+  gap: 1.2rem 1.4rem;
+}
+.is-big .key {
+  width: 5.6rem;
+  margin-inline: auto;
+}
+.member-row {
+  position: relative;
+  width: 10.5rem;
+}
+.member-row > :is(b,small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.member-row b {
+  font-size: 1.2rem;
+}
+.member-row small {
+  color: var(--on-soft);
+  font-size: .88rem;
+}
+.member-row .unhook {
+  top: .8rem;
+}
+.new-key {
+  width: min(100%,30rem);
+  margin-top: 2rem;
+  font: 700 1.05rem/1.3 var(--font-hand);
+}
+.new-key > div {
+  display: flex;
+  align-items: start;
+  gap: .6rem;
+  margin-top: .5rem;
+}
+.new-key > div > div {
+  flex: 1;
+}
+/* The embroidered cloth over the table */
+.cloth {
+  --stitch: repeating-linear-gradient(45deg,#d3301b 0 .28rem,#0000 0 .56rem);
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .3rem;
+  width: 100%;
+  min-height: 11.5rem;
+  padding: 1.6rem 1.2rem;
+  background: var(--stitch) 0 .5rem/100% .55rem no-repeat,var(--stitch) 0 calc(100% - .5rem)/100% .55rem no-repeat,linear-gradient(#2c5bd0 0 0) 0 1.25rem/100% .1rem
+    no-repeat,linear-gradient(#2c5bd0 0 0) 0 calc(100% - 1.25rem)/100% .1rem no-repeat,#fffaf0;
+  color: #27183f;
+  font: 500 1rem/1.25 var(--font-hand);
+  text-align: center;
+  box-shadow: 0 .3rem .6rem #14255c33;
+}
+.cloth::before {
+  content: '';
+  position: absolute;
+  inset: -.35rem -.5rem auto;
+  height: .6rem;
+  border-radius: 99px;
+  background: linear-gradient(#dba069,#a86a38);
+}
+.cloth-says {
+  color: #c1260f;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.cloth.is-big {
+  justify-items: start;
+  max-width: 44rem;
+  padding: 2.6rem 1.8rem;
+  text-align: left;
+}
+.cloth.is-big .section-label {
+  color: #c1260f;
+  font: 700 1.3rem/1.2 var(--font-hand);
+}
+/* The board of what Tore has learned */
+.cork {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: .4rem;
+  width: 100%;
+  min-height: 11.5rem;
+  padding: 1rem;
+  border: .5rem solid #a86a38;
+  border-radius: .5rem;
+  background: radial-gradient(circle,#b98450 .08rem,#0000 .1rem) 0 0/.7rem .8rem,radial-gradient(circle,#efc490 .07rem,#0000 .09rem) .3rem .5rem/.9rem .7rem,#dba56c;
+  box-shadow: 0 .3rem .6rem #14255c33,inset 0 .15rem .3rem #6e3b1c66;
+}
+.cork-note {
+  position: relative;
+  padding: .75rem .8rem .7rem;
+  background: #fff3a8;
+  color: #27183f;
+  font: 500 .92rem/1.3 var(--font-hand);
+  box-shadow: 0 .15rem .3rem #6e3b1c59;
+}
+.cork-note:nth-child(even) {
+  background: #fff;
+  rotate: 1.4deg;
+}
+.cork-note:nth-child(odd) {
+  rotate: -1.6deg;
+}
+.cork-note:nth-child(3n) {
+  background: #d5ecff;
+}
+.cork-note::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -.35rem;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,#ff9c8d,#d3301b 60%);
+  box-shadow: 0 .12rem .1rem #6e3b1c80;
+}
+.cork.is-big {
+  gap: 1.2rem;
+  align-content: start;
+  padding: 1.4rem;
+}
+.cork.is-big .hall-tag {
+  justify-self: start;
+}
+.cork.is-big ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(13rem,1fr));
+  gap: 1.4rem 1.1rem;
+  align-items: start;
+}
+.cork.is-big .cork-note {
+  padding: 1.1rem 1rem .4rem;
+  font-size: 1.05rem;
+}
+.cork.is-big p.cork-note {
+  justify-self: start;
+  padding-bottom: 1rem;
+}
+.forget {
+  display: block;
+  min-height: 2.6rem;
+  margin-left: auto;
+  color: #a82310;
+  font: 700 .92rem/1 var(--font-hand);
+}
+/* The meter */
+.ai-meter {
+  width: 9.4rem;
+  filter: drop-shadow(0 .25rem .3rem #14255c40);
+}
+.ai-meter text {
+  font: 700 15px/1 var(--font-hand);
+}
+.needle {
+  transform-origin: 80px 74px;
+  rotate: calc(var(--used) * 178deg);
+}
+.hall-meter .hall-tag {
+  margin-top: -.6rem;
+}
+.meter-page {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  gap: 1.4rem 2.5rem;
+}
+.meter-page .ai-meter {
+  width: 12rem;
+}
+@media (min-width: 48rem) {
+  .meter-page {
+    grid-template-columns: 17rem minmax(0,32rem);
+  }
+  .meter-page .ai-meter {
+    width: 17rem;
+  }
+}
+/* A sheet of paper, taped up */
+.paper-sheet {
+  width: 100%;
+  max-width: 40rem;
+  padding: 1.6rem 1.5rem;
+  background: #fff;
+  color: #27183f;
+  font-family: var(--font-hand);
+  box-shadow: 0 .2rem .5rem #14255c33;
+}
+/* The calendar Tore plans in, the lamp, and the rest */
+.hall-week {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+}
+.hall-week .thing {
+  width: 7.6rem;
+  height: 7.6rem;
+}
+.hall-week .switch {
+  scale: 1.25;
+  margin-top: .3rem;
+}
+.hall-light {
+  display: grid;
+  justify-items: center;
+}
+.hall-lamp {
+  width: 11.5rem;
+  margin-top: -1rem;
+}
+.lamp-light {
+  opacity: calc(var(--evening,0) * .55);
+}
+html[data-theme="light"] .lamp-light {
+  opacity: 0;
+}
+html[data-theme="dark"] .lamp-light {
+  opacity: .55;
+}
+.hall-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.hall-tag.is-link b {
+  text-decoration: underline;
+  text-decoration-thickness: .09rem;
+  text-underline-offset: .2rem;
+}
+/* The way out: it opens a little when it's reached for */
+.hall-out {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 15rem;
+  margin-inline: auto;
+  perspective: 60rem;
+}
+.hall-door {
+  width: 100%;
+}
+.door-leaf {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transition: transform .5s var(--ease-spring);
+}
+@media (hover: hover) {
+  .hall-out:hover .door-leaf {
+    transform: scaleX(.86) skewY(-2deg);
+  }
+}
+.hall-out:active .door-leaf {
+  transform: scaleX(.8) skewY(-3deg);
+}
+.hall-out .name-plate {
+  position: absolute;
+  top: 42.5%;
+  padding: .4rem 1rem .5rem;
+  border-radius: .5rem;
+  background: linear-gradient(170deg,#3f6de0,#2450bd);
+  font-size: 1.15rem;
+  box-shadow: inset 0 0 0 .14rem #2450bd,inset 0 0 0 .22rem #fff,0 .12rem .25rem #14255c4d;
+}
+@media (width < 64rem) {
+  .hall-out {
+    width: 12rem;
+  }
 }
 
 /* ── Veckobudget ── */
@@ -518,6 +1347,10 @@ html[data-theme="dark"] body::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hung,
+  .door-leaf {
+    transition: none;
+  }
   .jar .drop,
   .pegged {
     animation: none;

@@ -247,7 +247,6 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .field > input:not(:placeholder-shown) ~ [data-role="scan"] { display: none; }
 
 /* A row just added: green for a moment, then as the rest. */
-.member-row { display: flex; align-items: center; gap: 0.75rem; margin-inline: -0.5rem; padding: 0.25rem 0.5rem; border-radius: var(--r-md); }
 .row-added { animation: row-added 1.6s var(--ease-out); }
 @keyframes row-added { 0%, 35% { background-color: var(--tag-green); } }
 @media (prefers-reduced-motion: reduce) { .row-added { animation-duration: 1ms; } }

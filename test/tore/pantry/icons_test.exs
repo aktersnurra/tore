@@ -1,6 +1,8 @@
 defmodule Tore.Pantry.IconsTest do
   use Tore.DataCase, async: false
 
+  doctest Tore.Pantry.Icons, only: [guess: 1]
+
   alias Tore.Pantry.Icons
 
   test "every picture Jev can pick, and every category's, is there" do
