@@ -1259,7 +1259,7 @@
   width: 0;
   height: 0;
 }
-.tb .room > * {
+.tb :is(.room,.racks) > * {
   position: absolute;
   transform: translate(-50%,-50%) translate(calc(var(--u)*var(--x,0)),calc(var(--u)*var(--y,0)));
   transform-origin: calc(var(--u)*var(--x,0)) calc(var(--u)*var(--y,0));
@@ -1279,13 +1279,6 @@
   border-radius: calc(var(--u)*1.6);
   overflow: hidden;
   transition: filter .5s .15s;
-}
-.tb .zone .in::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 3.4)),var(--edge0) 0 calc(var(--u)*(var(--sh) - 2.9)),var(--edge) 0
-    calc(var(--u)*(var(--sh) - var(--lip))),#0000 0 calc(var(--u)*var(--row)));
 }
 .tb .zone .sign {
   position: absolute;
@@ -1311,9 +1304,6 @@
 }
 .tb .fridge,
 .tb .freezer {
-  --edge0: #ffffffd9;
-  --edge: #8fc6dfb0;
-  --lip: 2.4;
   background: linear-gradient(90deg,#fff,#eef3f7 70%,#dde6ec);
   box-shadow: 0 calc(var(--u)*1.4) 0 #cfa294,0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a44;
 }
@@ -1335,17 +1325,12 @@
   filter: brightness(.7);
 }
 .tb .freezer .in {
-  --edge0: #0000;
-  --edge: #0000;
   background:
     radial-gradient(60% 40% at 0 0,#fff,#fff0),
     radial-gradient(50% 30% at 100% 8%,#fff,#fff0),
     linear-gradient(#cfe8f6,#a5cde6);
 }
 .tb .cupboard {
-  --edge0: #7d4522;
-  --edge: #d99a63;
-  --lip: 0;
   background: #c17f4c;
   box-shadow: 0 calc(var(--u)*1.4) 0 #8f5229,0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a44;
 }
@@ -1355,28 +1340,8 @@
 .tb .cupboard .sign {
   color: #fff;
 }
-.tb .produce {
-  --edge0: #0000;
-  --edge: #0000;
-  --lip: 0;
-}
-.tb .produce .in {
-  inset-inline: 0;
-  background: repeating-linear-gradient(#0000 0 calc(var(--u)*var(--row)*.28),#7d4a25 0 calc(var(--u)*(var(--sh) - 3.2)),#0000 0 calc(var(--u)*var(--row)));
-}
-.tb .front {
-  width: calc(var(--u)*var(--w));
-  height: calc(var(--u)*var(--h));
-  z-index: 4;
-  pointer-events: none;
-}
-.tb .front::before {
-  content: '';
-  position: absolute;
-  inset: calc(var(--u)*7.5) 0 calc(var(--u)*1.5);
-  border-radius: calc(var(--u)*1.4);
-}
-.tb .front.produce::after {
+/* the posts the crates hang between */
+.tb .zone.produce::before {
   content: '';
   position: absolute;
   inset: calc(var(--u)*7.5) calc(var(--u)*-.5) calc(var(--u)*-1.6);
@@ -1384,22 +1349,88 @@
   border-width: 0 calc(var(--u)*2);
   border-radius: calc(var(--u)*.8);
 }
-/* a slat before each crate, and a clear front on each drawer with frost on it */
-.tb .front.produce {
-  background: none;
+/* What's in a cabinet: its shelves, drawers or crates, and the food on them. More than there's room for rolls by when
+   you've leaned in, or where you never have to. */
+.tb .hold {
+  width: calc(var(--u)*var(--w));
+  height: calc(var(--u)*var(--h));
+  z-index: 3;
+  border-radius: calc(var(--u)*1.6);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .3s;
 }
-.tb .front.produce::before {
+.tb .room.open .hold {
+  opacity: 1;
+}
+.tb .hold.long {
+  overflow: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.tb .hold.long.now,
+.tb.wide .hold.long {
+  overflow-y: auto;
+}
+.tb .hold.long.now .kept,
+.tb.wide .hold.long .kept {
+  touch-action: pan-y;
+}
+.tb .racks {
+  position: relative;
+  height: calc(var(--u)*var(--h));
+}
+.tb .racks > * {
+  left: 50%;
+  top: 0;
+}
+.tb .racks::before,
+.tb .racks::after {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--u)*1.6);
+  pointer-events: none;
+}
+.tb .racks::after {
+  z-index: 4;
+}
+.tb :is(.in-fridge,.in-cupboard) .racks::before {
+  --edge0: #ffffffd9;
+  --edge: #8fc6dfb0;
+  --lip: 2.4;
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 3.4)),var(--edge0) 0 calc(var(--u)*(var(--sh) - 2.9)),var(--edge) 0
+    calc(var(--u)*(var(--sh) - var(--lip))),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .in-cupboard .racks::before {
+  --edge0: #7d4522;
+  --edge: #d99a63;
+  --lip: 0;
+}
+/* a crate, and the slat before it */
+.tb .in-produce .racks::before {
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*var(--row)*.28),#7d4a25 0 calc(var(--u)*(var(--sh) - 3.2)),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .in-produce .racks::after {
   background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 6)),#e2a76f 0 calc(var(--u)*(var(--sh) - 3.5)),#8f5229 0 calc(var(--u)*(var(--sh) -
     3)),#0000 0 calc(var(--u)*var(--row)));
 }
-.tb .front.freezer {
-  background: none;
-  box-shadow: none;
-}
-.tb .front.freezer::before {
-  inset-inline: calc(var(--u)*1.6);
+/* a drawer's clear front, with frost on it */
+.tb .in-freezer .racks::after {
   background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--sh) - 8.4)),#fff 0 calc(var(--u)*(var(--sh) - 7.8)),#e9f6fdb0 0 calc(var(--u)*(var(--sh) -
     3.6)),#7fb4d4 0 calc(var(--u)*(var(--sh) - 3.1)),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .room > .below {
+  left: 0;
+  bottom: auto;
+  translate: none;
+  z-index: 5;
+  min-height: calc(var(--u)*6.4/var(--z,1));
+  padding: 0 calc(var(--u)*2.8/var(--z,1));
+  font-size: calc(var(--u)*3.4/var(--z,1));
+  white-space: nowrap;
+}
+.tb .room:not(.open) > .below {
+  opacity: 0;
 }
 .tb .zone.empty::after {
   content: 'Tomt';
@@ -1486,10 +1517,9 @@
 }
 
 /* leaned in on one place, the others step back */
-.tb.leaning .zone:not(.now),
-.tb.leaning .front:not(.now),
-.tb.leaning .kept.away {
+.tb.leaning .room > :not(.now) {
   opacity: 0;
+  pointer-events: none;
 }
 
 /* a thing at home */
@@ -1568,8 +1598,7 @@
 .tb:not(.wide,.leaning) .kept:not(.twin) u,
 .tb:not(.wide,.leaning) .kept.twin span,
 .tb:not(.wide,.leaning) .kept span.near,
-.tb.leaning .kept span.afar,
-.tb:not(.wide,.leaning) .kept.mute b {
+.tb.leaning .kept span.afar {
   display: none !important;
 }
 .tb.wide .roomhead p,

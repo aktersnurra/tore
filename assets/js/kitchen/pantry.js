@@ -54,19 +54,25 @@ const stand = (W, H, wide, desk) => {
     produce: [R, y + h * .6 + 2, w, h * .4 - 2],
   };
 };
-// "kyck-ling-lår-filé", "kokos-mjölk": a long word may break before what starts its next syllable.
+// "torsk-filé", "kyck-ling-lår-filé": a long word may break before the food it ends with, and in what's before that
+// at the start of a syllable.
+const LAST =
+  /^(.{3,}?)(bröd|bullar|bönor|chips|dryck|filé|frön|färs|fond|gryn|grädde|gubbar|juice|korv|krydda|kål|kött|lök|medel|melon|mjöl|mjölk|nötter|olja|ost|pasta|peppar|potatis|puré|ris|rötter|skinka|smör|socker|sylt|sås|tomater|yoghurt|ägg)$/;
 const divided = (name) =>
-  name.replace(
-    /([aeiouyåäöé][^aeiouyåäöé\s]*?)(?=(?:(?<!n)[bdfgkpt]r|(?<!n)[bdfghklmnpst]j|[^aeiouyåäöé\s])[aeiouyåäöé])/g,
-    "$1\u00ad",
-  );
+  name.split(" ").map((word) => {
+    const [, head, last] = word.match(LAST) || [0, word];
+    return head.replace(
+      /([aeiouyåäöé][^aeiouyåäöé]*?)(?=(?:(?<!n)[bdfgkpt]r|(?<!n)[bdfghklmnpst]j|[^aeiouyåäöé])[aeiouyåäöé])/g,
+      "$1\u00ad",
+    ) + (last ? "\u00ad" + last : "");
+  }).join(" ");
 // A name on a label with so much room, in letters of `size`: [name, how much smaller they must be]. A long word gets
 // somewhat smaller letters, down to `least`, and a very long one is divided: a name is always read whole.
 export const fitted = (name, room, size, least) => {
-  const f = (words) => room / size / Math.max(...words.map(T.wide)), whole = f(name.split(" "));
+  const f = (words) => room / size / Math.max(...T.cap(words).split(" ").map(T.wide)), whole = f(name);
   if (whole >= least) return [T.cap(name), Math.min(1, whole)];
   const parts = divided(name);
-  return [T.cap(parts), Math.max(least, Math.min(.9, f(parts.replaceAll("\u00ad", "- ").split(" "))))];
+  return [T.cap(parts), Math.max(least, Math.min(.9, f(parts.replaceAll("\u00ad", "- "))))];
 };
 const BAND = 3.4; // the shelf's front edge, where the labels are
 
@@ -92,7 +98,7 @@ const lasts = (days) =>
 /* `k` is what the table lends: its camera and layers, the pan's things, and the way back. */
 export const pantry = (k) => {
   const { root, cam, hud, at, look, napkin, grid, slot, stepper, back, shut, sheet, unsheet, page, kick } = k;
-  const room = el("div.room", { lang: "sv" }), zones = {}, things = new Map();
+  const room = el("div.room", { lang: "sv" }), zones = {}, holds = {}, things = new Map();
   let RY = 230, Z = {}, at1 = null, picked = null, first = false, on = false;
   // Who stands where: a thing keeps its place while you're here, also for when it comes back, and what's new to a
   // place goes last.
@@ -106,10 +112,31 @@ export const pantry = (k) => {
       ...(p === "cupboard" ? [el("span.leaf"), el("span.leaf.right")] : [el("span.leaf")]),
       el("b.sign", {}, PLACES[p]),
     );
-    // What stands in front of the food: the drawers' and the crates' fronts.
-    if (p === "freezer" || p === "produce") zones[p].front = el(`span.front.${p}`);
-    room.append(zones[p], ...(zones[p].front ? [zones[p].front] : []));
+    // Its shelves and what stands on them, which can be taller than the cabinet: then they roll by in it, and a tag
+    // on its edge says how much is further down.
+    const racks = el("div.racks"),
+      hold = el(`div.hold.in-${p}`, {
+        onclick: (e) => e.target.closest(".kept") || (k.size().wide ? unpick() : lean(at1 === p ? null : p)),
+      }, racks),
+      below = el("button.below", {
+        onclick: () =>
+          at1 === p || k.size().wide
+            ? hold.scrollBy({ top: 2 * seats[p].row * k.u(), behavior: "smooth" })
+            : lean(p),
+      });
+    hold.addEventListener("scroll", () => deeper(p), { passive: true });
+    holds[p] = { hold, racks, below };
+    room.append(zones[p], hold, below);
   }
+  const deeper = (p) => {
+    const { hold, below } = holds[p], { ids = [], c, row, long } = seats[p] || {};
+    const end = hold.scrollTop / k.u() + hold.clientHeight / k.u();
+    const n = long
+      ? ids.filter((id, i) => thing(id)?.place === p && (Math.floor(i / c) + .7) * row > end).length
+      : 0;
+    below.hidden = !n;
+    below.textContent = `${n} till`;
+  };
   cam.append(room);
 
   const shelf = () => k.scene().shelf;
@@ -122,50 +149,59 @@ export const pantry = (k) => {
     RY = H + 6;
     Z = stand(W, H, wide, desk);
     at(room, 0, -RY);
-    const names = {};
-    for (const it of shelf()) names[it.name] = (names[it.name] || 0) + 1;
     const seen = new Set();
     // On a phone a name may take two lines, so the shelf is that much further up.
     const lift = wide ? 0 : 2.6, band = BAND + lift;
     for (const p in PLACES) {
       const [x, y, w, h] = Z[p], here = shelf().filter((i) => i.place === p), seat = seats[p] ||= { ids: [] };
-      for (const it of here) seat.ids.includes(it.id) || seat.ids.push(it.id);
-      const ix = x + 2.2, iy = y + 7.5, iw = w - 4.4, ih = h - 9;
+      const iy = y + 7.5, iw = w - 4.4, ih = h - 9;
       // As few across as there is room for, so things are as big as they can be; more when more comes.
       if (seat.w !== w || seat.h !== h) Object.assign(seat, { w, h, c: 3 });
       let c = seat.c;
       const rows = () => Math.max(1, Math.floor(ih / (iw / c * 1.12 + band)));
-      while (rows() * c < here.length && c < 8) c++;
+      // Never so many that a name can't be read.
+      while (rows() * c < here.length && c < Math.max(3, Math.floor(iw / 10))) c++;
       seat.c = c;
-      const n = rows(), row = ih / n, cell = iw / c, size = Math.min(cell * .94, row - band - .6, 17);
+      const n = rows(), fresh = here.map((it) => it.id).filter((id) => !seat.ids.includes(id));
       // What's gone leaves its place empty, until that place is needed.
-      if (seat.ids.length > n * c) seat.ids = seat.ids.filter((id) => here.some((it) => it.id === id));
-      for (const z of [zones[p], zones[p].front]) {
-        if (!z) continue;
-        at(z, x + w / 2, y + h / 2);
-        for (const [v, q] of [["--w", w], ["--h", h], ["--row", row], ["--sh", row - lift]]) {
-          z.style.setProperty(v, q);
-        }
+      if (seat.ids.length + fresh.length > n * c && (fresh.length || here.length <= n * c)) {
+        seat.ids = seat.ids.filter((id) => here.some((it) => it.id === id));
       }
+      seat.ids.push(...fresh);
+      // More than it has room for goes on more shelves, below the ones you see: the last of those is cut in half.
+      const all = Math.ceil(seat.ids.length / c), long = seat.long = all > n;
+      const row = seat.row = ih / (long ? Math.max(1.55, n - .45) : n), cell = iw / c;
+      const size = Math.min(cell * .94, row - band - .6, 17), { hold, racks, below } = holds[p];
+      at(zones[p], x + w / 2, y + h / 2);
+      at(hold, x + w / 2, iy + ih / 2);
+      at(below, x + w / 2, iy + ih - 4);
+      zones[p].style.setProperty("--h", h);
+      hold.style.setProperty("--h", ih);
+      racks.style.setProperty("--h", Math.max(all, n) * row);
+      for (const z of [zones[p], hold]) z.style.setProperty("--w", w);
+      hold.style.setProperty("--row", row);
+      hold.style.setProperty("--sh", row - lift);
+      hold.classList.toggle("long", long);
       zones[p].classList.toggle("empty", !here.length);
       here.forEach((it) => {
         const i = seat.ids.indexOf(it.id);
-        if (i >= n * c) return;
         seen.add(it.id);
         const b = things.get(it.id) || make(it), pile = p === "produce";
+        if (b.parentNode !== racks) rehome(b, racks);
         at(
           b,
-          ix + (i % c + .5) * cell + (pile ? tilt(i * 3, 3) * .12 : 0),
-          iy + (Math.floor(i / c) + 1) * row - band - size / 2 + (p === "freezer" ? 1 : .3),
+          (i % c + .5) * cell - iw / 2 + (pile ? tilt(i * 3, 3) * .12 : 0),
+          (Math.floor(i / c) + 1) * row - band - size / 2 + (p === "freezer" ? 1 : .3),
         );
-        // Too many across for their names to be read: those are for when you lean in.
-        b.classList.toggle("mute", !wide && cell < 10);
         b.style.setProperty("--s", size);
         b.style.setProperty("--c", cell);
         b.style.setProperty("--r", `${tilt(i, pile ? 14 : 4)}deg`);
+        // Two of the same side by side say how much each of them holds, in place of the name.
+        const twin = [i - 1, i + 1].some((j) => here.some((o) => o.id === seat.ids[j] && o.name === it.name));
         // Letters that fit its label.
-        dress(b, it, names[it.name] > 1, cell - 1.9, wide ? 0 : zoom(Z[p]));
+        dress(b, it, twin, cell - 1.9, wide ? 0 : zoom(Z[p]));
       });
+      deeper(p);
     }
     for (const [id, b] of things) {
       if (seen.has(id)) continue;
@@ -180,8 +216,21 @@ export const pantry = (k) => {
     things.set(it.id, b);
     b.dataset.id = it.id;
     grab(b, it.id);
-    room.append(b);
     return b;
+  };
+  // To another place's shelves, from where it is just now.
+  const rehome = (b, racks) => {
+    const was = b.isConnected && b.getBoundingClientRect();
+    racks.append(b);
+    was && put(b, was.x + was.width / 2, was.y + was.height / 2);
+  };
+  // To a spot on the screen, at once.
+  const put = (b, x, y) => {
+    const f = b.parentNode.getBoundingClientRect(), u = k.u();
+    b.classList.add("jump");
+    at(b, (x - f.x - f.width / 2) / u, (y - f.y) / u);
+    void b.offsetWidth;
+    b.classList.remove("jump");
   };
   // `zoom` is how near you come when you lean in, 0 where you don't.
   const dress = (b, it, twin, room, zoom) => {
@@ -245,10 +294,11 @@ export const pantry = (k) => {
       look(z[0] + z[2] / 2, -RY + z[1] + z[3] / 2, s, 0, -12);
     }
     for (const p in zones) {
-      zones[p].classList.toggle("now", at1 === p);
-      zones[p].front?.classList.toggle("now", at1 === p);
+      const { hold, below } = holds[p];
+      for (const n of [zones[p], hold, below]) n.classList.toggle("now", at1 === p);
+      // From afar you see what's at the front, which goes off first.
+      if (at1 !== p && !k.size().wide) hold.scrollTop = 0;
     }
-    things.forEach((b, id) => b.classList.toggle("away", !!z && thing(id)?.place !== at1));
     out.textContent = z ? "Se allt" : "Bordet";
     head.set();
   };
@@ -401,8 +451,20 @@ export const pantry = (k) => {
     tell(`${T.cap(it.name)} står på listan.`, { undo: () => page.push("off_list", { names }) });
     await page.push("add_items", { names });
   };
-  const carryTo = async (it, place) => {
+  // `spot` is where on the screen it was let go.
+  const carryTo = async (it, place, spot) => {
     if (place === it.place) return;
+    // In a cabinet with more than you see at once it goes in where you put it. If something's there, that and the
+    // rest move along.
+    const seat = seats[place];
+    if (seat.long) {
+      const f = holds[place].racks.getBoundingClientRect(), u = k.u();
+      const across = Math.floor((spot[0] - f.x) / f.width * seat.c),
+        down = Math.floor((spot[1] - f.y) / u / seat.row);
+      const i = Math.max(0, down) * seat.c + Math.min(seat.c - 1, Math.max(0, across));
+      seat.ids = seat.ids.map((id) => id === it.id ? null : id);
+      seat.ids.splice(i, thing(seat.ids[i])?.place === place ? 0 : 1, it.id);
+    }
     const cold = place === "freezer", thaws = it.place === "freezer", b = things.get(it.id);
     it.place = place;
     if (cold) it.days = Math.max(it.days ?? 0, FROZEN);
@@ -473,7 +535,7 @@ export const pantry = (k) => {
   const grab = (b, id) => {
     b.addEventListener("pointerdown", (e) => {
       if (e.button) return;
-      const x0 = e.clientX, y0 = e.clientY;
+      const x0 = e.clientX, y0 = e.clientY, rolls = getComputedStyle(b).touchAction === "pan-y";
       let ghost = null, word = null, to = null;
       try {
         b.setPointerCapture(e.pointerId);
@@ -503,6 +565,8 @@ export const pantry = (k) => {
         if (!it) return;
         if (!ghost) {
           if (Math.hypot(x - x0, y - y0) <= 7) return;
+          // Where there's more further down, a finger going up or down is on its way there.
+          if (ev.pointerType === "touch" && rolls && Math.abs(y - y0) > Math.abs(x - x0)) return;
           unpick();
           if (first) firsts(false);
           const r = b.getBoundingClientRect(), f = hud.getBoundingClientRect();
@@ -526,6 +590,9 @@ export const pantry = (k) => {
           to = n;
           word.textContent = says(n, it);
         }
+        // What it says stays on the screen, also at its edge.
+        const f = hud.getBoundingClientRect(), half = word.offsetWidth / 2 + 6;
+        word.style.marginLeft = `${Math.min(f.right - half, Math.max(f.x + half, x)) - x}px`;
       };
       const end = (ev) => {
         b.removeEventListener("pointermove", move);
@@ -543,7 +610,7 @@ export const pantry = (k) => {
         if (to !== pan) letGo(b, ev.clientX, ev.clientY);
         if (to === pan) k.toPan(it);
         else if (to === bag) buy(it);
-        else if (place) carryTo(it, place);
+        else if (place) carryTo(it, place, [ev.clientX, ev.clientY]);
       };
       b.addEventListener("pointermove", move);
       b.addEventListener("pointerup", end);
@@ -554,14 +621,8 @@ export const pantry = (k) => {
     });
   };
   const letGo = (b, x, y) => {
-    const f = hud.getBoundingClientRect(),
-      u = k.u(),
-      x1 = b.style.getPropertyValue("--x"),
-      y1 = b.style.getPropertyValue("--y");
-    b.classList.add("jump");
-    at(b, (x - f.x - f.width / 2) / u, (y - f.y - f.height / 2) / u);
-    void b.offsetWidth;
-    b.classList.remove("jump");
+    const x1 = b.style.getPropertyValue("--x"), y1 = b.style.getPropertyValue("--y");
+    put(b, x, y);
     at(b, x1, y1);
   };
 

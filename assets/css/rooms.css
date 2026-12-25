@@ -1473,15 +1473,21 @@ body:has(.place-plan) {
 .cabinets .edge-label {
   align-self: start;
   margin-top: .12rem;
+  padding-inline: .35rem;
 }
+/* a long word (`--l` letters) gets smaller letters, so it's read whole */
 .cabinets .edge-label b {
-  display: -webkit-box;
+  display: block;
   overflow: hidden;
-  font-size: .92rem;
+  max-height: 2.2em;
+  font-size: clamp(.72rem,calc(5.6rem/(var(--l)*.605)),.92rem);
   line-height: 1.1;
   overflow-wrap: anywhere;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  hyphens: auto;
+}
+.edge-label b::first-letter,
+.tick-name::first-letter {
+  text-transform: uppercase;
 }
 .cabinets .ware > .ware-says {
   display: block;

@@ -95,10 +95,17 @@ the address follows (`assets/js/kitchen_hook.js`): a reload stays in the room, a
 ## The pantry
 
 You look up from the table and the doors swing open (`assets/js/kitchen/pantry.js`). Everything at
-home is on its shelf at once; as many across as there's room for.
+home is on its shelf, as few across as there's room for, and never so many that a name can't be read.
+
+- **More than fits** goes on more shelves further down. The last shelf you see is cut in half and a tag
+  says how many are below, as in the shop. What goes off first is in front. On a phone you lean in and
+  pull the shelves past with a finger (sideways lifts a thing out instead); on a wide screen the wheel or
+  the tag does it where you stand.
+- **A thing keeps its place while you're there.** What's taken out leaves a gap. In a cabinet that rolls, what
+  you carry in goes where you let go of it.
 
 - **Every package is a thing of its own** (SPEC §4): two packs of chicken lie side by side with
-  their weights on the shelf's edge, each with its own date. What's counted, and greens, is one pile.
+  their weights in place of the name, each with its own date. What's counted, and greens, is one pile.
 - **Dates** are tags: red today and tomorrow, yellow for two and three days. Past its last day food
   droops, past its date it has flies. "5 att äta först" dims the rest and offers to find a dish of it;
   what is already past its date is left for you to judge, and Tore offers to look at it, never to cook it.
@@ -107,7 +114,6 @@ home is on its shelf at once; as many across as there's room for.
   (`Tore.Pantry.move/3`). The camera leans back while you carry.
 - **Tap** it for the same as buttons, and Finished. Tap a cabinet to lean in and read the names.
 - Undo takes the greeting's place at the top, for the last thing done.
-
 
 ## The shop
 

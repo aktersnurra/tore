@@ -1,5 +1,6 @@
 /* What every part of the kitchen shares: making elements, food pictures, the dishes on the table and how each is
    cooked (`T.dishes`, `T.scores`, filled from the page by table.js), and the clock. */
+let hand = ""; // the typeface of the scene, wherever it is mounted
 export const T = {
   dishes: {}, // what is on the table or can be put there, by the name the server gave it
   scores: {}, // how each is cooked: parts, and in each part a list of moves
@@ -136,7 +137,7 @@ export const T = {
   // How wide a word is in the kitchen's own bold letters, at a size of 1.
   wide(word) {
     const pen = T.pen ||= document.createElement("canvas").getContext("2d");
-    pen.font = `900 100px ${getComputedStyle(document.querySelector(".tb")).fontFamily}`;
+    pen.font = `900 100px ${hand}`;
     return pen.measureText(word).width / 95;
   },
 
@@ -237,6 +238,7 @@ export const T = {
   // Everything is laid out in one unit, so the kitchen keeps its proportions on any screen.
   // `fn` gets the scene's size in that unit.
   unit(root, fn) {
+    hand = getComputedStyle(root).fontFamily;
     const set = () => {
       // On a desk the app's own shelf hangs along the left (`--rail`), and the kitchen is what's beside it.
       const rail = parseFloat(getComputedStyle(root).paddingLeft) || 0;
@@ -255,6 +257,8 @@ export const T = {
     const ro = new ResizeObserver(set);
     ro.observe(root);
     set();
+    // Words are fitted to their labels again once their letters are here.
+    document.fonts.load(`900 1em ${hand}`).then(set, () => {});
     return () => ro.disconnect();
   },
 };
