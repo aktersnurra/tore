@@ -89,7 +89,7 @@ home is on its shelf at once; as many across as there's room for.
   their weights on the shelf's edge, each with its own date. What's counted, and greens, is one pile.
 - **Dates** are tags: red today and tomorrow, yellow for two and three days. Past its last day food
   droops, past its date it has flies. "5 att äta först" dims the rest and offers to find a dish of it;
-  what is already past its date is left for you to judge.
+  what is already past its date is left for you to judge, and Tore offers to look at it, never to cook it.
 - **Drag** a thing to the pan (find a dish with it), to the bag (buy another) or to another place.
   What that does is said while it's held: into the freezer it keeps three months, out of it two days
   (`Tore.Pantry.move/3`). The camera leans back while you carry.

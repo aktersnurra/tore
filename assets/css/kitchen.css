@@ -382,6 +382,10 @@
   background: var(--sun);
   color: var(--ink1);
 }
+.tb .item.past i {
+  font-size: calc(var(--u)*2.5);
+  padding-inline: calc(var(--u)*.7);
+}
 .tb .item.unsure i {
   background: #fff;
   color: var(--ink1);

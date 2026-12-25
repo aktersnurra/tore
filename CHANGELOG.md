@@ -37,6 +37,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - A tall phone gets a longer table, so the plates have room between them; it goes round again while its edge is the clock.
 - Tore himself stands behind the line you tell him things on: up at the table, looking over the edge of the counter on every other page. He listens while you write, thinks while pi works, nods at the answer, and is asleep late at night until you touch him. An empty chat has him too.
 - The shop has a sign for each department, in the order you walk your store. The paper bag has sides and an inside, the pans and the saucepan have real handles, and the patch of sun keeps to the tablecloth.
+- Tore no longer suggests cooking what is past its date: he says it has gone off and shows you where it stands.
 - Four icons that pointed at nothing (the send button's among them) show again, and a test keeps every icon in the project.
 - Inköp and Hemma open in the kitchen from everywhere: the counter, the drawer, a recipe, and the app's first page. Each room has an address (`/today?at=shop`, `?at=home`), so a reload stays there and the browser's back goes to the table. "Lista" shows the same things as a plain list, with ‹ back to the room, and "Skanna" by the stall opens the barcode scanner.
 - Amounts are written the same everywhere, with a decimal comma ("1,5 l"), and what the AI cost was for is always in words.

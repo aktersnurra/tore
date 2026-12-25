@@ -231,7 +231,7 @@ export const mount = (root, page) => {
   };
   // What is worth knowing when nothing has just happened.
   const greet = () => {
-    const n = scene.note, soon = scene.shelf.filter((i) => i.soon);
+    const n = scene.note, due = scene.shelf.filter((i) => i.soon), soon = due.filter((i) => i.days >= 0);
     if (n) {
       return say(
         n.text + ".",
@@ -245,6 +245,15 @@ export const mount = (root, page) => {
     if (soon.length) {
       const a = soon.filter((i) => i.soon === soon[0].soon).slice(0, 2).map((i) => low(i.name));
       return say(`${T.cap(list(a))}: ${soon[0].soon}. Lägg i pannan så hittar jag en rätt.`);
+    }
+    // Past its date is nothing to cook without looking at it first.
+    const past = [...new Set(due.map((i) => low(i.name)))];
+    if (past.length) {
+      return say(
+        `${past.length > 2 ? `${past.length} saker` : T.cap(list(past))} har gått ut.`,
+        "Se efter",
+        () => (enter(), larder.firsts()),
+      );
     }
     if (days.every((d) => !d.dish)) {
       return say("Bordet är tomt.", "Planera veckan", () => tell("Planera veckan"));
@@ -1091,6 +1100,7 @@ export const mount = (root, page) => {
       const says = it.soon ? tag(it.days) : it.unsure ? "?" : "";
       b.classList.toggle("unsure", !it.soon && it.unsure);
       b.classList.toggle("mild", !!it.soon && it.days > 1);
+      b.classList.toggle("past", !!it.soon && it.days < 0);
       b.setAttribute(
         "aria-label",
         `${it.name}${it.soon ? `, ${it.soon}` : it.unsure ? ", kanske slut" : ""}, lägg i pannan`,

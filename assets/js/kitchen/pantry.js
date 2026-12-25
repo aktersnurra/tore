@@ -218,14 +218,14 @@ export const pantry = (k) => {
   const greet = () => {
     clearTimeout(quiet);
     quiet = null;
-    const n = soon().length;
+    const past = soon().filter((i) => i.days < 0).length, n = soon().length - past;
     head.replaceChildren(
       el("h2", {}, "Hemma"),
-      n
+      n || past
         ? el(
           "button.sun",
           { "aria-pressed": first, onclick: () => firsts(!first) },
-          `${n} att äta först`,
+          n ? `${n} att äta först` : `${past} har gått ut`,
         )
         : el("p", {}, shelf().length ? "Inget håller på att bli gammalt." : "Det du handlar hamnar här."),
     );
@@ -254,8 +254,12 @@ export const pantry = (k) => {
     // What has gone past its date is for you to judge, so it isn't cooked without asking.
     const three = soon().filter((i) => i.days >= 0).slice(0, 3);
     near.replaceChildren(napkin(
-      "Ät det här först",
-      [...groups].map(([when, names]) => `${T.cap(k.list([...new Set(names)]))}: ${when}.`).join(" "),
+      three.length ? "Ät det här först" : "Har gått ut",
+      three.length
+        ? [...groups].map(([when, names]) => `${T.cap(k.list([...new Set(names)]))}: ${when}.`).join(" ")
+        : `${
+          T.cap(k.list([...new Set([...groups.values()].flat())]))
+        }. Titta och lukta, och tryck på det som ska bort.`,
       three.length > 0 && el("button.main", {
         onclick: () => {
           k.emptyPan();
@@ -500,6 +504,7 @@ export const pantry = (k) => {
       // The doors swing open once you're there.
       setTimeout(() => on && room.classList.add("open"), T.still.matches ? 0 : 240);
     },
+    firsts: () => firsts(true),
     shut() {
       if (!on) return;
       on = first = false;
