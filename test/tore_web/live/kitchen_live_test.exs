@@ -34,9 +34,9 @@ defmodule ToreWeb.KitchenLiveTest do
     recipe
   end
 
-  defp plan(recipe, date) do
-    {:ok, _} =
-      Planning.assign_recipe(home_scope(), plan_id(date), Streams.slot_key(date), recipe.id, 4)
+  defp plan(recipe, date, meal \\ :dinner) do
+    key = Streams.slot_key(date, meal)
+    {:ok, _} = Planning.assign_recipe(home_scope(), plan_id(date), key, recipe.id, 4)
 
     recipe
   end
@@ -414,6 +414,26 @@ defmodule ToreWeb.KitchenLiveTest do
 
       send_event(view, "cooked", %{dish: "r#{salmon.id}x4", sides: [], day: iso(1)})
       assert ["r#{stew.id}x4", "r#{salmon.id}x4"] == view |> plates() |> Enum.take(2)
+      # It's ready when its day comes, and nothing is bought for it.
+      assert [%{"made" => false}, %{"made" => true}] =
+               view |> data("scene") |> Map.fetch!("days") |> Enum.take(2)
+
+      send_event(view, "undo", %{})
+
+      assert [%{"done" => done}, %{"made" => false}] =
+               view |> data("scene") |> Map.fetch!("days") |> Enum.take(2)
+
+      assert done
+    end
+
+    test "tomorrow's lunch made this evening keeps its day, and is ready then", %{conn: conn} do
+      soup = plan(dish("Soppa"), day(1), :lunch)
+      {:ok, view, _html} = live(conn, ~p"/today")
+
+      send_event(view, "cooked", %{dish: "r#{soup.id}x4", sides: [], day: "#{iso(1)}-lunch"})
+
+      assert %{"lunch" => %{"made" => true, "done" => nil}} =
+               view |> data("scene") |> Map.fetch!("days") |> Enum.at(1)
     end
 
     test "a recipe's Laga lays it on the table, for the servings asked and with its swaps", %{

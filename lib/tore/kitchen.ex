@@ -152,6 +152,7 @@ defmodule Tore.Kitchen do
       out: State.eating_out?(slot),
       off: !!(slot && slot.skipped && not State.eating_out?(slot)),
       done: cooked(recipe, date, today),
+      made: made?(recipe, slot),
       lunch: plate(on.lunch, planned(on.lunch, recipes), date, today),
       # A plate for lunch is set out on these, empty; any day can have one.
       lunch_day: on.lunch_day
@@ -161,7 +162,11 @@ defmodule Tore.Kitchen do
   defp plate(_slot, nil, _date, _today), do: nil
 
   defp plate(slot, recipe, date, today),
-    do: %{dish: key(recipe, slot.servings), done: cooked(recipe, date, today)}
+    do: %{
+      dish: key(recipe, slot.servings),
+      done: cooked(recipe, date, today),
+      made: made?(recipe, slot)
+    }
 
   # What's baked stands on its own, with the day it's for: buns are nobody's dinner.
   defp bake(date, slot, recipes) do
@@ -194,6 +199,9 @@ defmodule Tore.Kitchen do
     do: if(Tore.Clock.date_of(at) == today, do: DateTime.to_unix(at, :millisecond))
 
   defp cooked(_recipe, _date, _today), do: nil
+
+  # Cooked on an earlier day, for this one: it only has to be warmed.
+  defp made?(recipe, slot), do: recipe != nil and slot.leftover
 
   defp flag(date, today) do
     case Date.diff(date, today) do

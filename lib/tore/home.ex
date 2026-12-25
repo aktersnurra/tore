@@ -233,6 +233,8 @@ defmodule Tore.Home do
   end
 
   # What tomorrow's dish needs that isn't at home, and isn't on this week's or its week's list.
+  defp missing_for(_scope, %{made: true}, _items), do: []
+
   defp missing_for(scope, %{status: :assigned, recipe_id: id, date: date}, items)
        when is_integer(id) do
     case Tore.Recipes.get_many(scope, [id]) do

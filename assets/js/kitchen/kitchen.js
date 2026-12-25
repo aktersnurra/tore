@@ -428,7 +428,11 @@ import { FOOD, T } from "./core";
     const setText = (s) => {
       text.textContent = s.text;
       const n = s.text.length;
-      text.className = n > 84 ? "xxs" : n > 39 ? "xs" : n > 28 ? "s" : "";
+      // By how much there is to say, and then until its longest word has room.
+      const sizes = ["", "s", "xs", "xxs"];
+      let size = n > 84 ? 3 : n > 39 ? 2 : n > 28 ? 1 : 0;
+      text.className = sizes[size];
+      while (size < 3 && text.scrollWidth > text.clientWidth) text.className = sizes[++size];
     };
     const put = (n, p) => {
       n.style.setProperty("--x", p.x);
@@ -1285,6 +1289,8 @@ import { FOOD, T } from "./core";
     const chop = async (my) => {
       const H = pos.hand, items = [...new Set(held.map((n) => n.item))];
       for (const j of items) {
+        // Pressed on meanwhile: what lay on the board is on its way.
+        if (my !== turn) return;
         const mine = held.filter((n) => n.item === j), { C, size, ox } = mine[0];
         for (let c = 1; c < C; c++) {
           if (my !== turn) return;

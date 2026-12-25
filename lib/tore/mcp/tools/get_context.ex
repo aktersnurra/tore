@@ -81,6 +81,7 @@ defmodule Tore.Mcp.Tools.GetContext do
         recipe_id: nil,
         recipe_title: nil,
         servings: nil,
+        made: false,
         pinned: false,
         lunch: nil,
         bake: nil,

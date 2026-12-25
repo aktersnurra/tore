@@ -327,6 +327,15 @@ defmodule Tore.Planning do
     run(scope, plan_id, %Commands.UnpinSlot{slot_key: slot_key})
   end
 
+  @doc """
+  What's planned there is cooked already and only has to be warmed, as leftovers do: nothing is
+  bought for it, and nothing it takes is missing.
+  """
+  @spec mark_made(Scope.t(), String.t(), String.t()) :: {:ok, [Events.t()]} | {:error, term()}
+  def mark_made(%Scope{} = scope, plan_id, slot_key) do
+    run(scope, plan_id, %Commands.MarkLeftover{slot_key: slot_key})
+  end
+
   def skip_meal(%Scope{} = scope, plan_id, slot_key) do
     run(scope, plan_id, %Commands.SkipMeal{slot_key: slot_key})
   end

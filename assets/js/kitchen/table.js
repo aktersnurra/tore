@@ -135,6 +135,7 @@ export const mount = (root, page) => {
         flag: "Lunch",
         dish: d.lunch?.dish || null,
         done: d.lunch?.done || null,
+        made: !!d.lunch?.made,
         // On a free day an empty plate is set out, while there's still time for lunch.
         offered: d.lunch_day && !(today && T.today > 14 * 60),
       });
@@ -319,7 +320,13 @@ export const mount = (root, page) => {
           dish.name,
           ...(extras[d.key] || []).filter((k) => dishes[k]).map((k) => `med ${low(dishes[k].name)}`),
         ]
-          .join(" ") + (over ? ", uppäten" : d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
+          .join(" ") + (over
+            ? ", uppäten"
+            : d.done
+            ? (d.meal === "bake" ? ", bakat" : ", lagad")
+            : d.made
+            ? ", redan lagad"
+            : "")
         : d.out
         ? "ni äter ute"
         : d.off
@@ -349,6 +356,7 @@ export const mount = (root, page) => {
     if (dish && d.done && !over && d.meal !== "bake") {
       p.append(el("span.steam", {}, el("i"), el("i"), el("i")));
     }
+    if (dish && d.made && !d.done) p.append(el("span.dome"));
   };
   // The small plates beside a dinner keep to the side where its lunch isn't.
   const besides = (d) => {
@@ -397,6 +405,7 @@ export const mount = (root, page) => {
         d.out,
         d.off,
         !!d.done,
+        !!d.made,
         eaten(d),
         dishes[d.dish] && dishes[d.dish].raw.length,
         extras[d.key],
@@ -424,11 +433,12 @@ export const mount = (root, page) => {
     const A = day(a), B = day(b), p = plates[a], q = plates[b];
     // Only a dinner is eaten out or skipped: that doesn't follow to a lunch.
     const held = (s, to) =>
-      s.dish ? { dish: s.dish, out: false, off: false, done: s.done } : {
+      s.dish ? { dish: s.dish, out: false, off: false, done: s.done, made: s.made } : {
         dish: null,
         out: to.meal === "dinner" && !!s.out,
         off: to.meal === "dinner" && !!s.off,
         done: null,
+        made: false,
       };
     const [ha, hb] = [held(A, B), held(B, A)];
     Object.assign(A, hb);
@@ -463,7 +473,7 @@ export const mount = (root, page) => {
     asked = null;
     delete extras[key];
     keepSides();
-    Object.assign(d, { dish: id, out: false, off: false, done: null });
+    Object.assign(d, { dish: id, out: false, off: false, done: null, made: false });
     set();
     say(
       `${T.short(dishes[id])} ${d.name}${was ? `, i stället för ${low(T.short(was))}` : ""}.`,
@@ -477,7 +487,7 @@ export const mount = (root, page) => {
     const text = `${none} ${d.name.replace("till lunch ", "")}.`;
     if (!out && !d.dish && !d.out) return say(text);
     delete extras[key];
-    Object.assign(d, { dish: null, out, off: !out && d.meal === "dinner", done: null });
+    Object.assign(d, { dish: null, out, off: !out && d.meal === "dinner", done: null, made: false });
     home();
     say(out ? `Ni äter ute ${d.name}.` : text, "Ångra", undo);
     await page.push("clear", { day: key, out });
@@ -812,8 +822,18 @@ export const mount = (root, page) => {
   // Over a plate: what it takes lies round it, what is missing first, and stays where it was laid.
   let lies = [];
   const lean = (key, again) => {
-    const d = day(key), dish = dishes[d.dish];
+    const d = day(key);
+    let dish = dishes[d.dish];
     if (!dish) return home();
+    // Cooked already, it takes nothing more.
+    if (d.made) {
+      dish = {
+        ...dish,
+        lacks: [],
+        waits: [],
+        parts: dish.parts.map(([i, a, n, , id]) => [i, a, n, "home", id]),
+      };
+    }
     // Back from the clock: everything goes back on the table before the plate is lifted again.
     if (root.classList.contains("laying")) home();
     const rank = { missing: 0, listed: 1, unsure: 2, home: 3 };
@@ -893,7 +913,9 @@ export const mount = (root, page) => {
         [
           `${T.cap(d.name)}, ${T.long(dish.min)}, för ${dish.servings}.`,
           beside.length > 0 && `Med ${list(beside.map((k) => low(dishes[k].name)))}.`,
-          onList
+          d.made
+            ? "Redan lagad, bara att värma."
+            : onList
             ? `${T.cap(list(few(just)))} ligger på listan.`
             : dish.lacks.length
             ? `${T.cap(list(few(dish.lacks)))} saknas.`
@@ -1193,6 +1215,7 @@ export const mount = (root, page) => {
       const d = day(key);
       if (d && d.dish === plan.ids[0]) {
         d.done = dateOf(key) === days[0].key ? Date.now() : null;
+        d.made = !d.done;
         plates[key].looks = null;
         set();
       }

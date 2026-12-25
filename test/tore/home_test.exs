@@ -105,6 +105,12 @@ defmodule Tore.HomeTest do
 
       assert %{tomorrow: :planned, tomorrow_missing: ["lax"]} =
                Home.facts(scope, @tuesday_evening)
+
+      # Cooked already, it takes nothing more.
+      {:ok, _} = Planning.mark_made(scope, Streams.plan(scope, @monday), "wed_dinner")
+
+      assert %{tomorrow: :planned, tomorrow_missing: []} =
+               Home.facts(scope, @tuesday_evening)
     end
 
     test "only true notes are offered, and the fixed rule says them when it's time" do

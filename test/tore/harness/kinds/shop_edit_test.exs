@@ -62,6 +62,23 @@ defmodule Tore.Harness.Kinds.ShopEditTest do
     assert {:ok, %KitchenRun{status: :reverted}} = undo(bubble)
   end
 
+  test "nothing is bought for a meal that's cooked already, or skipped", %{ctx: ctx} do
+    monday = Streams.monday(Tore.Clock.today())
+    plan = Streams.plan(home_scope(), monday)
+
+    for {day, food} <- [{"mon", "morot"}, {"tue", "lax"}, {"wed", "ris"}] do
+      attrs = %{title: food, base_servings: 4, ingredients: [%{name: food}]}
+      {:ok, recipe} = Recipes.create(home_scope(), attrs)
+      {:ok, _} = Planning.assign_recipe(home_scope(), plan, "#{day}_dinner", recipe.id, 4)
+    end
+
+    {:ok, _} = Planning.mark_made(home_scope(), plan, "mon_dinner")
+    {:ok, _} = Planning.skip_meal(home_scope(), plan, "tue_dinner")
+    Dispatch.generate_shopping_list_from_plan(monday, ctx)
+
+    assert [%{name: "ris"}] = list(monday)
+  end
+
   test "building the week's list replaces it and offers no undo", %{ctx: ctx} do
     monday = Streams.monday(Tore.Clock.today())
     plan = Streams.plan(home_scope(), monday)

@@ -449,7 +449,7 @@ defmodule ToreWeb.KitchenLive do
           scope |> Recipes.get!(id) |> Recipes.uses(servings)
         end)
 
-    befores = bring_to_today(socket, params["day"], dish)
+    befores = plate_up(socket, params["day"], id)
     :ok = Recipes.record_used(scope, id)
     used = Pantry.use_up(scope, uses)
     # Tomorrow is what's next now, so the note is worth picking again.
@@ -584,20 +584,31 @@ defmodule ToreWeb.KitchenLive do
     do: {Tore.Streams.plan(scope, Tore.Streams.monday(date)), Tore.Streams.slot_key(date, meal)}
 
   # What was cooked is eaten today, so another day's dinner or buns come to today. A lunch is often
-  # made the evening before, and so is a second dinner, when today's is eaten: those keep their day.
-  # Says what the plan was, for Ångra.
-  defp bring_to_today(%{assigns: %{scene: scene, current_scope: scope}}, day, dish) do
-    [first | later] = scene.days
-    today = Tore.Clock.today()
+  # made the evening before, and so is a second dinner, when today's is eaten: those keep their day,
+  # and are ready when it comes. Says what the plan was, for Ångra.
+  defp plate_up(_socket, nil, _recipe_id), do: %{}
 
-    with true <- first.key == Date.to_iso8601(today) and first.done == nil,
-         %{} <- Enum.find(later ++ scene.bakes, &(&1.key == day and &1.dish == dish)),
-         {date, meal} = place when date != today <- Kitchen.place(day) do
-      befores = befores(scope, [place, {today, meal}])
-      :ok = Planning.bring_to(scope, place, today)
-      befores
-    else
-      _ -> %{}
+  defp plate_up(%{assigns: %{scene: scene, current_scope: scope}}, day, recipe_id) do
+    {date, meal} = place = Kitchen.place(day)
+    {plan_id, key} = slot_of(scope, place)
+    {:ok, plan} = Planning.load_plan(scope, plan_id)
+    today = Tore.Clock.today()
+    first = hd(scene.days)
+    eaten? = first.key != Date.to_iso8601(today) or first.done != nil
+
+    cond do
+      Date.compare(date, today) != :gt or get_in(plan.slots, [key, :recipe_id]) != recipe_id ->
+        %{}
+
+      meal == :lunch or eaten? ->
+        befores = befores(scope, [place])
+        {:ok, _events} = Planning.mark_made(scope, plan_id, key)
+        befores
+
+      true ->
+        befores = befores(scope, [place, {today, meal}])
+        :ok = Planning.bring_to(scope, place, today)
+        befores
     end
   end
 

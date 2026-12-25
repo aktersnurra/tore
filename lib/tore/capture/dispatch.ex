@@ -177,6 +177,8 @@ defmodule Tore.Capture.Dispatch do
         recipe_ids =
           state.slots
           |> Map.values()
+          # Nothing is bought for a meal that's skipped, or cooked already.
+          |> Enum.reject(&(&1.skipped or &1.leftover))
           |> Enum.map(& &1[:recipe_id])
           |> Enum.reject(&is_nil/1)
           |> Enum.uniq()
