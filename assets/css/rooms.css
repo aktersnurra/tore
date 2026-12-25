@@ -1292,7 +1292,7 @@ body:has(.place-plan) {
   text-decoration-thickness: .08rem;
   text-underline-offset: .22rem;
 }
-@media (min-width: 64rem) {
+@media (min-width: 78rem) {
   .place-bar {
     justify-content: center;
     width: fit-content;

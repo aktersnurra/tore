@@ -91,6 +91,7 @@ defmodule ToreWeb.TabBarLive do
     <nav
       id="tab-bar"
       phx-hook=".Here"
+      phx-mounted={JS.ignore_attributes(["data-ducks"])}
       data-role="tab-bar"
       data-at-table={@at_table}
       aria-label={gettext("Tabs")}
@@ -205,6 +206,17 @@ defmodule ToreWeb.TabBarLive do
           this.el.addEventListener("input", e =>
             tore.style.setProperty("--look", Math.min(e.target.value.length, 24) / 24))
           tore.addEventListener("click", () => line()?.focus())
+          // Over a page he ducks behind the counter while you scroll down it, so he's never in the way of what you
+          // read, and looks up again when you turn back or get to its end.
+          let last = 0
+          this.duck = () => {
+            const at = window.scrollY, end = at + innerHeight >= document.documentElement.scrollHeight - 8
+            if (at < 40 || end || at < last - 4) this.el.removeAttribute("data-ducks")
+            else if (at > last + 4) this.el.setAttribute("data-ducks", "")
+            else return
+            last = at
+          }
+          window.addEventListener("scroll", this.duck, {passive: true})
           // Said at the table: the kitchen passes it on, and shows the answer.
           this.el.addEventListener("submit", e => {
             e.preventDefault()
@@ -225,6 +237,7 @@ defmodule ToreWeb.TabBarLive do
           window.removeEventListener("tore:here", this.report)
           window.removeEventListener("tore:mood", this.mood)
           window.removeEventListener("tore:unsaid", this.unsaid)
+          window.removeEventListener("scroll", this.duck)
         }
       }
     </script>

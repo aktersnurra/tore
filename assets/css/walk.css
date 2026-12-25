@@ -411,6 +411,21 @@ body:has(#kitchen:not(.inside)) .tore-self {
     pointer-events: none;
   }
 }
+/* down a page he ducks behind the counter (tab_bar_live.ex) */
+@media (max-width: 63.99rem) {
+  .kitchen-bar :is(.tore-self,.tore-hands) {
+    transition: translate .4s var(--ease-spring);
+  }
+  .kitchen-bar[data-ducks]:not([data-at-table]) .tore-self {
+    translate: 0 70%;
+    transition: translate .22s cubic-bezier(.4,0,.8,.4);
+  }
+  .kitchen-bar[data-ducks]:not([data-at-table]) .tore-hands {
+    z-index: 0;
+    translate: 0 110%;
+    transition: translate .14s;
+  }
+}
 body:has(#kitchen.desk .kk .scene.on) :is(.tore,.tore-hands,.tore-self) {
   scale: .3;
   opacity: 0;
