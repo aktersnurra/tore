@@ -501,8 +501,7 @@ defmodule ToreWeb.RecipeLiveTest do
       render_click(lv, "toggle_recipe_menu")
 
       lv |> element(~s([data-role="toggle-favorite"])) |> render_click()
-      assert [%{id: id}] = Recipes.list_favorites(home_scope())
-      assert id == recipe.id
+      assert %{favorite: true} = Recipes.get(home_scope(), recipe.id)
 
       render_click(lv, "toggle_recipe_menu")
 
@@ -510,7 +509,7 @@ defmodule ToreWeb.RecipeLiveTest do
                "Ta bort från favoriter"
 
       lv |> element(~s([data-role="toggle-favorite"])) |> render_click()
-      assert Recipes.list_favorites(home_scope()) == []
+      assert %{favorite: false} = Recipes.get(home_scope(), recipe.id)
     end
   end
 

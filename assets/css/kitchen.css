@@ -1841,7 +1841,8 @@
   inset: 0;
   z-index: -1;
   background: linear-gradient(#14255c26,#0000 14%),#fff;
-  clip-path: polygon(0 0,100% 0,100% 94%,92.900% 100%,85.700% 94%,78.600% 100%,71.400% 94%,64.300% 100%,57.100% 94%,50% 100%,42.900% 94%,35.700% 100%,28.600% 94%,21.400% 100%,14.300% 94%,7.100% 100%,0 94%);
+  clip-path: polygon(0 0,100% 0,100% 94%,92.900% 100%,85.700% 94%,78.600% 100%,71.400% 94%,64.300% 100%,57.100% 94%,50% 100%,42.900% 94%,35.700% 100%,28.600%
+    94%,21.400% 100%,14.300% 94%,7.100% 100%,0 94%);
 }
 .tb .till::after {
   content: '';
@@ -3902,10 +3903,12 @@
   background: none;
   box-shadow: none;
 }
-html[data-kitchen-busy] .kitchen-bar {
-  translate: 0 110%;
-  visibility: hidden;
-  transition: translate .3s cubic-bezier(.4,0,.8,.4), visibility 0s .3s;
+@media (max-width: 63.99rem) {
+  html[data-kitchen-busy] .kitchen-bar {
+    translate: 0 110%;
+    visibility: hidden;
+    transition: translate .3s cubic-bezier(.4,0,.8,.4), visibility 0s .3s;
+  }
 }
 .bar-thing {
   display: grid;
@@ -3921,12 +3924,12 @@ html[data-kitchen-busy] .kitchen-bar {
   font-weight: 700;
   letter-spacing: 0;
 }
-.bar-thing svg {
-  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+.bar-thing .thing {
+  width: 40px;
+  height: 40px;
 }
-.bar-thing[aria-current] svg,
-.bar-thing[aria-expanded="true"] svg {
-  transform: scale(1.08) translateY(-2px);
+.bar-thing[aria-current] .tab-label {
+  color: #ffd84d;
 }
 .bar-tell {
   flex: 1;
@@ -3974,20 +3977,45 @@ html[data-kitchen-busy] .kitchen-bar {
   opacity: 0;
   pointer-events: none;
 }
-/* Beside the sidebar only the line to Tore is left, and only at the table. */
+.bar-thing.only-wide {
+  display: none;
+}
+/* On a wide screen the counter is long enough for everything to stand on it. */
 @media (min-width: 64rem) {
-  .kitchen-bar {
-    display: none;
-  }
+  .kitchen-bar,
   .kitchen-bar[data-at-table] {
-    display: flex;
-    left: 248px;
+    gap: clamp(2px,.7vw,14px);
+    padding: 0 24px 10px;
+    height: 92px;
+    align-items: end;
+    background: linear-gradient(#2b8568 0 6px,#17644d 6px);
+    box-shadow: 0 -10px 24px -14px #0f463666;
   }
-  .kitchen-bar .bar-thing {
+  .bar-thing {
+    width: auto;
+    min-width: 80px;
+  }
+  .bar-thing.only-phone {
     display: none;
+  }
+  .bar-thing.only-wide {
+    display: grid;
   }
   #kitchen {
-    left: 248px;
+    bottom: 86px;
+  }
+  .bar-thing .thing {
+    width: 58px;
+    height: 58px;
+    margin-top: -22px;
+  }
+  .bar-thing .tab-label {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .bar-tell {
+    margin: 0 clamp(6px,1.4vw,28px) 6px;
+    max-width: 380px;
   }
 }
 
@@ -4070,17 +4098,6 @@ html[data-kitchen-busy] .kitchen-bar {
   background: #ffd84d;
   box-shadow: none;
   color: #27183f;
-}
-.kitchen-drawer nav a svg {
-  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
-}
-.kitchen-drawer nav a:active svg {
-  transform: rotate(-6deg) scale(1.08);
-}
-.menu-place {
-  min-height: 42px;
-  font: 700 16px/1.2 var(--font-hand);
-  padding-inline: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
   .kitchen-bar,

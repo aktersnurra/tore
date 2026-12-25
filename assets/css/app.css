@@ -3,6 +3,7 @@
 
 @import "tailwindcss" source(none);
 @import "./kitchen.css";
+@import "./walk.css";
 @source "../css";
 @source "../js";
 @source "../../lib/tore_web";
@@ -388,8 +389,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .place-words { padding-bottom: 22px; min-width: 0; }
 .place-words :is(p, a) { color: inherit; }
 .place-words p { font-size: 15px; font-weight: 500; line-height: 1.35; margin-top: 3px; text-wrap: balance; }
-.place-thing { width: 92px; height: 92px; flex: none; margin-bottom: 4px; transform-origin: 50% 100%; animation: thing-in 520ms var(--ease-spring) backwards; }
-@keyframes thing-in { from { transform: scaleY(0.7) translateY(-14px); opacity: 0; } }
+.place-thing { width: 92px; height: 92px; flex: none; margin-bottom: 4px; }
 .place-corner { position: absolute; right: -8px; top: calc(env(safe-area-inset-top) + 4px); z-index: 2; }
 .place:has(.place-corner) { min-height: calc(env(safe-area-inset-top) + 150px); }
 .place .icon-btn { color: inherit; }
@@ -675,21 +675,13 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 @keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
 .scrim { animation: scrim-in var(--dur-base) var(--ease-out) both; }
 
-/* The menu slides in from the left edge */
+/* A panel slides in from the left edge */
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
 .drawer { animation: drawer-in var(--dur-slow) var(--ease-out) both; }
 /* A receipt slides in from the right: over the page on a phone, beside it on a laptop */
 @keyframes peek-in { from { transform: translateX(100%); } to { transform: none; } }
 /* backwards, not both: once in, the closing slide (phx-remove) owns the transform */
 .peek { animation: peek-in var(--dur-slow) var(--ease-out) backwards; }
-.menu-sec { margin: 16px 6px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.menu-row {
-  display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 6px;
-  border-radius: var(--r-sm); font-size: 15px; color: var(--text); white-space: nowrap;
-}
-.menu-row.is-current { background: var(--sunken); font-weight: 600; }
-.menu-count { margin-left: auto; padding-left: 8px; font-size: 13px; color: var(--muted); font-weight: 400; }
-
 /* The scanner's frame: quiet until the camera runs, then an ink ring that pulses once per
    pack caught */
 .scanner-frame {
@@ -704,17 +696,6 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 @keyframes caught { 0% { transform: translateY(-50%) scale(1); } 40% { transform: translateY(-50%) scale(1.06); outline-width: 4px; } 100% { transform: translateY(-50%) scale(1); } }
 .scanner-view.caught .scanner-frame { animation: caught var(--dur-slow) var(--ease-spring); }
 }
-
-/* ── Page changes: a short cross-fade; a dish's photograph travels with you ── */
-::view-transition-old(root), ::view-transition-new(root) {
-  animation-duration: var(--dur-base);
-  animation-timing-function: var(--ease-out);
-}
-::view-transition-group(*) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease-out); }
-::view-transition-image-pair(*) { isolation: auto; }
-/* A travelling photograph is drawn outside its frame's clip, so each one rounds its own corners
-   (`rounded-[inherit]`); otherwise they're square until it lands. */
-#tab-bar { view-transition-name: tab-bar; }
 
 /* ── Slot modal panels ──────────────────────────────────────────────────── */
 /* Two panels: front slides out left, back slides in from right (and vice versa) */

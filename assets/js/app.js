@@ -27,6 +27,7 @@ import LongPress from "./long_press"
 import Kitchen from "./kitchen_hook"
 import Scanner from "./scanner"
 import Swipe from "./swipe"
+import {setOff, shutDrawer} from "./walk"
 
 import topbar from "../vendor/topbar"
 
@@ -39,8 +40,9 @@ const AutoDismiss = {
 }
 
 // A page change (navigate or patch), or a `tore:transition` event, patches the page inside a view
-// transition: a short cross-fade, and a dish's photograph travels to where it lands (its
-// `view-transition-name` is the same on both sides). Other patches apply as they come.
+// transition: a walk to another place (./walk.js) or a short cross-fade within one, where a dish's
+// photograph travels to where it lands (its `view-transition-name` is the same on both sides). Other
+// patches apply as they come.
 let transitionNext = false
 let waiting = null
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -64,14 +66,21 @@ const liveSocket = new LiveSocket("/live", Socket, {
     // the tray opens, vanished that way).
     onDocumentPatch(start) {
       if (waiting) return waiting.push(start)
-      if (!transitionNext || !document.startViewTransition || reducedMotion.matches) return start()
+      if (!transitionNext) return start()
       transitionNext = false
+      const arrived = setOff()
+      if (!document.startViewTransition || reducedMotion.matches) {
+        start()
+        shutDrawer(liveSocket.js())
+        return arrived()
+      }
       waiting = []
       document.startViewTransition(() => {
         const queued = [start, ...waiting]
         waiting = null
         queued.forEach(patch => patch())
-      })
+        shutDrawer(liveSocket.js())
+      }).finished.finally(arrived)
     },
   },
 })

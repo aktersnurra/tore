@@ -421,8 +421,6 @@ defmodule Tore.RecipesTest do
       for sort <- [:alphabetical, :last_used, :recently_added] do
         assert [%{title: "Gamma"} | _] = Recipes.list(home_scope(), sort: sort)
       end
-
-      assert [%{title: "Gamma"}] = Recipes.list_favorites(home_scope())
     end
   end
 

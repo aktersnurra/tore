@@ -1,0 +1,328 @@
+/* ── Walking between the places of the app (../js/walk.js), and the small moves of its things ── */
+
+/* Within a place: a short cross-fade, and a dish's photograph travels to where it lands. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(*) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
+}
+/* A travelling photograph is drawn outside its frame's clip, so each one rounds its own corners
+   (`rounded-[inherit]`); otherwise they're square until it lands. */
+::view-transition-image-pair(*) {
+  isolation: auto;
+}
+#tab-bar {
+  view-transition-name: tab-bar;
+}
+
+/* The open drawer shuts by itself, over whatever happens behind it. */
+.kitchen-drawer[data-open] nav {
+  view-transition-name: drawer;
+}
+::view-transition-group(drawer) {
+  z-index: 2;
+}
+::view-transition-old(drawer):only-child {
+  animation: shut .3s cubic-bezier(.4,0,.8,.4) both;
+}
+@keyframes shut {
+  to {
+    transform: translateY(102%);
+  }
+}
+
+/* To another place: the page slides the way it lies. */
+html[data-walk] {
+  --walk: .62s linear(0,.028 3%,.112 7%,.398 17%,.627 26%,.794 35%,.898 44%,.96 54%,.99 66%,1 80%,1);
+}
+html[data-walk]::view-transition-old(root),
+html[data-walk]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: walk-off var(--walk) both;
+}
+html[data-walk]::view-transition-new(root) {
+  animation-name: walk-on;
+}
+@keyframes walk-off {
+  to {
+    translate: calc(var(--walk-x)*-100vw) calc(var(--walk-y)*-100vh);
+  }
+}
+@keyframes walk-on {
+  from {
+    translate: calc(var(--walk-x)*100vw) calc(var(--walk-y)*100vh);
+  }
+}
+
+/* Its thing is carried there, in an arc, from where it stood on the counter or lay in the drawer, and the last one is
+   carried back. */
+.place-thing,
+#tab-bar .carried,
+.kitchen-drawer[data-open] .carried {
+  view-transition-name: var(--as);
+  view-transition-class: thing;
+}
+@media (min-width: 64rem) {
+  .kitchen-drawer[data-open] .carried {
+    view-transition-name: none;
+  }
+}
+::view-transition-group(*.thing) {
+  z-index: 3;
+  animation-duration: .62s;
+  animation-timing-function: cubic-bezier(.45,.05,.25,1);
+}
+::view-transition-image-pair(*.thing) {
+  transform-origin: 50% 80%;
+}
+html[data-walk]::view-transition-image-pair(*.thing) {
+  animation: carry .62s ease-in-out;
+}
+::view-transition-old(*.thing) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(*.thing) {
+  animation: none;
+  height: 100%;
+}
+/* What only one of the pages has comes or goes with it. */
+html[data-walk]::view-transition-old(*.thing):only-child {
+  opacity: 1;
+  animation: walk-off var(--walk) both;
+}
+html[data-walk]::view-transition-new(*.thing):only-child {
+  animation: walk-on var(--walk) both;
+}
+@keyframes carry {
+  45% {
+    transform: translateY(-34%) scale(1.14) rotate(-7deg);
+  }
+}
+
+/* The table isn't carried: the little one grows into it, and is there again when you leave. */
+html[data-walk]::view-transition-old(thing-table):only-child {
+  animation: into-table .45s ease-in both;
+}
+html[data-walk]::view-transition-new(thing-table):only-child {
+  animation: from-table .5s .12s cubic-bezier(.3,1.5,.5,1) both;
+}
+@keyframes into-table {
+  to {
+    transform: translate(30vw,-46vh) scale(7);
+    opacity: 0;
+  }
+}
+@keyframes from-table {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* While it's away, its print is left where it stood. */
+body:has(#kitchen) :is(#tab-bar,#drawer) [data-thing="table"],
+body:has(.place-plan .place-thing) :is(#tab-bar,#drawer) [data-thing="plan"],
+body:has(.place-shop .place-thing) :is(#tab-bar,#drawer) [data-thing="shop"],
+body:has(.place-home .place-thing) :is(#tab-bar,#drawer) [data-thing="home"],
+body:has(.place-recipes .place-thing) :is(#tab-bar,#drawer) [data-thing="recipes"],
+body:has(.place-deals .place-thing) :is(#tab-bar,#drawer) [data-thing="deals"],
+body:has(.place-budget .place-thing) :is(#tab-bar,#drawer) [data-thing="budget"],
+body:has(.place-settings .place-thing) :is(#tab-bar,#drawer) [data-thing="settings"] {
+  view-transition-name: none;
+}
+@media (min-width: 64rem) {
+  body:has(#kitchen) #tab-bar [data-thing="table"],
+  body:has(.place-plan .place-thing) #tab-bar [data-thing="plan"],
+  body:has(.place-shop .place-thing) #tab-bar [data-thing="shop"],
+  body:has(.place-home .place-thing) #tab-bar [data-thing="home"],
+  body:has(.place-recipes .place-thing) #tab-bar [data-thing="recipes"],
+  body:has(.place-deals .place-thing) #tab-bar [data-thing="deals"],
+  body:has(.place-budget .place-thing) #tab-bar [data-thing="budget"],
+  body:has(.place-settings .place-thing) #tab-bar [data-thing="settings"] {
+    filter: brightness(0);
+    opacity: .2;
+  }
+}
+
+/* ── A thing's own move: when it's set down, touched, or pointed at ── */
+.thing {
+  overflow: visible;
+  transform-origin: 50% 100%;
+  transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+a:hover > .thing {
+  transform: translateY(-7px);
+}
+a:active > .thing {
+  transform: scale(1.06,.9);
+  transition-duration: .1s;
+}
+.place-thing {
+  --after: .5s;
+  cursor: pointer;
+  animation: land .5s .4s;
+}
+@keyframes land {
+  30% {
+    transform: scale(1.1,.86);
+  }
+  60% {
+    transform: scale(.96,1.05);
+  }
+}
+.thing [class^="m-"] {
+  transform-box: view-box;
+  animation-delay: calc(var(--after,0s) + var(--n,0)*70ms);
+}
+.thing:is(a:hover > *, a:focus-visible > *, .place-thing) {
+  .m-turn {
+    transform-origin: 50px 48px;
+    animation-name: thing-turn;
+    animation-duration: .9s;
+    animation-timing-function: cubic-bezier(.3,1.3,.5,1);
+  }
+  .m-page {
+    transform-origin: 49px 29px;
+    animation-name: thing-page;
+    animation-duration: 1s;
+    animation-timing-function: cubic-bezier(.5,0,.6,1);
+  }
+  .m-hop {
+    animation-name: thing-hop;
+    animation-duration: .55s;
+  }
+  .m-lid {
+    transform-origin: 58px 27px;
+    animation-name: thing-lid;
+    animation-duration: .8s;
+  }
+  .m-cover {
+    transform-origin: 6px 50px;
+    animation-name: thing-cover;
+    animation-duration: .95s;
+    animation-timing-function: ease-in-out;
+  }
+  .m-coin {
+    animation-name: thing-coin;
+    animation-duration: 1s;
+  }
+  .m-swing {
+    transform-origin: 46px 4px;
+    animation-name: thing-swing;
+    animation-duration: 1.2s;
+  }
+  .m-pop {
+    transform-origin: 50px 70px;
+    animation-name: thing-pop;
+    animation-duration: .5s;
+  }
+  .m-knob {
+    transform-origin: 50px 46px;
+    animation-name: thing-knob;
+    animation-duration: 1.1s;
+    animation-timing-function: cubic-bezier(.4,0,.3,1.2);
+  }
+  .m-peek {
+    animation-name: thing-hop;
+    animation-duration: .5s;
+  }
+}
+@keyframes thing-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes thing-page {
+  40% {
+    transform: scaleY(-.35) skewX(-8deg);
+    opacity: 1;
+  }
+  52%,
+  99% {
+    transform: scaleY(-.5) skewX(-10deg);
+    opacity: 0;
+  }
+}
+@keyframes thing-hop {
+  40% {
+    transform: translateY(-9px) rotate(4deg);
+  }
+  75% {
+    transform: translateY(2px);
+  }
+}
+@keyframes thing-lid {
+  35% {
+    transform: translate(2px,-12px) rotate(16deg);
+  }
+  60% {
+    transform: translate(1px,-9px) rotate(9deg);
+  }
+  80% {
+    transform: translateY(1px);
+  }
+}
+@keyframes thing-cover {
+  45%,
+  60% {
+    transform: scaleX(.16) skewY(-14deg);
+  }
+}
+@keyframes thing-coin {
+  20% {
+    transform: translateY(-9px);
+    animation-timing-function: ease-in;
+  }
+  48%,
+  70% {
+    transform: translateY(38px);
+  }
+  71% {
+    transform: translateY(-40px);
+    animation-timing-function: ease-out;
+  }
+}
+@keyframes thing-swing {
+  15% {
+    transform: rotate(15deg);
+  }
+  38% {
+    transform: rotate(-11deg);
+  }
+  60% {
+    transform: rotate(6deg);
+  }
+  80% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes thing-pop {
+  from {
+    transform: scale(.7);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+}
+@keyframes thing-knob {
+  35% {
+    transform: rotate(-95deg);
+  }
+  70% {
+    transform: rotate(70deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thing,
+  .thing * {
+    animation: none !important;
+    transition: none;
+  }
+}

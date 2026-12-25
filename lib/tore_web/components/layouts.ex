@@ -20,7 +20,7 @@ defmodule ToreWeb.Layouts do
     ~H"""
     <main class={[
       "min-h-screen px-4 py-4 md:px-6 md:py-6",
-      @socket && "pb-28 lg:ml-[248px] lg:pb-6"
+      @socket && "pb-28 md:pb-32"
     ]}>
       {render_slot(@inner_block)}
     </main>
@@ -34,7 +34,7 @@ defmodule ToreWeb.Layouts do
   attr :socket, :any, required: true
   attr :current_user, :map, required: true
 
-  @doc "The bar and drawer on a phone, the sidebar on a wide screen (`ToreWeb.TabBarLive`)."
+  @doc "The counter at the foot of the screen (`ToreWeb.TabBarLive`)."
   def tab_bar(assigns) do
     ~H"""
     {live_render(@socket, ToreWeb.TabBarLive,

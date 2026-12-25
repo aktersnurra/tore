@@ -337,8 +337,8 @@ defmodule Tore.Recipes do
     do: Repo.delete(recipe)
 
   @doc """
-  Stars a recipe, or takes its star away. Starred recipes are listed in the menu and first in
-  Recipes, so the ones made often are two taps away.
+  Stars a recipe, or takes its star away. Starred recipes come first in Recipes, so the ones made
+  often are two taps away.
   """
   @spec set_favorite(Scope.t(), integer(), boolean()) :: :ok
   def set_favorite(%Scope{} = scope, recipe_id, favorite?) when is_boolean(favorite?) do
@@ -347,13 +347,6 @@ defmodule Tore.Recipes do
 
     Phoenix.PubSub.broadcast(Tore.PubSub, topic(scope), {:recipe_favorite, recipe_id, favorite?})
     :ok
-  end
-
-  @doc "The starred recipes, by name."
-  @spec list_favorites(Scope.t()) :: [Recipe.t()]
-  def list_favorites(%Scope{} = scope) do
-    from(r in Recipe, where: r.favorite, order_by: [asc: r.title])
-    |> Repo.all(Scope.repo_opts(scope))
   end
 
   @doc "The recipe was cooked `at` (now); `nil` puts back a recipe that never was."

@@ -17,7 +17,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - A dinner is cooked at the stove, one acted-out step at a time, with only the gear the step needs. Food goes from raw to burnt on a scale tied to the clock; dragging the plate to how yours looks moves the clock and is remembered on the phone. Dinner and sides are timed backwards from when you eat.
 - Food at the stove does what food does, by the clock: butter foams and browns, shrimp curl, spinach slumps, rice drinks its water, pasta goes soft, water comes to the boil, a sauce sinks and leaves a ring, egg white sets from the edge, a lid rattles. Dough can be poked.
 - Recipes got `moves` (steps the stove can act out) and `drawing` (the dish as SVG), both nullable (new migration). pi writes them in `finish_recipe` with `save_moves` and `draw_dish`. A recipe without moves has them read from its step text, with no model. `Tore.Recipes.finish_missing_moves/0`, run by hand, does the recipes from before; it costs a pi job each.
-- The five tabs and the menu are now a counter with the table, a line to Tore and a wooden drawer with every other page. The laptop's sidebar has the same places.
+- The five tabs and the menu are now a counter with the table, a line to Tore and a wooden drawer with every other page.
 - New look on every page (tokens "Köket"): each starts with a coloured wall and its thing, dishes lie on plates, a recipe opens on the tablecloth, and its ingredients have pictures. Two typefaces, from Google Fonts for now.
 - The step cards moved from `/recipes/:id/cook` to `/recipes/:id/cards`, in the recipe's ⋯. HomeLive is gone.
 - Each part of a partitioned test run has its own database (`MIX_TEST_PARTITION`).
@@ -29,6 +29,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - The shop's counter has a slip with what the week has cost of its budget. Pulled out, it says where the week lands, and takes a receipt's photo without leaving the kitchen. What's on offer wears its price.
 - A picture bank every household shares (`Tore.PictureBank`, new migration): what no picture fits is drawn once by pi (the nightly `draw_foods` job, at most once a week in a household; MCP `picture_bank` and `draw_food` for someone's own Claude) and is there for everyone after. A dish is drawn out of the pieces the bank has, and leaves its new ones there.
 - 31 more pictures came with the app: leek, beetroot, soy and other foods, and what isn't eaten, such as dish soap and toilet paper, which used to show a jam jar.
+- The laptop has no sidebar any more: every place stands on the counter at the foot of the screen, with the line to Tore in the middle. This week, favourites and collections were lists in the sidebar; the table, Plan and Recipes have them.
+- Going to a page is a walk: it slides the way the place lies from the table, and its thing is carried there from the counter or the drawer. Each thing has a small move of its own.
 - Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 
 ### A setting for Tore planning the week (2026-12-11)

@@ -87,104 +87,24 @@ defmodule ToreWeb.TabBarLiveTest do
     end
   end
 
-  describe "the sidebar, on a wide screen" do
-    setup do
-      {:ok, buns} =
-        Tore.Recipes.create(home_scope(), %{title: "Kanelbullar", recipe_type: :baking})
+  test "every place also stands on the counter, for a screen that's wide enough", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/today")
+    render_hook(bar(view), "here", %{"path" => "/recipes"})
 
-      :ok = Tore.Recipes.set_favorite(home_scope(), buns.id, true)
-      :ok
-    end
+    counter =
+      bar(view)
+      |> element(~s([data-role="tab-bar"]))
+      |> render()
+      |> Floki.parse_fragment!()
 
-    test "a new name for the household shows in the sidebar at once", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/settings/name")
-      render_hook(bar(view), "here", %{"path" => "/settings/name", "wide" => true})
+    assert Floki.attribute(counter, "a", "href") ==
+             ~w(/today /plan /shop /pantry /recipes /capture?return_to=%2Frecipes /deals /budget
+                /capture?return_to=%2Frecipes /settings)
 
-      view
-      |> form(~s(form[phx-submit="rename_household"]), %{name: "Rydholms"})
-      |> render_submit()
-
-      assert bar(view) |> element(~s([data-role="sidebar"])) |> render() =~ "Rydholms"
-    end
-
-    test "holds the table and every place in the drawer, and marks where you are", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/today")
-      render_hook(bar(view), "here", %{"path" => "/recipes", "wide" => true})
-
-      places =
-        bar(view)
-        |> element(~s([data-role="sidebar"]))
-        |> render()
-        |> Floki.parse_fragment!()
-        |> Floki.find(~s([data-role="side-tab"]))
-        |> Enum.flat_map(&Floki.attribute(&1, "href"))
-
-      assert places ==
-               ~w(/today /plan /shop /pantry /recipes /deals /budget /capture?return_to=%2Frecipes /settings)
-
-      assert bar(view)
-             |> element(~s([data-role="sidebar"] a[aria-current="page"]))
-             |> render() =~ ~s(href="/recipes")
-    end
-
-    test "has the rest of the week, starred recipes and the collections", %{conn: conn} do
-      {:ok, stew} =
-        Tore.Recipes.create(home_scope(), %{title: "Kycklinggryta", recipe_type: :meal})
-
-      today = Tore.Clock.today()
-      plan_id = Tore.Streams.plan(home_scope(), Tore.Streams.monday(today))
-      Tore.Planning.assign_recipe(home_scope(), plan_id, Tore.Streams.slot_key(today), stew.id, 4)
-
-      {:ok, view, _html} = live(conn, ~p"/plan")
-      render_hook(bar(view), "here", %{"path" => "/plan", "wide" => true})
-
-      tonight =
-        bar(view)
-        |> element(~s([data-role="menu-day"][href="/recipes?id=#{stew.id}"]))
-        |> render()
-
-      assert tonight =~ "Kycklinggryta"
-      assert tonight =~ "ikväll"
-
-      days = Regex.scan(~r/data-role="menu-day"/, render(bar(view)))
-      assert length(days) == 8 - Date.day_of_week(today)
-
-      assert bar(view)
-             |> element(~s([data-role="menu-collection"][href="/recipes?type=meal"]))
-             |> render() =~ ~r/Middag.*1/s
-    end
-
-    test "shows the menu's sections, read again on every move", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/today")
-      render_hook(bar(view), "here", %{"path" => "/today", "wide" => true})
-
-      assert bar(view)
-             |> element(~s([data-role="sidebar"] [data-role="menu-favorite"]))
-             |> render() =~ "Kanelbullar"
-
-      assert [_where_you_are] =
-               Regex.scan(
-                 ~r/is-current/,
-                 bar(view) |> element(~s([data-role="sidebar"])) |> render()
-               )
-
-      {:ok, salsa} =
-        Tore.Recipes.create(home_scope(), %{title: "Salsa verde", recipe_type: :component})
-
-      :ok = Tore.Recipes.set_favorite(home_scope(), salsa.id, true)
-      render_hook(bar(view), "here", %{"path" => "/plan", "wide" => true})
-      assert render(bar(view)) =~ "Salsa verde"
-    end
-
-    test "a narrow screen reads nothing for it", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/today")
-      render_hook(bar(view), "here", %{"path" => "/today"})
-      assert has_element?(bar(view), ~s([data-role="sidebar"]))
-      refute has_element?(bar(view), ~s([data-role="sidebar"] [data-role="menu-favorite"]))
-    end
+    assert [_where_you_are] = Floki.find(counter, ~s([data-role="stands-recipes"][aria-current]))
   end
 
-  test "a collection picked in the sidebar opens Recipes on it", %{conn: conn} do
+  test "a link to a collection opens Recipes on it", %{conn: conn} do
     {:ok, _} = Tore.Recipes.create(home_scope(), %{title: "Salsa verde", recipe_type: :component})
     {:ok, _} = Tore.Recipes.create(home_scope(), %{title: "Pannkakor", recipe_type: :baking})
 

@@ -954,7 +954,7 @@ defmodule ToreWeb.CaptureLive do
              "max-lg:translate-y-full", "translate-y-0"}
           )
         }
-        class="fixed inset-x-0 bottom-0 top-8 z-50 flex flex-col rounded-t-[28px] bg-[var(--bg)] shadow-[var(--shadow-pop)] lg:inset-y-0 lg:right-0 lg:left-[248px] lg:z-30 lg:rounded-none lg:shadow-none"
+        class="fixed inset-x-0 bottom-0 top-8 z-50 flex flex-col rounded-t-[28px] bg-[var(--bg)] shadow-[var(--shadow-pop)] lg:top-0 lg:bottom-[86px] lg:z-20 lg:rounded-none lg:shadow-none"
         phx-window-keydown="close_tray"
         phx-key="Escape"
       >

@@ -171,7 +171,7 @@ places:
 /budget/receipts/:id → A receipt, over Veckobudget
 /deals         → Erbjudanden, with the stores at its foot, from the drawer and Shop (§6.10)
 /prep          → Prep guide, via Plan's ⋯ "Prep this week"
-/recipes?type= → Recipes on one collection, from the sidebar
+/recipes?type= → Recipes on one collection, for a link to it
 /recipes/:id/cook → The table with this dish laid, ready for the stove
 /recipes/:id/cards → The same steps as plain cards, from the recipe's ⋯
 /pantry        → Hemma: what's at home, from the drawer and the At home rows
@@ -184,13 +184,22 @@ that asks to be kept.
 
 ### 3.3 Navigation behavior
 
-On a phone and a narrow tablet: the counter at the foot of the screen, which stays put across
-navigation.
+The counter stays at the foot of every screen, whatever its size. On a phone and a narrow tablet
+the places lie in the drawer. From 1024 px wide the counter is long enough for all of them to stand
+on it, with the line to Tore in the middle, and the drawer is gone. There is no sidebar.
 
-From 1024 px wide it gives way to a **sidebar** that stays open, 248 px on the left: the
-household, the table and every place in the drawer with the same pictures, then this week, the
-favourites and the collections. Only where you are is lit. The table is laid out for a wide
-screen: the shelf over the whole wall, the bag to the left and the book and the pan to the right.
+**Going somewhere is a walk** (`assets/js/walk.js`, `assets/css/walk.css`). The places lie round the
+table: Shop to the left with the offers beyond it, Recipes to the right, Hemma above, Plan below. The
+page slides the way its place lies, and the place's thing is carried in an arc from the counter or the
+drawer to the wall it stands on, and the last one back. While a thing is away only its print is left
+on the counter. Within a place the change is still a short cross-fade.
+
+**Each thing has one small move of its own**, when it's set down, pointed at or tapped: the calendar
+turns a page, what's in the bag hops, the jar's lid pops, the book opens, the tag swings, the pig is
+fed a coin, the knob turns. With reduced motion on, nothing walks and nothing moves.
+
+The table is laid out for a wide screen: the shelf over the whole wall, the bag to the left and the
+book and the pan to the right.
 
 ---
 
@@ -451,8 +460,8 @@ The table itself fills the screen and never scrolls (`kitchen.md`).
 
 ### Desktop shell
 
-The sidebar (§3.3), then the page beside it. Recipes widens to five plates a row. A recipe
-is a full page beside the sidebar instead of a window over the list, at Plan's width (§ the
+The page, with the counter below it (§3.3). Recipes widens to five plates a row. A recipe
+is a full page instead of a window over the list, at Plan's width (§ the
 day-to-day screens share one width): the name and buttons beside the plate, and the
 ingredients in a column to the left of the method. Plan and Hemma are centered at the same width.
 

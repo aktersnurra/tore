@@ -811,12 +811,12 @@ defmodule ToreWeb.RecipeLive do
           </ul>
         </section>
 
-        <%!-- A recipe is a page over the list; on a wide screen it fills the space beside the sidebar. --%>
+        <%!-- A recipe is a page over the list; on a wide screen it fills the window, down to the counter. --%>
         <div
           :if={@selected != nil or @form != nil or @adding or @compose != nil}
           class={[
             "fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4",
-            recipe_page?(assigns) && "lg:left-[248px] lg:items-stretch lg:p-0"
+            recipe_page?(assigns) && "lg:items-stretch lg:p-0"
           ]}
           phx-window-keydown="close"
           phx-key="Escape"

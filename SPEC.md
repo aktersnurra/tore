@@ -940,9 +940,8 @@ to the scene; elsewhere it opens Capture over the current screen, whose Close re
 string and all. Prep counts as Plan, and a recipe's pages as Recipes. The drawer opens in the
 browser, without the server.
 
-From 1024 px the counter is a sidebar: the same places, then the rest of this week, starred recipes
-(`Tore.Recipes.list_favorites/1`) and the collections with counts (each opens `/recipes?type=…`),
-read again on every move.
+From 1024 px every place stands on the counter itself, and there is no drawer. Going to a place is a walk
+there with its thing in hand, drawn with view transitions (`assets/js/walk.js`).
 
 A page starts with its wall (`<.place>`, `ToreWeb.Things`), which holds the title and the page's own
 actions behind ⋯ (`<.page_menu>`).
@@ -1155,7 +1154,7 @@ lib/tore_web/controllers/home_controller.ex   # GET /: redirects to the stored p
 lib/tore_web/live/
   kitchen_live.ex            # /today and /recipes/:id/cook: Bordet; the scene is assets/js/kitchen/
   cook_live.ex               # /recipes/:id/cards: the steps as plain cards
-  tab_bar_live.ex            # sticky: the table, a line to Tore and the drawer; a sidebar on a laptop
+  tab_bar_live.ex            # sticky: the table, a line to Tore and the drawer
   planner_live.ex            # the week; a day's sheet and "Plan the open days" ask the chat
   capture_live.ex            # the chat: the person's pi session, receipts with Undo, the quick swaps
   shop_live.ex               # check → :pantry_belief_update_run; spending under the list

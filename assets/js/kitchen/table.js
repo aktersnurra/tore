@@ -1432,7 +1432,7 @@ export const mount = (root, page) => {
       stove && stove.stop();
       unwatch();
       page.busy(false);
-      root.replaceChildren();
+      // What it looks like stays: you see it slide away as you walk on.
     },
   };
 };
