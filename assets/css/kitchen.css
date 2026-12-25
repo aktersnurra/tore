@@ -8,6 +8,8 @@
   --sun: #ffd84d;
   --wall: #f7b9a7;
   --china: radial-gradient(circle,#fff 0 60%,#dfe5f3 62%,#fff 66%);
+  --notch: env(safe-area-inset-top,0px);
+  --foot: env(safe-area-inset-bottom,0px);
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -117,14 +119,17 @@
 /* the table and its plates */
 .tb .cloth {
   width: calc(var(--u)*92);
-  height: calc(var(--u)*92);
-  border-radius: 50%;
+  height: calc(var(--u)*(92 + var(--long,0))); /* a taller phone has a longer table */
+  border-radius: calc(var(--u)*46);
   background-color: #fff;
   background-image: linear-gradient(90deg,#2c5bd08c 50%,#0000 50%),linear-gradient(#2c5bd08c 50%,#0000 50%);
   background-size: calc(var(--u)*7) calc(var(--u)*7);
   border: calc(var(--u)*1.1) solid #fff;
   box-shadow: 0 calc(var(--u)*1.6) 0 #1d3f99,0 calc(var(--u)*4) calc(var(--u)*7) #7a2b1a66;
-  transition: opacity .3s;
+  transition: opacity .3s,height .5s var(--out);
+}
+.tb.laying .cloth {
+  height: calc(var(--u)*92); /* round again: its edge is the clock's */
 }
 .tb .plate {
   width: calc(var(--u)*var(--s));
@@ -380,7 +385,7 @@
 
 /* the counter: the bag, the book and the pan */
 .tb .counter {
-  --y: 249;
+  --y: calc(249 + var(--long,0)/2);
   width: calc(var(--u)*(var(--w2,50)*2 + 14));
   height: calc(var(--u)*400);
   background: #17644d;

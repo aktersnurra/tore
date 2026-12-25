@@ -55,6 +55,21 @@ const WIDE = {
   lean: { x: -46, y: -4, s: 62, r: 46, squash: 1 },
   dial: { x: -45, y: 2 },
 };
+// A phone taller than the scene needs a longer table: `long` more of it, what hangs above it further up and the
+// counter further down, so the week's plates get the room.
+const longer = (long) => {
+  const up = ([x, y, ...more]) => [x, y + long / 2, ...more], { shelf } = TALL;
+  return {
+    ...TALL,
+    long,
+    shelf: { ...shelf, y: shelf.y - long / 2, board: shelf.board - long / 2 },
+    bag: up(TALL.bag),
+    book: up(TALL.book),
+    pan: up(TALL.pan),
+    make: up(TALL.make),
+    stand: up(TALL.stand),
+  };
+};
 const tilt = (i, by) => (i * 53 % (2 * by + 1)) - by;
 const list = (names) =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} och ${names[names.length - 1]}`;
@@ -151,7 +166,7 @@ export const mount = (root, page) => {
       return { x: x - Math.max(0, n) * 4, y: y - Math.max(0, n) * 5, s: size };
     }
     const c = q.meal === "lunch" ? LUNCHES[q.i] : q.i === 0 && hasLunch(q) ? BESIDE : SEATS[q.i];
-    return { x: c.x + P.table[0], y: c.y + P.table[1], s: c.s };
+    return { x: c.x + P.table[0], y: c.y * (1 + (P.long || 0) / 65) + P.table[1], s: c.s };
   };
   const at = (n, x, y) => {
     n.style.setProperty("--x", x);
@@ -251,6 +266,20 @@ export const mount = (root, page) => {
   };
   // Dinner is on the table for as long as it takes to eat it.
   const eaten = (d) => d.done && d.meal !== "bake" && Date.now() - d.done > 40 * 6e4;
+  const named = (d, dish = dishes[d.dish], over = dish && eaten(d)) =>
+    `${
+      d.meal === "dinner" ? d.long : d.meal === "lunch" ? T.cap(d.name) : dish ? `Bak ${d.name}` : "Kakfatet"
+    }: ${
+      dish
+        ? dish.name + (over ? ", uppäten" : d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
+        : d.out
+        ? "ni äter ute"
+        : d.off
+        ? "ingen middag"
+        : d.meal === "bake"
+        ? "baka något"
+        : "inget planerat"
+    }`;
   const face = (p, d) => {
     const dish = dishes[d.dish],
       over = dish && eaten(d),
@@ -272,28 +301,6 @@ export const mount = (root, page) => {
     if (dish && d.done && !over && d.meal !== "bake") {
       p.append(el("span.steam", {}, el("i"), el("i"), el("i")));
     }
-    p.setAttribute(
-      "aria-label",
-      `${
-        d.meal === "dinner"
-          ? d.long
-          : d.meal === "lunch"
-          ? T.cap(d.name)
-          : dish
-          ? `Bak ${d.name}`
-          : "Kakfatet"
-      }: ${
-        dish
-          ? dish.name + (over ? ", uppäten" : d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
-          : d.out
-          ? "ni äter ute"
-          : d.off
-          ? "ingen middag"
-          : d.meal === "bake"
-          ? "baka något"
-          : "inget planerat"
-      }`,
-    );
   };
   // The small plates beside a dinner keep to the side where its lunch isn't.
   const besides = (d) => {
@@ -324,6 +331,7 @@ export const mount = (root, page) => {
         cam.append(p, flags[d.key]);
       }
       if (open !== d.key) put(p, d);
+      p.setAttribute("aria-label", named(d));
       const s = seatOf(d), flag = flags[d.key];
       at(flag, s.x, s.y + s.s / 2 - (d.meal === "dinner" ? 1.5 : .4));
       flag.textContent = d.meal === "bake" && !d.dish
@@ -1418,7 +1426,14 @@ export const mount = (root, page) => {
   lay0();
   const unwatch = T.unit(root, (w, h, isWide) => {
     const turned = isWide !== wide;
-    [W, H, wide, P] = [w, h, isWide, isWide ? WIDE : TALL];
+    // What the notch and the home bar take isn't room to grow in.
+    const css = getComputedStyle(root), edge = (k) => parseFloat(css.getPropertyValue(k)) || 0;
+    const long = Math.min(
+      24,
+      Math.max(0, h - 205 - (edge("--notch") + edge("--foot")) / (root.offsetHeight / h)),
+    );
+    [W, H, wide, P] = [w, h, isWide, isWide ? WIDE : longer(long)];
+    root.style.setProperty("--long", isWide ? 0 : long);
     root.style.setProperty("--top", -H / 2);
     root.style.setProperty("--bot", H / 2);
     root.style.setProperty("--w2", W / 2);
