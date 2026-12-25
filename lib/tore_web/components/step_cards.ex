@@ -64,10 +64,10 @@ defmodule ToreWeb.StepCards do
         >
           <.icon name="ph-x" class="size-5" />
         </.link>
-        <p class="min-w-0 flex-1 truncate text-[14px] font-semibold text-[color:var(--muted)]">
+        <p class="min-w-0 flex-1 truncate text-[0.875rem] font-semibold text-[color:var(--muted)]">
           {@title}
         </p>
-        <p class="num shrink-0 text-[14px] font-semibold text-[color:var(--text)]">
+        <p class="num shrink-0 text-[0.875rem] font-semibold text-[color:var(--text)]">
           {gettext("%{step} of %{total}", step: @index + 1, total: @last + 1)}
         </p>
       </header>
@@ -125,31 +125,31 @@ defmodule ToreWeb.StepCards do
             name="ph-check-circle-fill"
             class="mb-2 size-10 text-[color:var(--done)]"
           />
-          <span :if={@card[:label]} class="t-eyebrow block" style="font-size: 15px;">
+          <span :if={@card[:label]} class="t-eyebrow block" style="font-size: 0.9375rem;">
             {@card.label}
           </span>
           <span
             class="mt-3 block font-bold text-[color:var(--text)]"
-            style="font: 700 30px/1.2 var(--font-hand); text-wrap: pretty;"
+            style="font: 700 1.875rem/1.2 var(--font-hand); text-wrap: pretty;"
           >
             {@card.text}
           </span>
           <span
             :if={@card[:minutes] && @timers == nil}
-            class="num mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--sunken)] px-4 text-[16px] font-semibold text-[color:var(--text)]"
+            class="num mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--sunken)] px-4 text-[1rem] font-semibold text-[color:var(--text)]"
           >
-            <.icon name="ph-clock" class="size-[18px] text-[color:var(--muted)]" />
+            <.icon name="ph-clock" class="size-[1.125rem] text-[color:var(--muted)]" />
             {gettext("%{minutes} min", minutes: @card.minutes)}
           </span>
           <span
             :if={@card[:needs] not in [nil, []]}
             class="menu-lines mt-7 block"
-            style="padding-block: 4px;"
+            style="padding-block: 0.25rem;"
           >
             <span
               :for={need <- @card.needs}
               class="block py-3 text-[color:var(--text)]"
-              style="font-size: 19px; line-height: 1.3;"
+              style="font-size: 1.1875rem; line-height: 1.3;"
             >
               {need}
             </span>
@@ -179,7 +179,7 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click={@done.undo}
           data-role="undo-done"
-          class="press inline-flex h-14 w-[7.5rem] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sunken)] text-[16px] font-semibold text-[color:var(--text)]"
+          class="press inline-flex h-14 w-[7.5rem] shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sunken)] text-[1rem] font-semibold text-[color:var(--text)]"
         >
           <.icon name="ph-arrows-clockwise" class="size-5" />
           {gettext("Undo")}
@@ -188,7 +188,7 @@ defmodule ToreWeb.StepCards do
           :if={@done}
           navigate={@close_to}
           data-role="close-done"
-          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[17px] text-[color:var(--bg)]"
+          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[1.0625rem] text-[color:var(--bg)]"
         >
           {gettext("Close")}
         </.link>
@@ -217,14 +217,14 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click="step"
           phx-value-to={@index + 1}
-          class="pill pill-lamp press h-14 flex-1 text-[17px]"
+          class="pill pill-lamp press h-14 flex-1 text-[1.0625rem]"
         >
           {gettext("Next")}
         </button>
         <.link
           :if={!@done and @index == @last and !@on_done}
           navigate={@close_to}
-          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[17px] text-[color:var(--bg)]"
+          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[1.0625rem] text-[color:var(--bg)]"
         >
           <.icon name="ph-check" class="size-5" />
           {gettext("Done")}
@@ -234,7 +234,7 @@ defmodule ToreWeb.StepCards do
           type="button"
           phx-click={@on_done}
           data-role="done"
-          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[17px] text-[color:var(--bg)]"
+          class="pill press h-14 flex-1 bg-[color:var(--done)] text-[1.0625rem] text-[color:var(--bg)]"
         >
           <.icon name="ph-check" class="size-5" />
           {gettext("Done")}
@@ -258,7 +258,7 @@ defmodule ToreWeb.StepCards do
               class="flex w-full items-baseline gap-3 py-3 text-left"
             >
               <span class={[
-                "num w-6 shrink-0 text-[13px] font-semibold",
+                "num w-6 shrink-0 text-[0.8125rem] font-semibold",
                 i == @index && "text-[color:var(--text)]",
                 i != @index && "text-[color:var(--subtle)]"
               ]}>
@@ -267,7 +267,7 @@ defmodule ToreWeb.StepCards do
               <span class="min-w-0 flex-1">
                 <span
                   :if={card[:label] && (i == 0 or Enum.at(@cards, i - 1)[:label] != card.label)}
-                  class="block text-[13px] font-semibold text-[color:var(--muted)]"
+                  class="block text-[0.8125rem] font-semibold text-[color:var(--muted)]"
                 >
                   {card.label}
                 </span>
@@ -292,7 +292,7 @@ defmodule ToreWeb.StepCards do
               </span>
               <span
                 :if={card[:minutes]}
-                class="num shrink-0 text-[13px] text-[color:var(--muted)]"
+                class="num shrink-0 text-[0.8125rem] text-[color:var(--muted)]"
               >
                 {gettext("%{minutes} min", minutes: card.minutes)}
               </span>

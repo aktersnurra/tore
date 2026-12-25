@@ -75,7 +75,7 @@ defmodule ToreWeb.CoreComponents do
           name="ph-warning-circle"
           class="size-5 shrink-0 mt-px text-[color:var(--danger)]"
         />
-        <div class="flex-1 min-w-0 font-medium" style="font-size: 15px; line-height: 1.35;">
+        <div class="flex-1 min-w-0 font-medium" style="font-size: 0.9375rem; line-height: 1.35;">
           <p :if={@title} class="font-semibold mb-0.5">{@title}</p>
           <p>{msg}</p>
         </div>
@@ -104,10 +104,10 @@ defmodule ToreWeb.CoreComponents do
       phx-click={@on_dismiss}
       phx-hook="AutoDismiss"
       data-ms="6000"
-      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-[102px]"
+      class="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 flex justify-center px-4 lg:bottom-[6.375rem]"
     >
       <div class="rise-in flex w-full max-w-md items-center gap-3 rounded-[var(--r-lg)] bg-[var(--text)] py-1.5 pr-1.5 pl-4 text-[color:var(--bg)] shadow-[var(--shadow-pop)]">
-        <span class="min-w-0 flex-1 truncate font-medium" style="font-size: 15px;">{@text}</span>
+        <span class="min-w-0 flex-1 truncate font-medium" style="font-size: 0.9375rem;">{@text}</span>
         <button
           type="button"
           phx-click={@on_undo}
@@ -521,7 +521,7 @@ defmodule ToreWeb.CoreComponents do
       <span
         :if={@title}
         class="truncate font-medium text-[color:var(--text)]"
-        style="font-size: 15px;"
+        style="font-size: 0.9375rem;"
       >
         {@title}
       </span>
@@ -598,7 +598,7 @@ defmodule ToreWeb.CoreComponents do
       class="menu-row"
       {@rest}
     >
-      <.icon name={@icon} class="size-[18px] text-[color:var(--muted)]" />
+      <.icon name={@icon} class="size-[1.125rem] text-[color:var(--muted)]" />
       {render_slot(@inner_block)}
     </.link>
     <button
@@ -611,7 +611,7 @@ defmodule ToreWeb.CoreComponents do
     >
       <.icon
         name={@icon}
-        class={["size-[18px]", !@danger && "text-[color:var(--muted)]"]}
+        class={["size-[1.125rem]", !@danger && "text-[color:var(--muted)]"]}
       />
       {render_slot(@inner_block)}
     </button>
@@ -660,7 +660,7 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc ~S"""
-  Square 44px icon button. Variant: :ghost (default), :filled for a header action that
+  Square 2.75rem icon button. Variant: :ghost (default), :filled for a header action that
   stands on its own, or :danger for removing something (quiet until hovered).
 
       <.icon_button icon="ph-x" label="Close" phx-click="close" />
@@ -852,7 +852,7 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc ~S"""
-  Square 24px checkbox. Use as a button (not a real form input).
+  Square 1.5rem checkbox. Use as a button (not a real form input).
 
       <.checkbox checked={item.checked} phx-click="toggle" phx-value-id={item.id} />
   """

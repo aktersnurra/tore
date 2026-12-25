@@ -112,7 +112,7 @@ defmodule ToreWeb.PrepLive do
           close_to={~p"/prep"}
         />
 
-        <div class="slip mt-8 max-w-[672px] p-0!">
+        <div class="slip mt-8 max-w-[42rem] p-0!">
           <%= cond do %>
             <% @generating -> %>
               <div class="px-6 py-14 flex flex-col items-center text-center">
@@ -288,7 +288,7 @@ defmodule ToreWeb.PrepLive do
         </div>
         <p
           :if={step["detail"] || step["komponent"]}
-          class="ml-[60px] mt-1 text-[color:var(--muted)]"
+          class="ml-[3.75rem] mt-1 text-[color:var(--muted)]"
           style="font-size: var(--t-meta);"
         >
           {step["detail"] || step["komponent"]}

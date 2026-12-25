@@ -102,7 +102,7 @@ defmodule ToreWeb.PiReply do
     <p
       :if={@working}
       data-role="pi-working"
-      class="mt-4 flex items-center gap-2 text-[14px] text-[color:var(--muted)]"
+      class="mt-4 flex items-center gap-2 text-[0.875rem] text-[color:var(--muted)]"
       role="status"
     >
       <.icon name="ph-arrows-clockwise" class="size-4 motion-safe:animate-spin" />
@@ -114,7 +114,7 @@ defmodule ToreWeb.PiReply do
       class="mt-4 flex items-start gap-3 rounded-2xl bg-[var(--sunken)] px-4 py-3"
       aria-live="polite"
     >
-      <p class="min-w-0 flex-1 whitespace-pre-line text-[15px] leading-snug">{@reply}</p>
+      <p class="min-w-0 flex-1 whitespace-pre-line text-[0.9375rem] leading-snug">{@reply}</p>
       <button
         :if={is_nil(@working)}
         type="button"

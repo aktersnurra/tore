@@ -73,7 +73,7 @@ defmodule ToreWeb.Spending do
           <span
             :if={@scanning}
             role="status"
-            class="inline-flex h-11 items-center gap-2 text-[14px] text-[color:var(--muted)]"
+            class="inline-flex h-11 items-center gap-2 text-[0.875rem] text-[color:var(--muted)]"
           >
             <.icon name="ph-arrows-clockwise" class="size-4 motion-safe:animate-spin" /> {gettext(
               "Reading the receipt…"

@@ -302,7 +302,7 @@ defmodule ToreWeb.PantryLive do
 
         <div :if={@groups == []} class="pt-8 pb-2">
           <p class="t-head">{gettext("Nothing here yet")}</p>
-          <p class="mt-1.5 text-[color:var(--muted)]" style="font-size: 15px;">
+          <p class="mt-1.5 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
             {gettext(
               "What you tick off in Shop comes here, and Done in cook mode uses it up. Add anything else above."
             )}
@@ -334,7 +334,7 @@ defmodule ToreWeb.PantryLive do
                   data-swipe-label
                   aria-hidden="true"
                   class="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-4 font-semibold text-[color:var(--danger)] opacity-0"
-                  style="font-size: 15px;"
+                  style="font-size: 0.9375rem;"
                 >
                   <.icon
                     name={if row.group == :gone, do: "ph-trash", else: "ph-check"}
@@ -368,7 +368,7 @@ defmodule ToreWeb.PantryLive do
                       <span
                         :if={sub_line(row.item)}
                         data-role="left"
-                        class="num block truncate text-[12.5px] text-[color:var(--muted)]"
+                        class="num block truncate text-[0.7812rem] text-[color:var(--muted)]"
                       >
                         {sub_line(row.item)}
                       </span>
@@ -446,7 +446,7 @@ defmodule ToreWeb.PantryLive do
         </div>
         <p
           :if={in_packs(@item) != amount(@item)}
-          class="num mt-1.5 text-[13px] text-[color:var(--muted)]"
+          class="num mt-1.5 text-[0.8125rem] text-[color:var(--muted)]"
         >
           {in_packs(@item)}
         </p>

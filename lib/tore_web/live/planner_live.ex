@@ -544,7 +544,7 @@ defmodule ToreWeb.PlannerLive do
           class="settle mt-4 flex items-center gap-3 rounded-2xl bg-[var(--sunken)] py-2 pr-2 pl-4"
         >
           <.icon name="ph-calendar-blank" class="size-4 shrink-0 text-[color:var(--muted)]" />
-          <p class="min-w-0 flex-1 text-[15px] leading-snug">
+          <p class="min-w-0 flex-1 text-[0.9375rem] leading-snug">
             {gettext("Tore planned the week by itself on %{day}.",
               day: ToreWeb.Dates.day(@auto_planned.on)
             )}
@@ -596,7 +596,7 @@ defmodule ToreWeb.PlannerLive do
 
         <%!-- Tuning, not the plan itself: kept quiet below the week --%>
         <details class="mt-8">
-          <summary class="cursor-pointer list-none text-[14px] font-semibold text-[color:var(--muted)] hover:text-[var(--text)]">
+          <summary class="cursor-pointer list-none text-[0.875rem] font-semibold text-[color:var(--muted)] hover:text-[var(--text)]">
             {gettext("Planning for: %{mode}", mode: week_mode_label(@current_week_mode))}
           </summary>
           <div class="mt-3 flex flex-wrap gap-2">
@@ -780,7 +780,7 @@ defmodule ToreWeb.PlannerLive do
 
     ~H"""
     <div id="plan-month" class="month-page">
-      <div class="grid grid-cols-7 gap-1.5 pb-1 text-center text-[12px] text-[color:var(--muted)]">
+      <div class="grid grid-cols-7 gap-1.5 pb-1 text-center text-[0.75rem] text-[color:var(--muted)]">
         <span :for={date <- @weekdays}>{day_letters(date)}</span>
       </div>
       <div :for={week <- @weeks} class="mt-1.5 grid grid-cols-7 gap-1.5">
@@ -820,7 +820,7 @@ defmodule ToreWeb.PlannerLive do
       ]}
     >
       <span class={[
-        "num block pl-0.5 text-[13px] font-semibold",
+        "num block pl-0.5 text-[0.8125rem] font-semibold",
         @day.date == @today && "text-[color:var(--tag-red-ink)]",
         @day.date != @today && "text-[color:var(--text)]"
       ]}>

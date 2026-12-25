@@ -154,6 +154,7 @@ defmodule ToreWeb.Look do
 
   attr :name, :string, required: true, doc: "one of `Tore.Pantry.Icons`"
   attr :class, :any, default: "size-11"
+  attr :rest, :global
 
   @doc "The picture of a food, or of anything else that's bought."
   def food(assigns) do
@@ -164,6 +165,7 @@ defmodule ToreWeb.Look do
       class={["shrink-0", @class]}
       loading="lazy"
       decoding="async"
+      {@rest}
     />
     """
   end

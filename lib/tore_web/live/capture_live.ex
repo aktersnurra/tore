@@ -685,10 +685,10 @@ defmodule ToreWeb.CaptureLive do
 
   defp turn(%{msg: %{quiet: true}} = assigns) do
     ~H"""
-    <div data-role="bubble-assistant" class="rise-in flex items-start gap-2 text-[15px]">
+    <div data-role="bubble-assistant" class="rise-in flex items-start gap-2 text-[0.9375rem]">
       <.icon
         name={if Map.get(@msg, :reverted), do: "ph-arrow-u-up-left", else: "ph-check-circle-fill"}
-        class="mt-0.5 size-[18px] shrink-0 text-[color:var(--muted)]"
+        class="mt-0.5 size-[1.125rem] shrink-0 text-[color:var(--muted)]"
       />
       <div class="min-w-0 flex-1 text-[color:var(--muted)]">
         <span>{@msg.text}</span>
@@ -701,7 +701,7 @@ defmodule ToreWeb.CaptureLive do
   defp turn(%{msg: %{role: :user}} = assigns) do
     ~H"""
     <div data-role="bubble-user" class="rise-in flex justify-end pl-10">
-      <div class="max-w-[85%] rounded-[18px] bg-[var(--sunken)] px-4 py-2.5 text-[16px] leading-relaxed text-[color:var(--text)]">
+      <div class="max-w-[85%] rounded-[1.125rem] bg-[var(--sunken)] px-4 py-2.5 text-[1rem] leading-relaxed text-[color:var(--text)]">
         <span class="whitespace-pre-line">{@msg.text}</span>
       </div>
     </div>
@@ -711,7 +711,7 @@ defmodule ToreWeb.CaptureLive do
   defp turn(assigns) do
     ~H"""
     <div data-role="bubble-assistant" class="rise-in min-w-0">
-      <div :if={@head} class="mb-1 text-[14px] font-semibold text-[color:var(--text)]">Tore</div>
+      <div :if={@head} class="mb-1 text-[0.875rem] font-semibold text-[color:var(--text)]">Tore</div>
       <div class="chat-md text-[color:var(--text)]">{markdown(@msg.text)}</div>
     </div>
     """
@@ -741,10 +741,10 @@ defmodule ToreWeb.CaptureLive do
           </span>
         </span>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-[15px] font-semibold text-[color:var(--text)]">
+          <span class="block truncate text-[0.9375rem] font-semibold text-[color:var(--text)]">
             {@card.title}
           </span>
-          <span class="mt-0.5 flex items-center gap-1 text-[13px] text-[color:var(--muted)]">
+          <span class="mt-0.5 flex items-center gap-1 text-[0.8125rem] text-[color:var(--muted)]">
             <.icon name="ph-book-open" class="size-3.5" /> {gettext("Tore can see the recipe")}
             <span :if={@card.minutes > 0} class="num">
               · {gettext("%{minutes} min", minutes: @card.minutes)}
@@ -771,7 +771,7 @@ defmodule ToreWeb.CaptureLive do
     >
       {gettext("Undo")}
     </button>
-    <span :if={Map.get(@msg, :reverted)} class="ml-1 text-[13px]">
+    <span :if={Map.get(@msg, :reverted)} class="ml-1 text-[0.8125rem]">
       · {gettext("Reverted")}
     </span>
     """
@@ -794,11 +794,11 @@ defmodule ToreWeb.CaptureLive do
           maxlength="60"
           autocomplete="off"
           phx-blur="rename"
-          class="w-full min-w-0 truncate rounded-[var(--r-sm)] bg-transparent px-2 py-1 text-[15px] font-semibold text-[color:var(--text)] placeholder:text-[color:var(--muted)] hover:bg-[var(--sunken)] focus:bg-[var(--sunken)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]"
+          class="w-full min-w-0 truncate rounded-[var(--r-sm)] bg-transparent px-2 py-1 text-[0.9375rem] font-semibold text-[color:var(--text)] placeholder:text-[color:var(--muted)] hover:bg-[var(--sunken)] focus:bg-[var(--sunken)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]"
           style="field-sizing: content; max-width: min(28rem, 60vw);"
         />
       </form>
-      <span :if={!@chat} class="px-2 text-[15px] font-semibold text-[color:var(--text)]">
+      <span :if={!@chat} class="px-2 text-[0.9375rem] font-semibold text-[color:var(--text)]">
         {gettext("New chat")}
       </span>
       <button
@@ -854,7 +854,7 @@ defmodule ToreWeb.CaptureLive do
         </form>
         <p
           :if={@chats == []}
-          class="px-4 py-3 text-[14px] text-[color:var(--muted)]"
+          class="px-4 py-3 text-[0.875rem] text-[color:var(--muted)]"
         >
           {gettext("No chat matches.")}
         </p>
@@ -875,7 +875,7 @@ defmodule ToreWeb.CaptureLive do
               <span
                 :if={chat.summary}
                 class="block truncate text-[color:var(--muted)]"
-                style="font-size: 13px;"
+                style="font-size: 0.8125rem;"
               >
                 {chat.summary}
               </span>
@@ -951,7 +951,7 @@ defmodule ToreWeb.CaptureLive do
              "max-lg:translate-y-full", "translate-y-0"}
           )
         }
-        class="fixed inset-x-0 bottom-0 top-8 z-50 flex flex-col rounded-t-[28px] bg-[var(--bg)] shadow-[var(--shadow-pop)] lg:top-0 lg:bottom-[86px] lg:z-20 lg:rounded-none lg:shadow-none"
+        class="fixed inset-x-0 bottom-0 top-8 z-50 flex flex-col rounded-t-[1.75rem] bg-[var(--bg)] shadow-[var(--shadow-pop)] lg:top-0 lg:bottom-[5.375rem] lg:z-20 lg:rounded-none lg:shadow-none"
         phx-window-keydown="close_tray"
         phx-key="Escape"
       >
@@ -962,7 +962,10 @@ defmodule ToreWeb.CaptureLive do
         </div>
 
         <header class="flex h-12 shrink-0 items-center justify-between gap-3 px-3 lg:h-14 lg:px-5">
-          <span :if={@recipe} class="truncate px-1 text-[15px] font-semibold text-[color:var(--text)]">
+          <span
+            :if={@recipe}
+            class="truncate px-1 text-[0.9375rem] font-semibold text-[color:var(--text)]"
+          >
             {gettext("About %{dish}", dish: @recipe.title)}
           </span>
           <.chat_title :if={!@recipe} chat={@chat} chats={@chats} />
@@ -1023,7 +1026,7 @@ defmodule ToreWeb.CaptureLive do
               </p>
               <p
                 class="reveal mt-2 max-w-[38ch] text-[color:var(--muted)]"
-                style="--i: 2; font-size: 15px; line-height: 1.5;"
+                style="--i: 2; font-size: 0.9375rem; line-height: 1.5;"
               >
                 {if @recipe,
                   do:
@@ -1049,7 +1052,7 @@ defmodule ToreWeb.CaptureLive do
                 data-role="draft"
                 class="min-w-0"
               >
-                <div :if={@head} class="mb-1 text-[14px] font-semibold text-[color:var(--text)]">
+                <div :if={@head} class="mb-1 text-[0.875rem] font-semibold text-[color:var(--text)]">
                   Tore
                 </div>
                 <div class="chat-md is-streaming text-[color:var(--text)]">
@@ -1061,7 +1064,7 @@ defmodule ToreWeb.CaptureLive do
                 :if={@loading and is_nil(@draft)}
                 class="rise-in min-w-0"
               >
-                <div :if={@head} class="mb-1 text-[14px] font-semibold text-[color:var(--text)]">
+                <div :if={@head} class="mb-1 text-[0.875rem] font-semibold text-[color:var(--text)]">
                   Tore
                 </div>
                 <div role="status" class="flex items-center gap-2">
@@ -1072,7 +1075,7 @@ defmodule ToreWeb.CaptureLive do
                   <span
                     id={"working-#{:erlang.phash2(@working)}"}
                     data-role="working"
-                    class="settle text-[15px] text-[color:var(--muted)]"
+                    class="settle text-[0.9375rem] text-[color:var(--muted)]"
                   >
                     {@working}
                   </span>
@@ -1151,7 +1154,7 @@ defmodule ToreWeb.CaptureLive do
             }
           </script>
           <form id="chat-form" phx-submit="send_message" phx-change="validate">
-            <div class="field-group flex items-end gap-2 rounded-[20px] bg-[var(--surface)] py-2 pr-2 pl-4">
+            <div class="field-group flex items-end gap-2 rounded-[1.25rem] bg-[var(--surface)] py-2 pr-2 pl-4">
               <textarea
                 id="chat-input"
                 name="message"
@@ -1161,7 +1164,7 @@ defmodule ToreWeb.CaptureLive do
                 aria-label={gettext("Message Tore…")}
                 autocomplete="off"
                 class="block max-h-48 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 leading-relaxed text-[color:var(--text)] placeholder:text-[color:var(--muted)] focus:outline-none"
-                style="font-size: 16px;"
+                style="font-size: 1rem;"
               >{@input}</textarea>
               <button
                 :if={not @loading}
@@ -1196,7 +1199,7 @@ defmodule ToreWeb.CaptureLive do
               </label>
               <span
                 :for={entry <- @uploads.chat_photos.entries}
-                class="num inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--sunken)] px-3 text-[13px] text-[color:var(--text)]"
+                class="num inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--sunken)] px-3 text-[0.8125rem] text-[color:var(--text)]"
               >
                 <.icon name="ph-image" class="size-4 text-[color:var(--muted)]" />
                 {entry.client_name} · {entry.progress}%

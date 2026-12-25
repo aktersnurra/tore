@@ -29,6 +29,7 @@ import "./dish_sketch"
 import Scanner from "./scanner"
 import Sheet from "./sheet"
 import Swipe from "./swipe"
+import {evening} from "./sun"
 import {setOff, shutDrawer} from "./walk"
 
 import topbar from "../vendor/topbar"
@@ -101,6 +102,11 @@ window.addEventListener("phx:reset_form", ({detail: {id}}) => {
 document.addEventListener("gesturestart", e => e.preventDefault())
 
 liveSocket.connect()
+
+// The evening comes over the pages (rooms.css) as it does over the table.
+const dusk = () => document.documentElement.style.setProperty("--evening", evening())
+dusk()
+setInterval(dusk, 6e4)
 
 // expose liveSocket on window for web console debug logs and latency simulation:
 // >> liveSocket.enableDebug()

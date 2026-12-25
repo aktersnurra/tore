@@ -10,6 +10,7 @@ defmodule ToreWeb.BudgetLive do
 
   alias Tore.{Budget, Costs, Money, Streams}
   alias Tore.Budget.Forecast
+  alias ToreWeb.Rooms
 
   # Which forecast rung has earned the page takes a backtest, so the page goes by the open-days
   # rung until that answer comes.
@@ -20,7 +21,7 @@ defmodule ToreWeb.BudgetLive do
     socket =
       socket
       |> assign(editing: false, budget_error: nil, budget_text: "", receipt: nil, picking: nil)
-      |> assign(rung: Forecast.OpenDays)
+      |> assign(rung: Forecast.OpenDays, week: nil)
       |> load()
 
     {:ok,
@@ -65,6 +66,12 @@ defmodule ToreWeb.BudgetLive do
 
     {:noreply,
      assign(socket, editing: true, budget_error: nil, budget_text: budget && Money.format(budget))}
+  end
+
+  # A jar tapped: its week's receipts hang on the string, until it's tapped again.
+  def handle_event("pick_week", %{"week" => week}, socket) do
+    week = Date.from_iso8601!(week)
+    {:noreply, assign(socket, week: if(socket.assigns.week != week, do: week))}
   end
 
   def handle_event("close_receipt", _, socket),
@@ -134,168 +141,286 @@ defmodule ToreWeb.BudgetLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
-        <.place
-          thing={:budget}
-          title={lands(@page.status)}
-          title_attrs={
-            %{id: "lands-#{@page.status.expected}-#{@page.status.low}", "data-role": "lands"}
-          }
-        >
-          <p>{week_line(@page.week_start)}</p>
-          <.budget_tag status={@page.status} />
-        </.place>
-
-        <div class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <div data-role="kpi-budget" class="slip">
-            <p class="t-eyebrow">{gettext("Budget")}</p>
-            <form
-              :if={@editing}
-              data-role="budget-form"
-              phx-submit="set_budget"
-              phx-window-keydown="cancel_budget"
-              phx-key="Escape"
-              class="mt-0.5 flex items-start gap-1.5"
-            >
-              <.field
-                id="budget-input"
-                name="amount"
-                inputmode="decimal"
-                value={@budget_text}
-                placeholder={gettext("No budget")}
-                aria-label={gettext("Weekly budget in kronor")}
-                errors={List.wrap(@budget_error)}
-                phx-mounted={JS.focus()}
-                class="w-32 min-w-0"
-                input_class="num font-semibold"
-                enterkeyhint="done"
-              />
-              <button type="submit" class="sr-only">{gettext("Save")}</button>
-            </form>
-            <button
-              :if={!@editing}
-              type="button"
-              id={"budget-#{@page.status.budget}"}
-              phx-click="edit_budget"
-              aria-label={gettext("Change the weekly budget")}
-              class="press settle num group mt-0.5 flex items-center gap-1.5 rounded-[var(--r-sm)] font-semibold"
-              style="font-size: 22px; line-height: 36px;"
-            >
-              {if @page.status.budget,
-                do: "#{Money.format(@page.status.budget)} kr",
-                else: gettext("None")}
-              <.icon
-                name="ph-pencil-simple"
-                class="size-4 text-[color:var(--muted)] transition-colors group-hover:text-[color:var(--text)]"
-              />
-            </button>
-            <p
-              :if={!@budget_error}
-              class="mt-0.5 text-[color:var(--muted)]"
-              style="font-size: 12.5px;"
-            >
-              {gettext("a week")}
-            </p>
-          </div>
-          <.kpi
-            role="kpi-paid"
-            label={gettext("Paid so far")}
-            value={"#{Money.format(@page.paid)} kr"}
+        <div class="till-room">
+          <.place
+            thing={:budget}
+            title={lands(@page.status)}
+            title_attrs={
+              %{id: "lands-#{@page.status.expected}-#{@page.status.low}", "data-role": "lands"}
+            }
           >
-            {ngettext("%{count} receipt", "%{count} receipts", this_week_receipts(@page))}
-          </.kpi>
-          <.kpi
-            role="kpi-left"
-            label={gettext("Left by the plan")}
-            value={"#{Money.format(@page.left)} kr"}
-          >
-            {open_line(@page.status)}
-          </.kpi>
-          <.kpi
-            role="kpi-average"
-            label={gettext("Average a week")}
-            value={if @page.average, do: "#{Money.format(@page.average)} kr", else: "–"}
-          >
-            {average_line(@page)}
-          </.kpi>
-        </div>
+            <p>{week_line(@page.week_start)}</p>
+            <.budget_tag status={@page.status} />
+          </.place>
 
-        <%!-- On a laptop the chart and where the money went share a column beside the receipts. On
-             a wide screen the chart takes the full width, drawn wide so its text stays a phone's
-             size, and where the money went and the receipts are two equal columns under it. --%>
-        <div class="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
-          <div class="grid gap-4 xl:contents">
-            <section class="slip px-5 xl:col-span-2">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="t-head">{gettext("Eight weeks")}</h2>
-                <div class="key" aria-hidden="true">
-                  <span><i class="past"></i>{gettext("Earlier")}</span>
-                  <span><i class="now"></i>{gettext("This week")}</span>
-                  <span><i class="exp"></i>{gettext("Expected")}</span>
-                </div>
-              </div>
-              <.chart page={@page} class="xl:hidden" />
-              <.chart
-                page={@page}
-                role="chart-wide"
-                width={1000}
-                height={176}
-                class="hidden xl:block"
-              />
-            </section>
-
-            <section class="sections slip px-5">
-              <h2 class="t-head">{gettext("Where the money went")}</h2>
-              <p
-                :if={@page.sections != []}
-                class="mt-0.5 mb-2 text-[color:var(--muted)]"
-                style="font-size: 13px;"
+          <div class="notes">
+            <div data-role="kpi-budget" class="note is-yellow">
+              <p>{gettext("Budget a week")}</p>
+              <form
+                :if={@editing}
+                data-role="budget-form"
+                phx-submit="set_budget"
+                phx-window-keydown="cancel_budget"
+                phx-key="Escape"
               >
-                {sections_line(@page)}
-              </p>
-              <p
-                :if={@page.sections == []}
-                class="mt-1.5 text-[color:var(--muted)]"
-                style="font-size: 15px;"
+                <.field
+                  id="budget-input"
+                  name="amount"
+                  inputmode="decimal"
+                  value={@budget_text}
+                  placeholder={gettext("No budget")}
+                  aria-label={gettext("Weekly budget in kronor")}
+                  errors={List.wrap(@budget_error)}
+                  phx-mounted={JS.focus()}
+                  input_class="num font-semibold"
+                  enterkeyhint="done"
+                />
+                <button type="submit" class="sr-only">{gettext("Save")}</button>
+              </form>
+              <button
+                :if={!@editing}
+                type="button"
+                id={"budget-#{@page.status.budget}"}
+                phx-click="edit_budget"
+                aria-label={gettext("Change the weekly budget")}
+                class="note-value press settle num"
               >
-                {gettext("No receipt lines to split up in these weeks yet.")}
-              </p>
-              <.section_row
-                :for={section <- @page.sections}
-                section={section}
-                total={sections_total(@page.sections)}
-                top={hd(@page.sections).total}
-              />
-            </section>
-          </div>
-
-          <section :if={@page.receipts != []} class="slip px-5">
-            <h2 class="t-head">{gettext("Receipts")}</h2>
-            <div class="mt-2">
-              <.link
-                :for={receipt <- @page.receipts}
-                patch={~p"/budget/receipts/#{receipt.id}"}
-                data-role="receipt"
-                class="row-hover press press-soft -mx-2 flex min-h-12 items-center gap-3 rounded-[var(--r-md)] px-2"
-              >
-                <span class="w-20 shrink-0 text-[color:var(--muted)]" style="font-size: 13px;">
-                  {short_date(receipt.date)}
-                </span>
-                <span class="store-i" aria-hidden="true">{initial(receipt.store_name)}</span>
-                <span class="min-w-0 flex-1 truncate">
-                  {receipt.store_name || gettext("Receipt")}
-                </span>
-                <span class="num font-medium">
-                  {Money.format(receipt.total_amount || Decimal.new(0))} kr
-                </span>
-              </.link>
+                {if @page.status.budget,
+                  do: "#{Money.format(@page.status.budget)} kr",
+                  else: gettext("None")}
+                <.icon name="ph-pencil-simple" class="size-4" />
+              </button>
+              <p :if={!@editing}>{gettext("the red mark on the jars")}</p>
             </div>
-          </section>
+            <.note role="kpi-paid" label={gettext("Paid so far")} value={@page.paid}>
+              {ngettext("%{count} receipt", "%{count} receipts", this_week_receipts(@page))}
+            </.note>
+            <.note role="kpi-left" label={gettext("Left by the plan")} value={@page.left}>
+              {open_line(@page.status)}
+            </.note>
+            <.note role="kpi-average" label={gettext("Average a week")} value={@page.average}>
+              {average_line(@page)}
+            </.note>
+          </div>
+
+          <.jars page={@page} picked={@week} />
+          <.hung_receipts page={@page} week={@week} />
+          <.spent_on page={@page} />
         </div>
       </.page>
       <.receipt_sheet :if={@receipt} receipt={@receipt} picking={@picking} />
     </Layouts.app>
     """
   end
+
+  attr :role, :string, required: true
+  attr :label, :string, required: true
+  attr :value, :any, required: true, doc: "kronor, or nil"
+  slot :inner_block, required: true
+
+  # A slip of paper on the wall, with one figure on it.
+  defp note(assigns) do
+    ~H"""
+    <div data-role={@role} class="note">
+      <p>{@label}</p>
+      <p class="note-value num">{if @value, do: "#{Money.format(@value)} kr", else: "–"}</p>
+      <p>{render_slot(@inner_block)}</p>
+    </div>
+    """
+  end
+
+  attr :page, :map, required: true
+  attr :picked, :any, required: true
+
+  # Eight weeks as eight jars of coins on a shelf. A coin is the same in all of them, so they
+  # compare; the red mark is each week's own budget, and this week's jar has empty rings for what
+  # the plan still expects.
+  defp jars(assigns) do
+    %{page: page} = assigns
+    expected = page.status.expected
+
+    most =
+      [expected, page.status.budget | Enum.flat_map(page.weeks, &[&1.paid, &1.budget])]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.max(Decimal, fn -> Decimal.new(1000) end)
+
+    coin = Rooms.coin_value(most)
+    coins = &round(Decimal.to_float(&1 || Decimal.new(0)) / coin)
+
+    # The mark says its amount on the first jar, and wherever it changed.
+    before = [nil | Enum.map(page.weeks, & &1.budget)]
+
+    jars =
+      for {week, before} <- Enum.zip(page.weeks, before) do
+        now? = week.week_start == page.week_start
+        paid = coins.(week.paid)
+
+        %{
+          week: week,
+          now?: now?,
+          paid: paid,
+          coming: if(now?, do: max(coins.(expected) - paid, 0), else: 0),
+          line: week.budget && Decimal.to_float(week.budget) / coin,
+          line_label: line_label(week.budget, before),
+          amount: if(now?, do: expected, else: week.paid),
+          title: bar_title(week, now?, expected)
+        }
+      end
+
+    assigns = assign(assigns, jars: jars, coin: coin)
+
+    ~H"""
+    <section data-role="chart" aria-label={chart_label(@page)} class="jars">
+      <Rooms.shelf class="jar-shelf">
+        <button
+          :for={{jar, i} <- Enum.with_index(@jars)}
+          type="button"
+          phx-click="pick_week"
+          phx-value-week={jar.week.week_start}
+          aria-pressed={to_string(@picked == jar.week.week_start)}
+          aria-label={jar.title}
+          data-role="chart-week"
+          class={["jar-spot press", jar.now? && "is-now"]}
+          style={"--i: #{i}"}
+        >
+          <Rooms.jar
+            coins={jar.paid}
+            coming={jar.coming}
+            line={jar.line}
+            line_label={jar.line_label}
+            falling={jar.now?}
+          />
+          <span class="edge-label">
+            <span>{gettext("w. %{n}", n: Streams.week_number(jar.week.week_start))}</span>
+            <b class={["num lab", jar.now? && "now", !jar.now? && jar.week.over? && "over"]}>
+              {cond do
+                jar.now? -> "≈#{Money.format(jar.amount)}"
+                jar.amount -> Money.format(jar.amount)
+                true -> "–"
+              end}
+            </b>
+          </span>
+        </button>
+      </Rooms.shelf>
+      <p class="under-shelf">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8.700" r="6.500" fill="#b8790b" /><circle
+            cx="8"
+            cy="7.600"
+            r="6.300"
+            fill="#f2b705"
+          /><circle cx="8" cy="7.600" r="4.200" fill="none" stroke="#ffe27a" stroke-width="1.300" />
+        </svg>
+        {gettext("A coin is %{amount} kr.", amount: @coin)}
+        <span :if={Enum.any?(@jars, &(&1.coming > 0))}>
+          {gettext("The empty rings are what the plan still expects.")}
+        </span>
+      </p>
+    </section>
+    """
+  end
+
+  defp line_label(nil, _before), do: nil
+
+  defp line_label(budget, nil),
+    do: gettext("Budget %{amount}", amount: Money.format(budget))
+
+  defp line_label(budget, before),
+    do: if(Decimal.eq?(budget, before), do: nil, else: Money.format(budget))
+
+  attr :page, :map, required: true
+  attr :week, :any, required: true
+
+  # The receipts, pegged on a string: the latest ones, or a week's.
+  defp hung_receipts(assigns) do
+    assigns =
+      assign(assigns,
+        receipts:
+          if(assigns.week,
+            do: Enum.filter(assigns.page.receipts, &(&1.week_start == assigns.week)),
+            else: assigns.page.receipts
+          )
+      )
+
+    ~H"""
+    <section :if={@page.receipts != []} class="string-wall">
+      <h2 class="t-head">
+        {if @week,
+          do: gettext("Receipts, week %{n}", n: Streams.week_number(@week)),
+          else: gettext("Receipts")}
+      </h2>
+      <div class="string">
+        <.link
+          :for={{receipt, i} <- Enum.with_index(@receipts)}
+          id={"hung-#{receipt.id}"}
+          patch={~p"/budget/receipts/#{receipt.id}"}
+          data-role="receipt"
+          class="pegged press"
+          style={"--i: #{i}"}
+        >
+          <span class="peg" aria-hidden="true"></span>
+          <span>{short_date(receipt.date)}</span>
+          <b class="pegged-store">{receipt.store_name || gettext("Receipt")}</b>
+          <span class="pegged-lines" aria-hidden="true"></span>
+          <b class="num">{Money.format(receipt.total_amount || Decimal.new(0))} kr</b>
+        </.link>
+        <p :if={@receipts == []} class="string-empty">{gettext("No receipts that week.")}</p>
+      </div>
+    </section>
+    """
+  end
+
+  attr :page, :map, required: true
+
+  # What the money went to: each part of the shop as one of its foods, the more it cost the bigger.
+  # Under it, what was bought the most.
+  defp spent_on(assigns) do
+    assigns =
+      assign(assigns,
+        total: sections_total(assigns.page.sections),
+        top: List.first(assigns.page.sections)
+      )
+
+    ~H"""
+    <section class="sections spent-on">
+      <h2 class="t-head">
+        {gettext("Where the money went")}
+        <small :if={@page.sections != []}>{sections_line(@page)}</small>
+      </h2>
+      <p :if={@page.sections == []} class="on-wall">
+        {gettext("No receipt lines to split up in these weeks yet.")}
+      </p>
+      <Rooms.shelf :if={@page.sections != []} class="food-shelf">
+        <details :for={section <- @page.sections} name="spent-on" data-role="section" class="stands">
+          <summary class="press">
+            <.food
+              name={Tore.Pantry.Icons.for_category(to_string(section.section))}
+              class="stands-food"
+              style={"--size: #{size(section.total, @top.total)}"}
+            />
+            <span class="edge-label">
+              <span data-role="section-name">{ToreWeb.Look.section_label(section.section)}</span>
+              <b class="num">{Money.format(section.total)} kr</b>
+              <small class="num">{share(section.total, @total)} %</small>
+            </span>
+          </summary>
+          <div class="most-bought">
+            <div :for={item <- section.items} data-role="section-item">
+              <span>{item.name}</span>
+              <small>{ngettext("%{count} time", "%{count} times", item.times)}</small>
+              <b class="num">{Money.format(item.total)} kr</b>
+            </div>
+          </div>
+        </details>
+      </Rooms.shelf>
+    </section>
+    """
+  end
+
+  # The costliest is drawn full size, and the area of the others is their part of it, down to
+  # something you still recognise.
+  defp size(total, top),
+    do: total |> share(top) |> max(12) |> Kernel./(100) |> :math.sqrt() |> Float.round(2)
 
   attr :receipt, :map, required: true
   attr :picking, :integer, default: nil
@@ -309,7 +434,7 @@ defmodule ToreWeb.BudgetLive do
       title={@receipt.store_name || gettext("Receipt")}
       on_close="close_receipt"
     >
-      <dl class="grid grid-cols-[7rem_1fr] items-center gap-y-2" style="font-size: 14.5px;">
+      <dl class="grid grid-cols-[7rem_1fr] items-center gap-y-2" style="font-size: 0.9062rem;">
         <dt class="flex items-center gap-2 text-[color:var(--muted)]">
           <.icon name="ph-calendar-blank" class="size-4" />{gettext("Date")}
         </dt>
@@ -338,7 +463,7 @@ defmodule ToreWeb.BudgetLive do
         </dd>
       </dl>
 
-      <p :if={@groups == []} class="mt-6 text-[color:var(--muted)]" style="font-size: 15px;">
+      <p :if={@groups == []} class="mt-6 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
         {gettext("This receipt has no lines.")}
       </p>
       <section :for={{section, lines, subtotal} <- @groups} data-role="receipt-group" class="mt-6">
@@ -346,7 +471,7 @@ defmodule ToreWeb.BudgetLive do
           <span class={"tag tag-#{ToreWeb.Look.section_tint(section)}"}>
             {ToreWeb.Look.section_label(section)}
           </span>
-          <span class="num text-[color:var(--muted)]" style="font-size: 13px;">
+          <span class="num text-[color:var(--muted)]" style="font-size: 0.8125rem;">
             {ore(subtotal)}
           </span>
         </div>
@@ -358,14 +483,14 @@ defmodule ToreWeb.BudgetLive do
             data-role="receipt-line"
             aria-expanded={to_string(@picking == line.id)}
             class="row-hover press press-soft flex min-h-11 w-full items-center gap-3 rounded-[var(--r-sm)] text-left"
-            style="font-size: 14.5px;"
+            style="font-size: 0.9062rem;"
           >
             <span class="min-w-0 flex-1 truncate">
               {line.product_name}
               <span
                 :if={Tore.Shop.amount_label(line)}
                 class="ml-1 text-[color:var(--muted)]"
-                style="font-size: 13px;"
+                style="font-size: 0.8125rem;"
               >
                 {Tore.Shop.amount_label(line)}
               </span>
@@ -378,7 +503,7 @@ defmodule ToreWeb.BudgetLive do
             aria-label={gettext("Section for %{name}", name: line.product_name)}
             class="settle mb-2 max-h-72 overflow-y-auto rounded-[var(--r-lg)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-card)]"
           >
-            <p class="px-2 py-1 font-semibold" style="font-size: 12px;">
+            <p class="px-2 py-1 font-semibold" style="font-size: 0.75rem;">
               {gettext("Move to")}
             </p>
             <button
@@ -443,7 +568,7 @@ defmodule ToreWeb.BudgetLive do
         id={"risk-#{risk_percent(@status.risk)}"}
         data-role="risk"
         class="settle ml-2 text-[color:var(--muted)]"
-        style="font-size: 13px;"
+        style="font-size: 0.8125rem;"
       >
         {gettext("%{percent} % risk of going over budget", percent: risk_percent(@status.risk))}
       </span>
@@ -453,247 +578,6 @@ defmodule ToreWeb.BudgetLive do
 
   # Whole percents; the runs can't tell a sure thing from a near one, so neither does the page.
   defp risk_percent(risk), do: risk |> Kernel.*(100) |> round() |> max(1) |> min(99)
-
-  attr :role, :string, required: true
-  attr :label, :string, required: true
-  attr :value, :string, required: true
-  slot :inner_block, required: true
-
-  defp kpi(assigns) do
-    ~H"""
-    <div data-role={@role} class="slip">
-      <p class="t-eyebrow">{@label}</p>
-      <p class="num mt-0.5 font-semibold" style="font-size: 22px; line-height: 36px;">{@value}</p>
-      <p class="mt-0.5 text-[color:var(--muted)]" style="font-size: 12.5px;">
-        {render_slot(@inner_block)}
-      </p>
-    </div>
-    """
-  end
-
-  attr :section, :map, required: true
-  attr :total, :any, required: true
-  attr :top, :any, required: true
-
-  # A section's row opens to what was bought most in it.
-  defp section_row(assigns) do
-    ~H"""
-    <details data-role="section">
-      <summary class="rk row-hover press press-soft">
-        <.icon name="ph-caret-right" class="arrow size-3.5 text-[color:var(--muted)]" />
-        <span data-role="section-name" class="truncate">
-          {ToreWeb.Look.section_label(@section.section)}
-        </span>
-        <span>
-          <span
-            class="tr"
-            style={"width: #{share(@section.total, @top)}%; background: var(--tag-#{ToreWeb.Look.section_tint(@section.section)}-ink);"}
-          >
-          </span>
-        </span>
-        <span class="num font-medium">{Money.format(@section.total)} kr</span>
-        <span class="num text-right text-[color:var(--muted)]" style="font-size: 13px;">
-          {share(@section.total, @total)} %
-        </span>
-      </summary>
-      <div class="pb-2">
-        <div :for={item <- @section.items} data-role="section-item" class="rki">
-          <span class="truncate">{item.name}</span>
-          <span class="text-[color:var(--muted)]" style="font-size: 13px;">
-            {ngettext("%{count} time", "%{count} times", item.times)}
-          </span>
-          <span class="num text-right">{Money.format(item.total)} kr</span>
-        </div>
-      </div>
-    </details>
-    """
-  end
-
-  # Eight weeks of what was paid, in one sage hue. This week is the strong bar, with what the plan
-  # still expects paler above it; a week over its budget shows only as its red number. The budget
-  # is each week's own, a dashed line that steps where it changed, named where it starts and at
-  # each step.
-  attr :page, :map, required: true
-  attr :role, :string, default: "chart"
-  attr :class, :any, default: nil
-  # The drawing's size; text is drawn at a fixed size in it, so a wider drawing for a wider column
-  # keeps the text near a phone's.
-  attr :width, :integer, default: 324
-  attr :height, :integer, default: 152
-
-  defp chart(assigns) do
-    %{page: page, width: w, height: h} = assigns
-    expected = page.status.expected
-    budget = page.status.budget
-    base = h - 24
-    slot = (w - 46) / length(page.weeks)
-    g = %{w: w, h: h, base: base, slot: slot, half: min(slot * 0.2575, 22)}
-
-    top =
-      [expected, budget | Enum.flat_map(page.weeks, &[&1.paid, &1.budget])]
-      |> Enum.reject(&is_nil/1)
-      |> Enum.max(Decimal, fn -> Decimal.new(0) end)
-      |> ceiling()
-
-    y = fn amount -> base - (h - 42) * Decimal.to_float(amount) / top end
-    last = length(page.weeks) - 1
-
-    bars =
-      for {week, i} <- Enum.with_index(page.weeks) do
-        x = 42 + i * slot
-        now? = i == last
-
-        %{
-          i: i,
-          x: x,
-          mid: x + slot / 2,
-          week: week,
-          now?: now?,
-          paid_y: week.paid && y.(week.paid),
-          exp_y: now? && Decimal.gt?(expected, page.paid) && y.(expected),
-          title: bar_title(week, now?, expected)
-        }
-      end
-
-    steps = budget_steps(page.weeks, y, slot)
-
-    assigns =
-      assign(assigns,
-        g: g,
-        bars: bars,
-        ticks: for(n <- 0..2, do: {top * n / 2, y.(Decimal.from_float(top * n / 2))}),
-        steps: steps,
-        budget_path: budget_path(steps),
-        expected: expected
-      )
-
-    ~H"""
-    <div class={["chart mt-3", @class]} data-role={@role}>
-      <svg viewBox={"0 0 #{@g.w} #{@g.h}"} class="w-full" role="img" aria-label={chart_label(@page)}>
-        <g :for={{value, ty} <- @ticks}>
-          <line class="grid" x1="42" x2={@g.w - 4} y1={ty} y2={ty} />
-          <text class="ax num" x="36" y={ty + 3.5} text-anchor="end">
-            {Money.format(Decimal.from_float(value))}
-          </text>
-        </g>
-        <g :for={bar <- @bars} data-role="chart-week" style={"--i: #{bar.i}"}>
-          <title>{bar.title}</title>
-          <rect class="hit" x={bar.x} y="18" width={@g.slot} height={@g.base - 18} />
-          <rect
-            :if={bar.exp_y}
-            class="fc"
-            x={bar.mid - @g.half * 0.916}
-            y={bar.exp_y}
-            width={@g.half * 1.832}
-            height={@g.base - bar.exp_y}
-            rx="4"
-          />
-          <path
-            :if={bar.paid_y}
-            class={["b", bar.now? && "now", bar.week.over? && "over"]}
-            d={bar_path(bar.mid, bar.paid_y, @g)}
-          />
-          <text
-            :if={bar.week.over? and !bar.now?}
-            class="lab over num"
-            x={bar.mid}
-            y={bar.paid_y - 5}
-            text-anchor="middle"
-          >
-            {Money.format(bar.week.paid)}
-          </text>
-          <text
-            :if={bar.now?}
-            class="lab now num"
-            x={bar.mid}
-            y={(bar.exp_y || bar.paid_y || @g.base) - 5}
-            text-anchor="middle"
-          >
-            ≈{Money.format(@expected)}
-          </text>
-          <text class={["ax", bar.now? && "now"]} x={bar.mid} y={@g.h - 6} text-anchor="middle">
-            v{Streams.week_number(bar.week.week_start)}
-          </text>
-        </g>
-        <g :if={@steps != []} data-role="chart-budget">
-          <path class="bud" d={@budget_path} fill="none" />
-          <text
-            :for={{step, n} <- Enum.with_index(@steps)}
-            class="bud-l num"
-            x={step.x1 + 2}
-            y={step.y - 5}
-            text-anchor="start"
-          >
-            {if n == 0,
-              do: gettext("Budget %{amount}", amount: Money.format(step.amount)),
-              else: Money.format(step.amount)}
-          </text>
-        </g>
-      </svg>
-      <%!-- The pale bars are quiet on purpose; their numbers are here for a screen reader. In a
-           box of its own: a table won't shrink to sr-only's 1px, and would widen the page. --%>
-      <div class="sr-only">
-        <table>
-          <caption>{chart_label(@page)}</caption>
-          <tr :for={bar <- @bars}>
-            <th scope="row">{gettext("Week %{n}", n: Streams.week_number(bar.week.week_start))}</th>
-            <td>{bar.title}</td>
-          </tr>
-        </table>
-      </div>
-    </div>
-    """
-  end
-
-  # The runs of weeks with the same budget, each a level stretch across its weeks' slots. Weeks
-  # with no budget leave a gap.
-  defp budget_steps(weeks, y, slot) do
-    weeks
-    |> Enum.with_index()
-    |> Enum.chunk_by(fn {week, _i} -> week.budget && Decimal.to_float(week.budget) end)
-    |> Enum.flat_map(fn [{%{budget: amount}, first} | _] = run ->
-      {_week, last} = List.last(run)
-
-      if amount,
-        do: [
-          %{amount: amount, x1: 42 + first * slot, x2: 42 + (last + 1) * slot, y: y.(amount)}
-        ],
-        else: []
-    end)
-  end
-
-  # One dashed path: level across each run, straight up or down into the next where it follows on.
-  defp budget_path(steps) do
-    {parts, _previous} =
-      Enum.map_reduce(steps, nil, fn step, previous ->
-        into =
-          if previous && previous.x2 == step.x1,
-            do: "V#{f(step.y)}",
-            else: "M#{f(step.x1)},#{f(step.y)}"
-
-        {"#{into} H#{f(step.x2)}", step}
-      end)
-
-    Enum.join(parts, " ")
-  end
-
-  # The chart's top: the largest amount rounded up to a step that gives at most three gridlines.
-  defp ceiling(max) do
-    max = Decimal.to_float(max)
-    step = Enum.find([100, 250, 500, 1000, 2500, 5000, 10_000], 20_000, &(max / &1 <= 2))
-    if max == 0, do: 1000.0, else: Float.ceil(max / step) * step * 1.0
-  end
-
-  # A bar, its top corners rounded, standing on the baseline.
-  defp bar_path(mid, top, %{half: half, base: base}) do
-    l = mid - half
-    r = mid + half
-    top = min(top, base - 4)
-
-    "M#{f(l)},#{base} V#{f(top + 4)} Q#{f(l)},#{f(top)} #{f(l + 4)},#{f(top)} H#{f(r - 4)} Q#{f(r)},#{f(top)} #{f(r)},#{f(top + 4)} V#{base} Z"
-  end
-
-  defp f(n), do: :erlang.float_to_binary(n * 1.0, decimals: 1)
 
   defp bar_title(week, true, expected),
     do:
@@ -795,7 +679,4 @@ defmodule ToreWeb.BudgetLive do
     [day, month] = String.split(ToreWeb.Dates.day(date), " ", parts: 2)
     "#{String.slice(ToreWeb.Dates.weekday(date), 0, 3)} #{day} #{String.slice(month, 0, 3)}"
   end
-
-  defp initial(nil), do: "?"
-  defp initial(name), do: name |> String.first() |> String.upcase()
 end

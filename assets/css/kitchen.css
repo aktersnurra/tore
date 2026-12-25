@@ -4038,10 +4038,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 9px 10px calc(env(safe-area-inset-bottom)*.75 + 7px);
+  gap: 0.5rem;
+  padding: 0.5625rem 0.625rem calc(env(safe-area-inset-bottom)*.75 + 0.4375rem);
   background: #17644d;
-  box-shadow: inset 0 5px 0 #2b8568;
+  box-shadow: inset 0 0.3125rem 0 #2b8568;
   color: #fff;
   transition: translate .4s cubic-bezier(.2,.9,.2,1), visibility 0s;
 }
@@ -4059,20 +4059,20 @@
 .bar-thing {
   display: grid;
   justify-items: center;
-  gap: 3px;
-  width: 66px;
+  gap: 0.1875rem;
+  width: 4.125rem;
   flex: none;
-  border-radius: 14px;
+  border-radius: 0.875rem;
 }
 .bar-thing .tab-label {
   font-family: var(--font-hand);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0;
 }
 .bar-thing .thing {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .bar-thing[aria-current] .tab-label {
   color: #ffd84d;
@@ -4082,7 +4082,7 @@
   isolation: isolate;
   flex: 1;
   min-width: 0;
-  max-width: 440px;
+  max-width: 27.5rem;
 }
 .bar-tell {
   position: relative;
@@ -4090,12 +4090,12 @@
   width: 100%;
   display: flex;
   align-items: center;
-  height: 48px;
-  padding: 0 6px 0 20px;
-  border-radius: 99px;
+  height: 3rem;
+  padding: 0 0.375rem 0 1.25rem;
+  border-radius: 6.1875rem;
   background: #fff;
   color: #6d5f78;
-  font: 600 16px/1 var(--font-hand);
+  font: 600 1rem/1 var(--font-hand);
 }
 .bar-tell input {
   flex: 1;
@@ -4105,7 +4105,7 @@
   padding: 0;
   background: none;
   color: #27183f;
-  font: 600 16px/1 var(--font-hand);
+  font: 600 1rem/1 var(--font-hand);
   outline: none;
 }
 .bar-tell input::placeholder {
@@ -4113,13 +4113,13 @@
   opacity: 1;
 }
 .bar-tell:focus-within {
-  box-shadow: 0 0 0 3px #ffd84d;
+  box-shadow: 0 0 0 0.1875rem #ffd84d;
 }
 .bar-tell button {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 2.375rem;
+  height: 2.375rem;
   border-radius: 50%;
   background: #ffd84d;
   color: #27183f;
@@ -4137,16 +4137,16 @@
 @media (min-width: 64rem) {
   .kitchen-bar,
   .kitchen-bar[data-at-table] {
-    gap: clamp(2px,.7vw,14px);
-    padding: 0 24px 10px;
-    height: 92px;
+    gap: clamp(2px,.7vw,0.875rem);
+    padding: 0 1.5rem 0.625rem;
+    height: 5.75rem;
     align-items: end;
-    background: linear-gradient(#2b8568 0 6px,#17644d 6px);
-    box-shadow: 0 -10px 24px -14px #0f463666;
+    background: linear-gradient(#2b8568 0 0.375rem,#17644d 0.375rem);
+    box-shadow: 0 -0.625rem 1.5rem -0.875rem #0f463666;
   }
   .bar-thing {
     width: auto;
-    min-width: 80px;
+    min-width: 5rem;
   }
   .bar-thing.only-phone {
     display: none;
@@ -4155,20 +4155,20 @@
     display: grid;
   }
   #kitchen {
-    bottom: 86px;
+    bottom: 5.375rem;
   }
   .bar-thing .thing {
-    width: 58px;
-    height: 58px;
-    margin-top: -22px;
+    width: 3.625rem;
+    height: 3.625rem;
+    margin-top: -1.375rem;
   }
   .bar-thing .tab-label {
-    font-size: 13px;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
   .bar-line {
-    margin: 0 clamp(6px,1.4vw,28px) 6px;
-    max-width: 380px;
+    margin: 0 clamp(0.375rem,1.4vw,1.75rem) 0.375rem;
+    max-width: 23.75rem;
   }
 }
 
@@ -4197,14 +4197,14 @@
 .kitchen-drawer nav {
   position: absolute;
   inset: auto 0 0;
-  max-width: 560px;
+  max-width: 35rem;
   margin: auto;
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
-  gap: 8px;
-  padding: 0 12px calc(env(safe-area-inset-bottom) + 14px);
+  gap: 0.5rem;
+  padding: 0 0.75rem calc(env(safe-area-inset-bottom) + 0.875rem);
   background: #8a4d28;
-  border-radius: 20px 20px 0 0;
+  border-radius: 1.25rem 1.25rem 0 0;
   translate: 0 102%;
   transition: translate .3s cubic-bezier(.4,0,.8,.4);
 }
@@ -4215,36 +4215,36 @@
 .kitchen-drawer nav::after {
   content: '';
   position: absolute;
-  inset: 98% 0 -60px;
+  inset: 98% 0 -3.75rem;
   background: #8a4d28;
 }
 .drawer-front {
   grid-column: 1/-1;
-  height: 46px;
-  margin: 0 -12px 4px;
-  background: linear-gradient(#c98450 0 5px,#b06a3c 5px calc(100% - 6px),#7d4522 0);
-  border-radius: 20px 20px 0 0;
+  height: 2.875rem;
+  margin: 0 -0.75rem 0.25rem;
+  background: linear-gradient(#c98450 0 0.3125rem,#b06a3c 0.3125rem calc(100% - 0.375rem),#7d4522 0);
+  border-radius: 1.25rem 1.25rem 0 0;
   display: grid;
   place-items: center;
 }
 .drawer-front span {
-  width: 58px;
-  height: 15px;
-  border-radius: 99px;
-  background: linear-gradient(#ffe480 0 5px,#ffd84d 5px 10px,#dba728 0);
-  box-shadow: 0 3px 0 #7d452280;
+  width: 3.625rem;
+  height: 0.9375rem;
+  border-radius: 6.1875rem;
+  background: linear-gradient(#ffe480 0 0.3125rem,#ffd84d 0.3125rem 0.625rem,#dba728 0);
+  box-shadow: 0 0.1875rem 0 #7d452280;
 }
 .kitchen-drawer nav a {
   display: grid;
   justify-items: center;
   align-content: end;
-  gap: 7px;
-  padding: 12px 2px 10px;
-  border-radius: 14px;
+  gap: 0.4375rem;
+  padding: 0.75rem 2px 0.625rem;
+  border-radius: 0.875rem;
   background: #6e3b1c;
-  box-shadow: inset 0 4px 0 #5a2e14;
+  box-shadow: inset 0 0.25rem 0 #5a2e14;
   color: #fff;
-  font: 700 12px/1.1 var(--font-hand);
+  font: 700 0.75rem/1.1 var(--font-hand);
   text-align: center;
 }
 .kitchen-drawer nav a[aria-current] {

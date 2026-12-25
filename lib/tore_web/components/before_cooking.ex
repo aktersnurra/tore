@@ -176,7 +176,7 @@ defmodule ToreWeb.BeforeCooking do
     ~H"""
     <div
       class="settle pb-1 pl-8 text-[color:var(--muted)]"
-      style="font-size: 14.5px; line-height: 1.45;"
+      style="font-size: 0.9062rem; line-height: 1.45;"
       data-role="swap"
     >
       <p :if={@swap.use} class="flex flex-wrap items-center gap-x-2">
@@ -212,7 +212,7 @@ defmodule ToreWeb.BeforeCooking do
     <div>
       <.bottom_sheet id={@id} title={gettext("Before you start")} on_close={@on_close}>
         <div data-role="before-cooking">
-          <p class="text-[color:var(--muted)]" style="font-size: 15px;">
+          <p class="text-[color:var(--muted)]" style="font-size: 0.9375rem;">
             {gettext("Tore can't find these at home. Tick what you have.")}
           </p>
 
@@ -236,7 +236,7 @@ defmodule ToreWeb.BeforeCooking do
                     <path d="M5.5 12.5l4.2 4.2L18.5 8" />
                   </svg>
                 </span>
-                <span class="text-[color:var(--text)]" style="font-size: 16px;">{name}</span>
+                <span class="text-[color:var(--text)]" style="font-size: 1rem;">{name}</span>
               </button>
 
               <.swap_line
@@ -277,7 +277,7 @@ defmodule ToreWeb.BeforeCooking do
             :if={@checking}
             role="status"
             class="mt-3 flex items-center gap-2 text-[color:var(--muted)]"
-            style="font-size: 14px;"
+            style="font-size: 0.875rem;"
           >
             <.icon name="ph-arrows-clockwise" class="size-4 motion-safe:animate-spin" />
             {gettext("Checking what you can use…")}
@@ -286,7 +286,7 @@ defmodule ToreWeb.BeforeCooking do
             :if={@failed}
             role="alert"
             class="mt-3 text-[color:var(--muted)]"
-            style="font-size: 14px;"
+            style="font-size: 0.875rem;"
           >
             {@failed}
           </p>

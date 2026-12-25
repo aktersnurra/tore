@@ -46,14 +46,14 @@ defmodule ToreWeb.DishChoices do
           <span class="min-w-0 flex-1">
             <span
               class="line-clamp-2 block font-semibold text-[color:var(--text)]"
-              style="font-size: 16px; line-height: 1.25;"
+              style="font-size: 1rem; line-height: 1.25;"
             >
               {choice.recipe.title}
             </span>
             <span
               :if={choice.reasons != []}
               class="mt-1 line-clamp-1 block text-[color:var(--muted)]"
-              style="font-size: 14px;"
+              style="font-size: 0.875rem;"
             >
               {hd(choice.reasons)}
             </span>
@@ -67,7 +67,7 @@ defmodule ToreWeb.DishChoices do
                 "font-medium text-[color:var(--done)]",
               !String.starts_with?(@prices[choice.recipe.id], "−") && "text-[color:var(--muted)]"
             ]}
-            style="font-size: 14px;"
+            style="font-size: 0.875rem;"
           >
             {@prices[choice.recipe.id]}
           </span>

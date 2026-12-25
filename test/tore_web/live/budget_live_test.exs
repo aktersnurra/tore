@@ -91,13 +91,10 @@ defmodule ToreWeb.BudgetLiveTest do
       assert view |> element(~s([data-role="kpi-average"])) |> render() =~ "950 kr"
 
       # Eight weeks, last week over its budget in red, this week's paid with what's expected.
-      # A wide screen draws the same weeks wider.
-      for chart <- ["chart", "chart-wide"] do
-        weeks = view |> element(~s([data-role="#{chart}"])) |> render()
-        assert length(Regex.scan(~r/data-role="chart-week"/, weeks)) == 8
-        assert view |> element(~s([data-role="#{chart}"] .lab.over)) |> render() =~ "950"
-        assert view |> element(~s([data-role="#{chart}"] .lab.now)) |> render() =~ "≈700"
-      end
+      weeks = view |> element(~s([data-role="chart"])) |> render()
+      assert length(Regex.scan(~r/data-role="chart-week"/, weeks)) == 8
+      assert view |> element(~s([data-role="chart"] .lab.over)) |> render() =~ "950"
+      assert view |> element(~s([data-role="chart"] .lab.now)) |> render() =~ "≈700"
 
       # Where the money went, biggest first, opening to what was bought.
       names =
@@ -109,6 +106,23 @@ defmodule ToreWeb.BudgetLiveTest do
       assert view |> element(~s([data-role="section-item"]), "Laxfilé") |> render() =~ "1 gång"
 
       assert view |> element(~s([data-role="receipt"]), "412 kr") |> render() =~ "ICA Supermarket"
+    end
+
+    test "a week's jar holds its receipts out, until it's tapped again", %{conn: conn} do
+      receipt(week_start(), "412")
+      receipt(Date.add(week_start(), -7), "950")
+      {:ok, view, _html} = live(conn, ~p"/budget")
+      last = ~s([data-role="chart-week"][phx-value-week="#{Date.add(week_start(), -7)}"])
+
+      assert has_element?(view, ~s([data-role="receipt"]), "412 kr")
+
+      view |> element(last) |> render_click()
+      assert has_element?(view, last <> ~s([aria-pressed="true"]))
+      refute has_element?(view, ~s([data-role="receipt"]), "412 kr")
+      assert has_element?(view, ~s([data-role="receipt"]), "950 kr")
+
+      view |> element(last) |> render_click()
+      assert has_element?(view, ~s([data-role="receipt"]), "412 kr")
     end
 
     test "the chart draws each week's budget, and says where it changed", %{conn: conn} do

@@ -423,7 +423,7 @@ defmodule ToreWeb.SettingsLive do
         </div>
 
         <%!-- One setting, on its own page --%>
-        <div :if={@section} id={"settings-#{@section}"} class="settle mt-8 max-w-[672px]">
+        <div :if={@section} id={"settings-#{@section}"} class="settle mt-8 max-w-[42rem]">
           <%!-- A plain field: Enter saves it, and it flashes green when saved. --%>
           <form :if={@section == "name"} phx-submit="rename_household" phx-change="edit_name">
             <.field
@@ -535,7 +535,7 @@ defmodule ToreWeb.SettingsLive do
               <p class="section-label mb-2">{gettext("Never include")}</p>
               <.preference_chips items={@allergies} chosen={@prefs.allergies} event="toggle_allergy" />
             </div>
-            <p class="text-[13px] text-[color:var(--muted)]">
+            <p class="text-[0.8125rem] text-[color:var(--muted)]">
               {gettext("Tore checks every plan against these. Tastes it learns as you plan.")}
             </p>
           </div>
@@ -726,10 +726,13 @@ defmodule ToreWeb.SettingsLive do
     ~H"""
     <section>
       <h2 class="t-head mb-2 px-1">{@label}</h2>
-      <div class="menu-lines overflow-hidden text-[16px] text-[color:var(--text)]">
+      <div class="menu-lines overflow-hidden text-[1rem] text-[color:var(--text)]">
         {render_slot(@inner_block)}
       </div>
-      <p :for={footer <- @footer} class="mt-2 px-1 text-[13px] leading-snug text-[color:var(--muted)]">
+      <p
+        :for={footer <- @footer}
+        class="mt-2 px-1 text-[0.8125rem] leading-snug text-[color:var(--muted)]"
+      >
         {render_slot(footer)}
       </p>
     </section>

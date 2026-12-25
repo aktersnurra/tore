@@ -599,7 +599,7 @@ defmodule ToreWeb.RecipeLive do
                   {tag_label(tag)}
                 </button>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-[14px] text-[color:var(--muted)]">
+              <div class="flex flex-wrap items-center gap-2 text-[0.875rem] text-[color:var(--muted)]">
                 <span class="mr-1">{gettext("Time")}</span>
                 <button
                   :for={t <- @time_filters}
@@ -654,7 +654,7 @@ defmodule ToreWeb.RecipeLive do
               {type_label(type)}
               <.icon :if={@filter_type == type} name="ph-x" class="opacity-70" />
             </button>
-            <span class="num text-[13px] text-[color:var(--muted)]">{length(recipes)}</span>
+            <span class="num text-[0.8125rem] text-[color:var(--muted)]">{length(recipes)}</span>
           </div>
 
           <%!-- Gallery: the dishes on their plates, the name under each. On a laptop the pointer on
@@ -691,7 +691,7 @@ defmodule ToreWeb.RecipeLive do
                 </span>
                 <span
                   :if={recipe_meta(recipe) != ""}
-                  class="num mt-0.5 block truncate text-[13px] text-[color:var(--muted)]"
+                  class="num mt-0.5 block truncate text-[0.8125rem] text-[color:var(--muted)]"
                 >
                   {recipe_meta(recipe)}
                 </span>
@@ -760,14 +760,14 @@ defmodule ToreWeb.RecipeLive do
                 <span class="min-w-0 flex-1">
                   <span
                     class="block truncate font-semibold text-[color:var(--text)]"
-                    style="font-size: 15.5px;"
+                    style="font-size: 0.9688rem;"
                   >
                     {recipe.title}
                   </span>
                   <span
                     :if={recipe_meta(recipe) != ""}
                     class="num block truncate text-[color:var(--muted)]"
-                    style="font-size: 13px;"
+                    style="font-size: 0.8125rem;"
                   >
                     {recipe_meta(recipe)}
                   </span>
@@ -786,7 +786,7 @@ defmodule ToreWeb.RecipeLive do
         <div
           :if={@selected}
           data-role="recipe-page"
-          class="fixed inset-0 z-40 overflow-y-auto bg-[var(--bg)] lg:bottom-[86px]"
+          class="fixed inset-0 z-40 overflow-y-auto bg-[var(--bg)] lg:bottom-[5.375rem]"
           phx-window-keydown={!sheet(assigns) && "close"}
           phx-key="Escape"
         >
@@ -872,7 +872,7 @@ defmodule ToreWeb.RecipeLive do
             >
               <.icon
                 name={if @selected.favorite, do: "ph-star-fill", else: "ph-star"}
-                class="size-[18px] text-[color:var(--muted)]"
+                class="size-[1.125rem] text-[color:var(--muted)]"
               />
               {if @selected.favorite,
                 do: gettext("Remove from favourites"),
@@ -883,7 +883,7 @@ defmodule ToreWeb.RecipeLive do
               phx-click="edit_recipe"
               class="menu-row"
             >
-              <.icon name="ph-pencil-simple" class="size-[18px] text-[color:var(--muted)]" />
+              <.icon name="ph-pencil-simple" class="size-[1.125rem] text-[color:var(--muted)]" />
               {gettext("Edit")}
             </button>
             <.link
@@ -893,7 +893,7 @@ defmodule ToreWeb.RecipeLive do
               data-role="step-cards"
               class="menu-row"
             >
-              <.icon name="ph-list-bullets" class="size-[18px] text-[color:var(--muted)]" />
+              <.icon name="ph-list-bullets" class="size-[1.125rem] text-[color:var(--muted)]" />
               {gettext("The steps as cards")}
             </.link>
             <button
@@ -901,7 +901,7 @@ defmodule ToreWeb.RecipeLive do
               phx-click="make_image"
               class="menu-row"
             >
-              <.icon name="ph-image" class="size-[18px] text-[color:var(--muted)]" />
+              <.icon name="ph-image" class="size-[1.125rem] text-[color:var(--muted)]" />
               {gettext("New picture")}
             </button>
             <button
@@ -909,7 +909,7 @@ defmodule ToreWeb.RecipeLive do
               phx-click="delete_recipe"
               class="menu-row text-[color:var(--danger)]!"
             >
-              <.icon name="ph-trash" class="size-[18px]" />
+              <.icon name="ph-trash" class="size-[1.125rem]" />
               {gettext("Delete")}
             </button>
           </div>
@@ -928,7 +928,7 @@ defmodule ToreWeb.RecipeLive do
         >
           <.plate
             dish={@selected}
-            class="w-[min(68vw,272px)] lg:w-[304px]"
+            class="w-[min(68vw,17rem)] lg:w-[19rem]"
             style={"view-transition-name: dish-#{@selected.id}"}
           />
           <img
@@ -964,7 +964,7 @@ defmodule ToreWeb.RecipeLive do
             :if={total_minutes(@selected) > 0}
             data-role="times"
             class="reveal num mt-4 flex flex-wrap items-center gap-x-5 gap-y-1"
-            style="--i: 3; font-size: 15px;"
+            style="--i: 3; font-size: 0.9375rem;"
           >
             <.icon name="ph-clock" class="size-5 text-[color:var(--muted)]" />
             <div :if={@selected.prep_time_minutes} class="flex gap-1">
@@ -984,7 +984,7 @@ defmodule ToreWeb.RecipeLive do
           <p
             :if={@selected.description not in [nil, ""]}
             class="reveal mt-4 text-[color:var(--text)] lg:max-w-[52ch]"
-            style="--i: 3; font-size: 16px; line-height: 1.55;"
+            style="--i: 3; font-size: 1rem; line-height: 1.55;"
           >
             {@selected.description}
           </p>
@@ -1187,7 +1187,7 @@ defmodule ToreWeb.RecipeLive do
           <p
             :if={@put}
             class="settle mt-2 flex items-center gap-3 px-2 text-[color:var(--muted)]"
-            style="font-size: 15px;"
+            style="font-size: 0.9375rem;"
             data-role="put-done"
           >
             <.icon name="ph-check" class="size-4 text-[color:var(--done)]" />
@@ -1242,7 +1242,7 @@ defmodule ToreWeb.RecipeLive do
             class="mt-9"
           >
             <h2 class="t-head mb-1">{gettext("Method")}</h2>
-            <p class="mb-5 text-[color:var(--muted)]" style="font-size: 15px;">
+            <p class="mb-5 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
               {gettext("Tore puts the parts in one order when you start cooking.")}
             </p>
             <div :for={part <- @selected.parts} class="mb-7 last:mb-0">
@@ -1251,7 +1251,7 @@ defmodule ToreWeb.RecipeLive do
                 <li
                   :for={action <- part_actions(part)}
                   class="text-[color:var(--text)]"
-                  style="font-size: 16px; line-height: 1.55;"
+                  style="font-size: 1rem; line-height: 1.55;"
                 >
                   {action}
                 </li>
@@ -1259,7 +1259,7 @@ defmodule ToreWeb.RecipeLive do
               <p
                 :if={part_actions(part) == [] and part.instructions}
                 class="whitespace-pre-line text-[color:var(--text)]"
-                style="font-size: 16px; line-height: 1.55;"
+                style="font-size: 1rem; line-height: 1.55;"
               >
                 {part.instructions}
               </p>
@@ -1282,18 +1282,18 @@ defmodule ToreWeb.RecipeLive do
                   <li :for={step <- steps} class="flex gap-4">
                     <span
                       class="num w-6 shrink-0 text-right font-semibold text-[color:var(--subtle)]"
-                      style="font-size: 20px; line-height: 1.3;"
+                      style="font-size: 1.25rem; line-height: 1.3;"
                     >
                       {step["order"]}
                     </span>
                     <div class="flex-1">
-                      <p class="text-[color:var(--text)]" style="font-size: 16px; line-height: 1.55;">
+                      <p class="text-[color:var(--text)]" style="font-size: 1rem; line-height: 1.55;">
                         {step["action"]}
                       </p>
                       <p
                         :if={step["duration_minutes"]}
                         class="num mt-1 text-[color:var(--muted)]"
-                        style="font-size: 13px;"
+                        style="font-size: 0.8125rem;"
                       >
                         {gettext("%{minutes} min", minutes: step["duration_minutes"])}
                       </p>
@@ -1319,20 +1319,20 @@ defmodule ToreWeb.RecipeLive do
 
   defp ingredient_line(assigns) do
     ~H"""
-    <li class="flex min-h-[52px] items-center gap-3 py-1.5">
+    <li class="flex min-h-[3.25rem] items-center gap-3 py-1.5">
       <img
         src={~p"/images/food/#{Icons.shown(@ri.ingredient.icon, @ri.ingredient.category) <> ".svg"}"}
         alt=""
         class="size-8 shrink-0"
       />
-      <span class="min-w-0 flex-1 text-[color:var(--text)]" style="font-size: 16px;">
+      <span class="min-w-0 flex-1 text-[color:var(--text)]" style="font-size: 1rem;">
         {@ri.ingredient.name}
       </span>
       <span
         id={"amount-#{@ri.id}-#{@servings}"}
         data-role="amount"
         class="settle num shrink-0 text-[color:var(--muted)]"
-        style="font-size: 15px;"
+        style="font-size: 0.9375rem;"
       >
         {amount(@ri, @base, @servings)}
       </span>
@@ -1581,7 +1581,7 @@ defmodule ToreWeb.RecipeLive do
           <div class="space-y-4 sm:space-y-2">
             <div
               :for={{row, idx} <- Enum.with_index(@ingredient_rows)}
-              class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_44px]"
+              class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_2.75rem]"
             >
               <.field
                 id={"ingredient-#{idx}-name"}

@@ -182,7 +182,7 @@ defmodule ToreWeb.DealsLive do
           <p
             :if={sub = sub_line(@page)}
             class="mt-1 text-[color:var(--muted)]"
-            style="font-size: 15px;"
+            style="font-size: 0.9375rem;"
           >
             {sub}
           </p>
@@ -262,7 +262,7 @@ defmodule ToreWeb.DealsLive do
   # The stores Tore reads offers from, at the foot: they're set once and rarely touched.
   defp stores(assigns) do
     ~H"""
-    <section data-role="stores" class="mt-10 max-w-[520px]">
+    <section data-role="stores" class="mt-10 max-w-[32.5rem]">
       <div class="flex items-center justify-between gap-3">
         <h2 class="t-head">{gettext("Stores")}</h2>
         <button
@@ -280,7 +280,7 @@ defmodule ToreWeb.DealsLive do
           {if @reading, do: gettext("Fetching…"), else: gettext("Fetch now")}
         </button>
       </div>
-      <p class="text-[color:var(--muted)]" style="font-size: 13px;">
+      <p class="text-[color:var(--muted)]" style="font-size: 0.8125rem;">
         {gettext("Tore reads their offers every morning.")}
       </p>
       <div class="menu-lines mt-3">
@@ -289,12 +289,12 @@ defmodule ToreWeb.DealsLive do
           data-role="store"
           class="flex min-h-14 items-center gap-3"
         >
-          <.store_mark name={hs.store.name} logo={hs.store.logo} class="size-9 text-[16px]" />
+          <.store_mark name={hs.store.name} logo={hs.store.logo} class="size-9 text-[1rem]" />
           <span class="min-w-0 flex-1 truncate">{hs.store.name}</span>
           <span
             :if={hs.scrape_enabled}
             class="num shrink-0 text-[color:var(--muted)]"
-            style="font-size: 12.5px;"
+            style="font-size: 0.7812rem;"
           >
             {ngettext("%{count} offer", "%{count} offers", count)}
           </span>
@@ -395,21 +395,21 @@ defmodule ToreWeb.DealsLive do
     ~H"""
     <li data-role="deal" class="box-row deal-row">
       <.food :if={@icon} name={@icon} />
-      <.store_mark :if={!@icon} name={@entry.deal.store} logo={@logo} class="size-11 text-[20px]" />
+      <.store_mark :if={!@icon} name={@entry.deal.store} logo={@logo} class="size-11 text-[1.25rem]" />
       <div class="min-w-0" style="grid-area: words;">
         <p class="line-clamp-2 leading-tight font-semibold">
           <span data-role="deal-name">{@entry.deal.product_name}</span>
           <span
             :if={@entry.deal.size}
             class="font-normal text-[color:var(--muted)]"
-            style="font-size: 13px;"
+            style="font-size: 0.8125rem;"
           >
             {@entry.deal.size}
           </span>
         </p>
         <p
           class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[color:var(--muted)]"
-          style="font-size: 13px;"
+          style="font-size: 0.8125rem;"
         >
           <.store_mark :if={@icon} name={@entry.deal.store} logo={@logo} />
           <span class="truncate">
@@ -418,13 +418,13 @@ defmodule ToreWeb.DealsLive do
             |> Enum.join(" · ")}
           </span>
         </p>
-        <p :if={@entry.meal} class="truncate text-[color:var(--muted)]" style="font-size: 13px;">
+        <p :if={@entry.meal} class="truncate text-[color:var(--muted)]" style="font-size: 0.8125rem;">
           {gettext("for %{meal}", meal: @entry.meal)}
         </p>
       </div>
       <div class="num deal-price">
         <span class="price-tag">{Deal.tag(@entry.deal)}</span>
-        <span :if={was = was(@entry.deal)} class="text-[12px] text-[color:var(--muted)]">
+        <span :if={was = was(@entry.deal)} class="text-[0.75rem] text-[color:var(--muted)]">
           <s>{was}</s>
           <span :if={@entry.saving} class="ml-1">−{Money.format(@entry.saving)} kr</span>
         </span>

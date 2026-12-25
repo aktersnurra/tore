@@ -417,7 +417,7 @@ defmodule ToreWeb.ShopLive do
         </header>
 
         <%!-- On a laptop the list is one column and what was spent the other. --%>
-        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start lg:gap-x-16">
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,23.75rem)] lg:items-start lg:gap-x-16">
           <div class="min-w-0">
             <%!-- A receipt being read shows by its button instead. --%>
             <ToreWeb.PiReply.pi_reply reply={@pi_reply} working={!@scanning && @pi_working} />
@@ -481,14 +481,14 @@ defmodule ToreWeb.ShopLive do
               <p
                 :if={@dinners == %{}}
                 class="mt-1.5 text-[color:var(--muted)]"
-                style="font-size: 15px;"
+                style="font-size: 0.9375rem;"
               >
                 {gettext("Add what you need above, or plan some dinners and the list makes itself.")}
               </p>
               <p
                 :if={@dinners != %{}}
                 class="mt-1.5 text-[color:var(--muted)]"
-                style="font-size: 15px;"
+                style="font-size: 0.9375rem;"
               >
                 {gettext("The week's dinners are planned. The list leaves out what's at home.")}
               </p>
@@ -688,7 +688,7 @@ defmodule ToreWeb.ShopLive do
         class="scanner-view relative mx-5 aspect-[4/3] overflow-hidden rounded-[var(--r-xl)] bg-black"
       >
         <video class="size-full object-cover" playsinline muted autoplay></video>
-        <p class="scanner-tap absolute inset-0 items-center justify-center text-[15px] font-semibold text-white">
+        <p class="scanner-tap absolute inset-0 items-center justify-center text-[0.9375rem] font-semibold text-white">
           {gettext("Tap to start the camera")}
         </p>
         <div class="scanner-frame pointer-events-none absolute inset-x-[12%] top-1/2 h-[34%] -translate-y-1/2 rounded-[var(--r-lg)]">
@@ -696,7 +696,7 @@ defmodule ToreWeb.ShopLive do
       </div>
 
       <p
-        class="mx-5 mt-3 min-h-[1.5em] text-[15px] text-[color:var(--muted)]"
+        class="mx-5 mt-3 min-h-[1.5em] text-[0.9375rem] text-[color:var(--muted)]"
         role="status"
         aria-live="polite"
       >
@@ -721,7 +721,7 @@ defmodule ToreWeb.ShopLive do
         phx-submit="name_product"
         class="rise-in mx-5 mt-3"
       >
-        <label for="scanner-name-input" class="block text-[15px] font-semibold">
+        <label for="scanner-name-input" class="block text-[0.9375rem] font-semibold">
           {gettext("Tore doesn't know this code. What is it?")}
         </label>
         <div class="mt-2">
@@ -741,7 +741,7 @@ defmodule ToreWeb.ShopLive do
         <li
           :for={line <- @scanner.lines}
           id={"scan-#{line.id}"}
-          class={["rise-in flex min-h-[52px] items-center gap-3 py-2", line.undone && "opacity-50"]}
+          class={["rise-in flex min-h-[3.25rem] items-center gap-3 py-2", line.undone && "opacity-50"]}
         >
           <.icon
             name={if line.change == :failed, do: "ph-warning-circle", else: "ph-check"}
@@ -753,7 +753,7 @@ defmodule ToreWeb.ShopLive do
               )
             ]}
           />
-          <span class="min-w-0 flex-1 text-[15px]">{scan_line(line)}</span>
+          <span class="min-w-0 flex-1 text-[0.9375rem]">{scan_line(line)}</span>
           <button
             :if={line.change != :failed and not line.undone}
             type="button"
@@ -801,7 +801,7 @@ defmodule ToreWeb.ShopLive do
         data-swipe-label
         aria-hidden="true"
         class="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-4 font-semibold text-[color:var(--danger)] opacity-0"
-        style="font-size: 15px;"
+        style="font-size: 0.9375rem;"
       >
         <.icon name="ph-trash" class="size-5" /> {gettext("Remove")}
       </span>
@@ -873,7 +873,7 @@ defmodule ToreWeb.ShopLive do
           aria-label={gettext("Change %{name}", name: @item.name)}
           class="press group -mr-1 flex h-11 shrink-0 items-center text-[color:var(--muted)] tabular-nums hover:text-[color:var(--text)]"
         >
-          <span class="flex h-9 min-w-11 items-center justify-center rounded-[var(--r-pill)] bg-[var(--sunken)] px-3 text-[15px]">
+          <span class="flex h-9 min-w-11 items-center justify-center rounded-[var(--r-pill)] bg-[var(--sunken)] px-3 text-[0.9375rem]">
             <%= if Shop.amount_label(@item) do %>
               {Shop.amount_label(@item)}
             <% else %>

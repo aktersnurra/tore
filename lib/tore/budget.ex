@@ -86,7 +86,7 @@ defmodule Tore.Budget do
 
   @page_weeks 8
   @section_weeks 4
-  @page_receipts 10
+  @page_receipts 40
 
   # A typical dinner is the median of what's cooked this week and in the weeks before it.
   @typical_weeks 4
