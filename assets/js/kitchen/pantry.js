@@ -54,25 +54,38 @@ const stand = (W, H, wide, desk) => {
     produce: [R, y + h * .6 + 2, w, h * .4 - 2],
   };
 };
-// "torsk-filé", "kyck-ling-lår-filé": a long word may break before the food it ends with, and in what's before that
-// at the start of a syllable.
+// "torsk-filé", "kycklinglår-filé": a long word may break before the food it ends with, and one with no room even then
+// also at the start of a syllable, three letters from its ends: "kros-sade".
 const LAST =
-  /^(.{3,}?)(bröd|bullar|bönor|chips|dryck|filé|frön|färs|fond|gryn|grädde|gubbar|juice|korv|krydda|kål|kött|lök|medel|melon|mjöl|mjölk|nötter|olja|ost|pasta|peppar|potatis|puré|ris|rötter|skinka|smör|socker|sylt|sås|tomater|yoghurt|ägg)$/;
-const divided = (name) =>
+  /^(?!sparris)(.{3,}?)(bröd|bullar|bönor|chips|druvor|dryck|filé|frön|färs|fond|gryn|grädde|gubbar|juice|korv|krydda|kål|kött|lök|medel|melon|mjöl|mjölk|morötter|nötter|olja|ost|pasta|peppar|potatis|puré|ris|rötter|skinka|smör|socker|sylt|sås|tomater|yoghurt|ägg|ärtor)$/;
+const divided = (name, syllables) =>
   name.split(" ").map((word) => {
     const [, head, last] = word.match(LAST) || [0, word];
-    return head.replace(
+    if (!syllables) return head + (last ? "\u00ad" + last : "");
+    const bits = head.replace(
       /([aeiouyåäöé][^aeiouyåäöé]*?)(?=(?:(?<!n)[bdfgkpt]r|(?<!n)[bdfghklmnpst]j|[^aeiouyåäöé])[aeiouyåäöé])/g,
       "$1\u00ad",
-    ) + (last ? "\u00ad" + last : "");
+    ).split("\u00ad");
+    const glue = (at) => bits.splice(at, 2, bits[at] + bits[at + 1]);
+    while (bits.length > 1 && bits[0].length < 3) glue(0);
+    while (bits.length > 1 && !last && bits.at(-1).length < 3) glue(bits.length - 2);
+    return [...bits, ...(last ? [last] : [])].join("\u00ad");
   }).join(" ");
 // A name on a label with so much room, in letters of `size`: [name, how much smaller they must be]. A long word gets
-// somewhat smaller letters, down to `least`, and a very long one is divided: a name is always read whole.
+// somewhat smaller letters, down to `least`; a longer one is divided where two words meet, or stays whole in letters a
+// little smaller still, before it's divided anywhere else. A name is always read whole.
 export const fitted = (name, room, size, least) => {
   const f = (words) => room / size / Math.max(...T.cap(words).split(" ").map(T.wide)), whole = f(name);
   if (whole >= least) return [T.cap(name), Math.min(1, whole)];
-  const parts = divided(name);
-  return [T.cap(parts), Math.max(least, Math.min(.9, f(parts.replaceAll("\u00ad", "- "))))];
+  const cut = (syllables) => {
+    const parts = divided(name, syllables);
+    return [T.cap(parts), f(parts.replaceAll("\u00ad", "- "))];
+  };
+  const [joined, g] = cut(false);
+  if (g > whole && g >= least * .8) return [joined, Math.min(.9, g)];
+  if (whole >= least * .82) return [T.cap(name), whole];
+  const [parts, h] = cut(true);
+  return [parts, Math.max(least * .9, Math.min(.9, h))];
 };
 const FAR = 3.1; // a label's letters on a phone, from across the room
 const BAND = 3.4; // the shelf's front edge, where the labels are
@@ -136,6 +149,7 @@ export const pantry = (k) => {
       ? ids.filter((id, i) => thing(id)?.place === p && (Math.floor(i / c) + .7) * row > end).length
       : 0;
     below.hidden = !n;
+    hold.classList.toggle("deep", hold.scrollTop > 4);
     below.textContent = `${n} till`;
   };
   cam.append(room);
@@ -176,7 +190,7 @@ export const pantry = (k) => {
       at(zones[p], x + w / 2, y + h / 2);
       zones[p].tabIndex = wide ? -1 : 0; // there's nothing to lean in to, it's all in sight
       at(hold, x + w / 2, iy + ih / 2);
-      at(below, x + w / 2, iy + ih - 4);
+      at(below, x + w / 2, iy + ih - 1.6);
       zones[p].style.setProperty("--h", h);
       hold.style.setProperty("--h", ih);
       racks.style.setProperty("--h", Math.max(all, n) * row);
@@ -260,7 +274,7 @@ export const pantry = (k) => {
     const words = it.name.split(" "),
       tight = words.length > 2 || Math.max(...words.map(T.wide)) * FAR * .8 > room,
       [near, g] = fitted(it.name, room, zoom ? 3.3 / zoom : 2.3, .8),
-      [afar, f] = zoom ? fitted(tight ? words[words.length - 1] : it.name, room, FAR, .8) : [near, g];
+      [afar, f] = zoom ? fitted(tight ? words[words.length - 1] : it.name, room, FAR, .9) : [near, g];
     b.style.setProperty("--f", f.toFixed(2));
     b.style.setProperty("--g", g.toFixed(2));
     b.replaceChildren(

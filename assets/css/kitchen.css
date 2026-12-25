@@ -1440,6 +1440,10 @@
 .tb.wide .hold.long {
   overflow-y: auto;
 }
+/* further down, what goes by at the top fades out rather than being cut through its name */
+.tb .hold.deep {
+  mask-image: linear-gradient(#0000 calc(var(--u)*1),#000 calc(var(--u)*8));
+}
 .tb .hold.long.now .kept,
 .tb.wide .hold.long .kept {
   touch-action: pan-y;
