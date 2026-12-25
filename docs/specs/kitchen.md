@@ -230,7 +230,8 @@ part called Fyllning, though the step doesn't say which bowl it's in (the bowl i
 
 The simple sides (`sides.js`) are cooked from the same moves; what they take is in
 `Tore.Kitchen.sides/0`. A dinner on the stove is kept on the phone for six hours, so a locked screen or a
-visit to Shop doesn't lose it.
+visit to Shop doesn't lose it. Back at the table a line says it's there, in place of what Tore greets you
+with; when he has something else to say, only its clock stays.
 
 ## The page and the scene
 

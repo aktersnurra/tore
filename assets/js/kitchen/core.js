@@ -228,7 +228,7 @@ export const T = {
       const W = root.offsetWidth, H = root.offsetHeight;
       if (!W || !H) return;
       const u = Math.min(W / 100, H / 205), wide = W / H > 1.05;
-      const v = wide ? Math.min(H / 128, W / 190) : u;
+      const v = wide ? Math.min(H / 132, W / 190) : u;
       root.style.setProperty("--k", u + "px"); // the stove keeps its own proportions
       root.classList.toggle("wide", wide);
       root.style.setProperty("--u", v + "px");

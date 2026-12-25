@@ -348,7 +348,7 @@ a:active > .thing {
   scale: .74;
   transform-origin: 50% 100%;
   pointer-events: none;
-  transition: scale .5s cubic-bezier(.3,1.4,.5,1);
+  transition: scale .5s cubic-bezier(.3,1.4,.5,1),opacity .2s;
 }
 .tore-self {
   position: absolute;
@@ -368,7 +368,7 @@ a:active > .thing {
   overflow: visible;
   scale: .74;
   pointer-events: none;
-  transition: scale .5s cubic-bezier(.3,1.4,.5,1);
+  transition: scale .5s cubic-bezier(.3,1.4,.5,1),opacity .2s;
 }
 body:has(#kitchen:not(.inside)) .tore-hands {
   scale: 1;
@@ -381,6 +381,12 @@ body:has(#kitchen:not(.inside)) .tore {
 body:has(#kitchen:not(.inside)) .tore-self {
   pointer-events: auto;
   translate: 0 0;
+}
+/* At the stove its buttons are where he'd stand. */
+html[data-kitchen-busy] body:has(#kitchen) :is(.tore,.tore-hands,.tore-self) {
+  scale: .3;
+  opacity: 0;
+  pointer-events: none;
 }
 /* In an empty chat he stands at a piece of the counter instead, and not at the foot of the page too. */
 .tore-counter {

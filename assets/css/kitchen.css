@@ -642,6 +642,17 @@
   border-radius: 99px;
   padding: calc(var(--u)*1.2) calc(var(--u)*3);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* There's room for one of them: when Tore says something too, only its clock stays, on a phone beside what he says. */
+.tb:not(.wide) .talk:has(.bubble:not([hidden])):has(.onstove:not([hidden])) {
+  grid-template-columns: 1fr auto;
+}
+.tb .bubble:not([hidden]) + .onstove {
+  padding: calc(var(--u)*1.6);
+}
+.tb .bubble:not([hidden]) + .onstove b {
+  display: none;
 }
 
 /* leaning in: what lies round the plate, and the napkin with what to do */
@@ -2099,6 +2110,18 @@
 
 .tb.wide .bubble {
   font-size: calc(var(--u)*3.3);
+  padding: calc(var(--u)*2.2) calc(var(--u)*3);
+}
+.tb.wide .onstove {
+  min-height: 0;
+  flex-wrap: wrap;
+  font-size: calc(var(--u)*3.3);
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
+  border-radius: calc(var(--u)*5.5);
+}
+.tb.wide .bubble[hidden] + .onstove {
   padding: calc(var(--u)*2.2) calc(var(--u)*3);
 }
 .tb.wide .bubble button {

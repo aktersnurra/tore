@@ -32,10 +32,11 @@ const LUNCHES = [
   })),
 ];
 const BESIDE = { x: 3, y: 0, s: 34 };
-// Where things stand: on a phone the counter is below the table, on a wide screen on either side of it.
+// Where things stand: on a phone the counter is below the table, on a wide screen on either side of it. The wall shows
+// all round the table, which reaches 46 up and 47.6 down: the shelf hangs down to 4.4 below `board`.
 const TALL = {
-  table: [0, -3],
-  shelf: { y: -61, from: -42, step: 12, n: 8, board: -52.5, w: 98 },
+  table: [0, -.6],
+  shelf: { y: -62.2, from: -42, step: 12, n: 8, board: -53.7, w: 98 },
   bag: [-33, 64],
   book: [0, 63],
   pan: [29, 66],
@@ -45,8 +46,8 @@ const TALL = {
   dial: { x: 0, y: -41 },
 };
 const WIDE = {
-  table: [0, 4],
-  shelf: { y: -52.5, from: -84, step: 12, n: 15, board: -44, w: 186 },
+  table: [0, 6.6],
+  shelf: { y: -54.5, from: -84, step: 12, n: 15, board: -46, w: 186 },
   bag: [-72, 40],
   book: [70, -14],
   pan: [70, 27],
@@ -231,6 +232,8 @@ export const mount = (root, page) => {
   };
   // What is worth knowing when nothing has just happened.
   const greet = () => {
+    // With a dinner on the stove, that's it, and its own line says so.
+    if (saved()) return say("");
     const n = scene.note, due = scene.shelf.filter((i) => i.soon), soon = due.filter((i) => i.days >= 0);
     if (n) {
       return say(
@@ -1047,15 +1050,10 @@ export const mount = (root, page) => {
         Object.values(s.snap.jobs).filter((j) => j.left > 0).map((j) => j.left / 60 - min).sort((a, b) =>
           a - b
         )[0];
-    const name = T.short(JSON.parse(s.raw[0]));
-    chip.replaceChildren(
-      el("b", {}, `${name} står på spisen`),
-      el(
-        "i",
-        {},
-        next === undefined ? "Fortsätt" : next > 0 ? `${Math.ceil(next)} min kvar` : "Klockan har ringt",
-      ),
-    );
+    const name = `${T.short(JSON.parse(s.raw[0]))} står på spisen`,
+      left = next === undefined ? "Fortsätt" : next > 0 ? `${Math.ceil(next)} min kvar` : "Klockan har ringt";
+    chip.setAttribute("aria-label", `${name}. ${left}`);
+    chip.replaceChildren(el("b", {}, name), el("i", {}, left));
     if (next !== undefined && next <= 0 && rang !== s.saved) {
       rang = s.saved;
       T.ring();
