@@ -69,6 +69,12 @@ defmodule ToreWeb.DealsLiveTest do
     items |> Map.values() |> Enum.map(& &1.name)
   end
 
+  # The group holds `name`; is its lid off?
+  defp open?(view, group, name) do
+    assert has_element?(view, "##{group}", name)
+    has_element?(view, "[data-role=#{group}] [aria-expanded=true]")
+  end
+
   test "the saving first, what's usually bought open, the rest folded", %{conn: conn} do
     use_store("ICA Maxi")
     offer("MELLANMJÖLK", "30", "18.90", %{quantity: 2, size: "1,5 l"})
@@ -78,10 +84,10 @@ defmodule ToreWeb.DealsLiveTest do
     {:ok, view, _} = live(conn, ~p"/deals")
 
     assert view |> element("[data-role=headline]") |> render() =~ "8 kr"
-    assert has_element?(view, "[data-role=group-usual][open]", "MELLANMJÖLK")
+    assert open?(view, "group-usual", "MELLANMJÖLK")
     assert has_element?(view, "[data-role=group-usual]", "2 för 30")
     assert has_element?(view, "[data-role=group-usual]", "18,90/st")
-    assert has_element?(view, "[data-role=group-others]:not([open])", "Chips")
+    refute open?(view, "group-others", "Chips")
     refute has_element?(view, "[data-role=group-meals]")
     assert has_element?(view, "[data-role=store]", "2 erbjudanden")
   end
@@ -112,10 +118,10 @@ defmodule ToreWeb.DealsLiveTest do
 
     {:ok, view, _} = live(conn, ~p"/deals")
 
-    assert has_element?(view, "[data-role=group-usual][open]", "Laxfilé")
-    assert has_element?(view, "[data-role=group-maybe][open]", "Glass")
+    assert open?(view, "group-usual", "Laxfilé")
+    assert open?(view, "group-maybe", "Glass")
     assert has_element?(view, "[data-role=group-maybe]", "Kanske något för er")
-    assert has_element?(view, "[data-role=group-not-for-us]:not([open])", "Kattmat")
+    refute open?(view, "group-not-for-us", "Kattmat")
     assert has_element?(view, "[data-role=group-not-for-us]", "Inte för er")
     refute has_element?(view, "[data-role=group-others]")
   end

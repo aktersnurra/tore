@@ -125,38 +125,58 @@ defmodule ToreWeb.Look do
     """
   end
 
-  attr :id, :string, required: true, doc: "the id of the list it folds"
+  attr :id, :string, required: true, doc: "the id of what's in it"
   attr :label, :string, required: true
-  attr :tint, :string, required: true
-  attr :count, :integer, required: true
+  attr :tint, :string, required: true, doc: "one of the tags' colours"
+  attr :count, :integer, default: nil
   attr :open, :boolean, default: true
+  attr :class, :any, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
 
-  @doc "A group's head: a caret that folds the list under it, the group's tag, and the count."
-  def group_head(assigns) do
+  @doc """
+  A box of things: a white card with a coloured lid that says what's in it and how many, and shuts
+  it when tapped. Every list in the app comes in these, so a page is a few boxes and not a column of
+  lines.
+  """
+  def box(assigns) do
     ~H"""
-    <button
-      type="button"
-      phx-click={
-        JS.toggle(to: "##{@id}")
-        |> JS.toggle_class("rotate-90", to: "##{@id}-caret")
-        |> JS.toggle_attribute({"aria-expanded", "true", "false"})
-      }
-      aria-expanded={to_string(@open)}
-      aria-controls={@id}
-      data-role="group-head"
-      class="press -ml-1 flex h-8 items-center gap-1.5"
-    >
-      <span
-        id={"#{@id}-caret"}
-        class={[
-          "ph-caret-right size-4 text-[color:var(--muted)] transition-transform duration-[var(--dur-fast)]",
-          @open && "rotate-90"
-        ]}
-      >
-      </span>
-      <span class={["tag", "tag-#{@tint}"]}>{@label}</span>
-      <span class="num text-[13px] text-[color:var(--muted)]">{@count}</span>
-    </button>
+    <section class={["box", @class]} {@rest}>
+      <h2>
+        <button
+          type="button"
+          phx-click={
+            JS.toggle(to: "##{@id}")
+            |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+          }
+          aria-expanded={to_string(@open)}
+          aria-controls={@id}
+          data-role="group-head"
+          class={["box-lid", "tag-#{@tint}"]}
+        >
+          <span class="min-w-0 truncate">{@label}</span>
+          <span :if={@count} class="num box-count">{@count}</span>
+          <span class="ph-caret-down box-caret" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div id={@id} class={["box-in", !@open && "hidden"]}>{render_slot(@inner_block)}</div>
+    </section>
+    """
+  end
+
+  attr :name, :string, required: true, doc: "one of `Tore.Pantry.Icons`"
+  attr :class, :any, default: "size-11"
+
+  @doc "The picture of a food, or of anything else that's bought."
+  def food(assigns) do
+    ~H"""
+    <img
+      src={"/images/food/#{@name}.svg"}
+      alt=""
+      class={["shrink-0", @class]}
+      loading="lazy"
+      decoding="async"
+    />
     """
   end
 

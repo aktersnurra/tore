@@ -146,7 +146,7 @@ defmodule ToreWeb.ShopLiveTest do
     assert positions == Enum.sort(positions)
   end
 
-  test "the page says what's left, sections are tags that fold, and ticked items are gone", %{
+  test "the page says what's left, sections are boxes that shut, and ticked items are gone", %{
     conn: conn
   } do
     week = Tore.Streams.monday(Tore.Clock.today())
@@ -178,7 +178,7 @@ defmodule ToreWeb.ShopLiveTest do
     assert view |> element(~s([aria-controls="items-produce"])) |> render() =~
              ~r/tag-green.*Frukt &amp; grönt.*2/s
 
-    assert has_element?(view, ~s[ul#items-produce:not(.hidden)])
+    assert has_element?(view, ~s[#items-produce:not(.hidden)])
     refute has_element?(view, "#items-basket")
     refute has_element?(view, ~s([data-item-name="Mjölk"]))
   end

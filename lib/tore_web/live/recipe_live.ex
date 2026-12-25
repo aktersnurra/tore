@@ -777,9 +777,9 @@ defmodule ToreWeb.RecipeLive do
             </li>
           </ul>
 
-          <%!-- List: one line each, for scanning and searching --%>
-          <ul :if={@view == :list} class="border-t border-[color:var(--hairline)]">
-            <li :for={recipe <- recipes} class="border-b border-[color:var(--hairline)]">
+          <%!-- List: a small plate each, for scanning and searching --%>
+          <ul :if={@view == :list} class="menu-lines sm:grid sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3">
+            <li :for={recipe <- recipes}>
               <.link
                 patch={~p"/recipes?#{[id: recipe.id]}"}
                 data-dish={recipe.id}

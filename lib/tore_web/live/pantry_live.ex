@@ -260,7 +260,7 @@ defmodule ToreWeb.PantryLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <.page max_width={:lg}>
+      <.page max_width={:xl}>
         <.place thing={:home} title={gettext("At home")}>
           <p class="num">{count_line(@kept, @soon)}</p>
         </.place>
@@ -315,75 +315,77 @@ defmodule ToreWeb.PantryLive do
           </p>
         </div>
 
-        <section :for={{group, rows} <- @groups} class="mt-4" data-group={group}>
-          <.group_head
+        <div class="boxes is-three mt-5">
+          <.box
+            :for={{group, rows} <- @groups}
             id={"kept-#{group}"}
             label={group_label(group)}
             tint={tint(group)}
             count={length(rows)}
             open={group != :gone}
-          />
-          <ul id={"kept-#{group}"} class={["pl-6", group == :gone && "hidden"]}>
-            <li
-              :for={row <- rows}
-              id={"item-#{row.item.id}"}
-              data-item={row.item.id}
-              phx-hook="Swipe"
-              data-swipe-event={if row.group == :gone, do: "remove", else: "gone"}
-              data-id={row.item.id}
-              class="relative overflow-hidden"
-            >
-              <%!-- What a swipe left does, shown as the row slides over it --%>
-              <span
-                data-swipe-label
-                aria-hidden="true"
-                class="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-4 font-semibold text-[color:var(--danger)] opacity-0"
-                style="font-size: 15px;"
+            data-group={group}
+          >
+            <ul>
+              <li
+                :for={row <- rows}
+                id={"item-#{row.item.id}"}
+                data-item={row.item.id}
+                phx-hook="Swipe"
+                data-swipe-event={if row.group == :gone, do: "remove", else: "gone"}
+                data-id={row.item.id}
+                class="relative overflow-hidden"
               >
-                <.icon
-                  name={if row.group == :gone, do: "ph-trash", else: "ph-check"}
-                  class="size-5"
-                />
-                {if row.group == :gone, do: gettext("Remove"), else: gettext("Gone")}
-              </span>
-              <div
-                data-swipe-body
-                class="relative flex min-h-[52px] items-center gap-3 bg-[var(--bg)] py-1.5"
-              >
-                <%!-- The row opens its sheet: what's left, its date, Slut and Ta bort --%>
-                <button
-                  type="button"
-                  phx-click="open_item"
-                  phx-value-id={row.item.id}
-                  data-role="open"
-                  class="press press-soft flex min-w-0 flex-1 items-center gap-3 text-left"
+                <%!-- What a swipe left does, shown as the row slides over it --%>
+                <span
+                  data-swipe-label
+                  aria-hidden="true"
+                  class="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-4 font-semibold text-[color:var(--danger)] opacity-0"
+                  style="font-size: 15px;"
                 >
-                  <img
-                    src={~p"/images/food/#{row.icon <> ".svg"}"}
-                    alt=""
-                    class={["size-8 shrink-0", row.group == :gone && "opacity-50 grayscale"]}
+                  <.icon
+                    name={if row.group == :gone, do: "ph-trash", else: "ph-check"}
+                    class="size-5"
                   />
-                  <span class="min-w-0 flex-1">
-                    <span class={[
-                      "block truncate",
-                      row.group == :gone && "text-[color:var(--muted)]"
-                    ]}>
-                      {row.item.name}
+                  {if row.group == :gone, do: gettext("Remove"), else: gettext("Gone")}
+                </span>
+                <div
+                  data-swipe-body
+                  class="box-row"
+                >
+                  <%!-- The row opens its sheet: what's left, its date, Slut and Ta bort --%>
+                  <button
+                    type="button"
+                    phx-click="open_item"
+                    phx-value-id={row.item.id}
+                    data-role="open"
+                    class="press press-soft flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <.food
+                      name={row.icon}
+                      class={["size-11", row.group == :gone && "opacity-50 grayscale"]}
+                    />
+                    <span class="min-w-0 flex-1">
+                      <span class={[
+                        "block truncate font-semibold",
+                        row.group == :gone && "text-[color:var(--muted)]"
+                      ]}>
+                        {row.item.name}
+                      </span>
+                      <span
+                        :if={sub_line(row.item)}
+                        data-role="left"
+                        class="num block truncate text-[12.5px] text-[color:var(--muted)]"
+                      >
+                        {sub_line(row.item)}
+                      </span>
                     </span>
-                    <span
-                      :if={sub_line(row.item)}
-                      data-role="left"
-                      class="num block truncate text-[12.5px] text-[color:var(--muted)]"
-                    >
-                      {sub_line(row.item)}
-                    </span>
-                  </span>
-                </button>
-                <.status row={row} asking={@asking == row.item.id} />
-              </div>
-            </li>
-          </ul>
-        </section>
+                  </button>
+                  <.status row={row} asking={@asking == row.item.id} />
+                </div>
+              </li>
+            </ul>
+          </.box>
+        </div>
       </.page>
 
       <.item_sheet :if={item = sheet_item(@rows, @sheet)} item={item} />

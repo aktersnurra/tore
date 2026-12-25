@@ -216,8 +216,16 @@ pages are places in the same kitchen, and quieter.
   red. Under the wall the page is calm.
 - **A dish is always on its plate** (`<.plate>`): white with a blue rim, on the table, in the week,
   in the recipe gallery and on its own page. In it lies the drawing, else the photo, else an icon.
-- **Lists are menu lines.** Days, recipes and shopping items sit on one rounded surface
-  (`.menu-lines`). Cards are for things that are objects: a receipt, a form, a sheet.
+- **Nothing is a column of lines** (2026-12-25). What belongs together lies in a box (`<.box>`): a
+  white card with a coloured lid that says what's in it and how many, and shuts it when tapped. A
+  row has a picture of 44 px (`<.food>`, `<.plate>`, a store's mark), its name in semibold and air
+  around it. There are no hairlines between rows. Boxes stand side by side where there's room
+  (`.boxes`). Plain rows, as in Settings, share one white card (`.menu-lines`); figures lie on slips
+  of paper (`.slip`); an offer's price is on a tag (`.price-tag`).
+- **The week lies on the tablecloth** (2026-12-25): seven plates, each with its day on a tag and a
+  place card with the dish's name. Two, three and two on a phone, all seven in a row on a laptop. A
+  lunch is a small plate with a yellow rim, what's baked stands on a doily. The month is a
+  calendar's page.
 - **Weekdays and months are written out** ("Onsdag 11 november"), through `ToreWeb.Dates`.
 - **One filled button per screen**; the others are quiet.
 - **Tuning stays quiet.** The week's mode sits behind "Planning for: …" below the week.
@@ -232,9 +240,9 @@ pages are places in the same kitchen, and quieter.
 - **A recipe page opens on the tablecloth**: the dish big on its plate, and the photo, when there is
   a drawing too, leaning beside it. Under it, or to its left on a laptop, the collection, the name, the
   times, the description, Cook now, Put on the week and Ask Tore. Each ingredient has its picture.
-- **The day-to-day screens share one width** (2026-11-20): Plan, Hemma and a recipe
-  page are 56rem of content (`<.page max_width={:lg}>`; a recipe page's own parts are 59rem
-  with their padding), so moving between them feels like one place.
+- **Every place is as wide as the next** (2026-12-25, 72rem, `<.page max_width={:xl}>`), so its title
+  and its thing stand in the same spot whichever page you walk to. What's read, such as one
+  setting's page, keeps to 42rem inside it.
 - **Lists and dashboards use a laptop's width** (2026-11-20). Shop's list
   is one column and the month's spending another; on a wide screen the list's sections run down
   two columns in the store's order, each kept whole. Veckobudget is two columns on a laptop (the
@@ -1210,12 +1218,12 @@ page asks to be done.
 
 - Title Hemma, with "8 saker · 3 går ut snart".
 - One line to put something away, as on Shop: "1 l mjölk". It's sure from then on.
-- Groups, each a tag that folds like Shop's sections: Kyl (dairy, meat, fish, deli), Frukt
+- Groups, each a box that shuts like Shop's sections, three abreast on a laptop: Kyl (dairy, meat, fish, deli), Frukt
   & grönt, Frys, Skafferi (the rest), and Slut folded shut at the bottom. A row sits where its
   section puts it until the household moves it (2026-12-01).
 - A row: its picture, the name, the amount or when it was bought, and at most one thing said
   about it at the end. The picture is one Claude drew for Tore in the dishes' style (2026-12-25;
-  `docs/specs/kitchen.md`, "The picture bank"), 32 px, with no tile behind it. Jev picks one per
+  `docs/specs/kitchen.md`, "The picture bank"), 44 px, with no tile behind it. Jev picks one per
   ingredient (`Tore.Pantry.Icons`); until then, or when none fits and it's still to be drawn, the
   row has its category's (milk for dairy, beef for meat, a spray bottle for household things, a
   plain box when Tore doesn't know). Under Slut it's faded and
@@ -1306,10 +1314,11 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   says no to unsurely, stay under Övriga. It guesses from the little it knows at first and gets
   better as receipts come in.
 - A deal: its name and size, the store's logo and name, "t.o.m. sön 22/11", the price
-  ("89 kr", "2 för 20", "99 kr/kg") over the regular price struck through, and on a laptop
-  what it saves. On a phone the store and end date sit under the name.
-- A + square puts it on this week's list, under its ingredient's name when it's matched to one;
-  a deal already on the list shows "På listan" (a check on a phone, in the same square). The
+  ("89 kr", "2 för 20", "99 kr/kg") on a tag, with the regular price struck through and what it
+  saves. On a phone the tag hangs under the name, on a laptop beside it. Something the household
+  never bought has no picture, so the store's mark stands there.
+- A round + puts it on this week's list, under its ingredient's name when it's matched to one;
+  a deal already on the list shows a check in the same spot. The
   item remembers its offer: if the store withdraws it before the item is ticked, Shop asks under
   the item, "Erbjudandet är borta. Behålla?", with Behåll and Ta bort. An offer that simply runs
   to its end date asks nothing.

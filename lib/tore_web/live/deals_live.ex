@@ -22,8 +22,12 @@ defmodule ToreWeb.DealsLive do
     week = Streams.monday(today)
     page = Deals.page(socket.assigns.current_scope, week, today)
     logos = Map.new(page.stores, &{&1.store.store.name, &1.store.store.logo})
-    assign(socket, week: week, page: page, logos: logos)
+    icons = Tore.Kitchen.icons(socket.assigns.current_scope, Enum.map(entries(page), & &1.name))
+    assign(socket, week: week, page: page, logos: logos, icons: icons)
   end
+
+  defp entries(page),
+    do: page.meals ++ page.usual ++ page.maybe ++ page.others ++ page.not_for_us
 
   # The name comes from the page, not the click, so only a deal shown can be added.
   @impl true
@@ -31,9 +35,7 @@ defmodule ToreWeb.DealsLive do
     %{page: page, week: week, current_scope: scope} = socket.assigns
     id = String.to_integer(id)
 
-    entries = page.meals ++ page.usual ++ page.maybe ++ page.others ++ page.not_for_us
-
-    case Enum.find(entries, &(&1.deal.id == id)) do
+    case Enum.find(entries(page), &(&1.deal.id == id)) do
       nil ->
         {:noreply, socket}
 
@@ -186,7 +188,7 @@ defmodule ToreWeb.DealsLive do
           </p>
         </header>
 
-        <div class="mt-5">
+        <div class="mt-5 grid gap-4">
           <.group
             :if={@page.meals != []}
             role="meals"
@@ -194,6 +196,7 @@ defmodule ToreWeb.DealsLive do
             tint="orange"
             entries={@page.meals}
             logos={@logos}
+            icons={@icons}
             open
           />
           <.group
@@ -203,6 +206,7 @@ defmodule ToreWeb.DealsLive do
             tint="green"
             entries={@page.usual}
             logos={@logos}
+            icons={@icons}
             open
           />
           <.group
@@ -212,6 +216,7 @@ defmodule ToreWeb.DealsLive do
             tint="blue"
             entries={@page.maybe}
             logos={@logos}
+            icons={@icons}
             open
           />
           <.group
@@ -221,6 +226,7 @@ defmodule ToreWeb.DealsLive do
             tint="grey"
             entries={@page.others}
             logos={@logos}
+            icons={@icons}
             open={false}
           />
           <.group
@@ -230,6 +236,7 @@ defmodule ToreWeb.DealsLive do
             tint="grey"
             entries={@page.not_for_us}
             logos={@logos}
+            icons={@icons}
             open={false}
           />
         </div>
@@ -276,14 +283,13 @@ defmodule ToreWeb.DealsLive do
       <p class="text-[color:var(--muted)]" style="font-size: 13px;">
         {gettext("Tore reads their offers every morning.")}
       </p>
-      <div class="mt-2">
+      <div class="menu-lines mt-3">
         <div
           :for={%{store: hs, deals: count} <- @stores}
           data-role="store"
-          class="flex min-h-11 items-center gap-2.5 border-b border-[color:var(--hairline)]"
-          style="font-size: 14.5px;"
+          class="flex min-h-14 items-center gap-3"
         >
-          <.store_mark name={hs.store.name} logo={hs.store.logo} />
+          <.store_mark name={hs.store.name} logo={hs.store.logo} class="size-9 text-[16px]" />
           <span class="min-w-0 flex-1 truncate">{hs.store.name}</span>
           <span
             :if={hs.scrape_enabled}
@@ -317,16 +323,16 @@ defmodule ToreWeb.DealsLive do
           type="button"
           data-role="add-store"
           phx-click="open_store_form"
-          class="row-hover press press-soft -mx-1.5 flex min-h-11 w-full items-center gap-2 rounded-[var(--r-sm)] px-1.5 text-[color:var(--muted)]"
-          style="font-size: 14px;"
+          class="press press-soft flex min-h-12 w-full items-center gap-3 text-[color:var(--muted)]"
         >
-          <.icon name="ph-plus" class="size-4" /> {gettext("Add a store")}
+          <span class="grid size-9 place-items-center"><.icon name="ph-plus" class="size-5" /></span>
+          {gettext("Add a store")}
         </button>
         <form
           :if={@stores == [] or @adding or @error}
           id="store-form"
           phx-submit="add_store"
-          class="settle mt-2"
+          class="settle py-2"
         >
           <.field
             id="store-url"
@@ -354,115 +360,98 @@ defmodule ToreWeb.DealsLive do
   attr :tint, :string, required: true
   attr :entries, :list, required: true
   attr :logos, :map, required: true, doc: "each store's logo, by its name"
+  attr :icons, :map, required: true, doc: "the pictures of what the household knows, by key"
   attr :open, :boolean, default: true
 
   defp group(assigns) do
     ~H"""
-    <%!-- Opened or closed by hand, a group stays so when the page updates (a + below). --%>
-    <details
+    <.box
       id={"group-#{@role}"}
       data-role={"group-#{@role}"}
-      class="group mt-3"
+      label={@label}
+      tint={@tint}
+      count={length(@entries)}
       open={@open}
-      phx-mounted={JS.ignore_attributes(["open"])}
     >
-      <summary class="press press-soft" style="font-size: 13px;">
-        <.icon name="ph-caret-right" class="arrow size-3.5 text-[color:var(--muted)]" />
-        <span class={"tag tag-#{@tint}"}>{@label}</span>
-        <span class="num text-[color:var(--muted)]">{length(@entries)}</span>
-      </summary>
-      <div>
-        <.deal :for={entry <- @entries} entry={entry} logo={@logos[entry.deal.store]} />
-      </div>
-    </details>
+      <ul class="lg:grid lg:grid-cols-2">
+        <.deal
+          :for={entry <- @entries}
+          entry={entry}
+          logo={@logos[entry.deal.store]}
+          icon={@icons[Tore.Recipes.Ingredient.to_key(entry.name)]}
+        />
+      </ul>
+    </.box>
     """
   end
 
   attr :entry, :map, required: true
   attr :logo, :string, default: nil
+  attr :icon, :string, default: nil
 
+  # What it is, where and how long, and its price on a tag. Something the household never bought has
+  # no picture, so its store's mark stands there.
   defp deal(assigns) do
     ~H"""
-    <div data-role="deal" class="deal">
-      <div class="min-w-0">
-        <p class="truncate" style="font-size: 14.5px;">
+    <li data-role="deal" class="box-row deal-row">
+      <.food :if={@icon} name={@icon} />
+      <.store_mark :if={!@icon} name={@entry.deal.store} logo={@logo} class="size-11 text-[20px]" />
+      <div class="min-w-0" style="grid-area: words;">
+        <p class="line-clamp-2 leading-tight font-semibold">
           <span data-role="deal-name">{@entry.deal.product_name}</span>
-          <span :if={@entry.deal.size} class="text-[color:var(--muted)]" style="font-size: 13px;">
+          <span
+            :if={@entry.deal.size}
+            class="font-normal text-[color:var(--muted)]"
+            style="font-size: 13px;"
+          >
             {@entry.deal.size}
           </span>
         </p>
         <p
-          class="flex min-w-0 items-center gap-1.5 truncate text-[color:var(--muted)] lg:hidden"
-          style="font-size: 12.5px;"
+          class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[color:var(--muted)]"
+          style="font-size: 13px;"
         >
-          <.store_mark name={@entry.deal.store} logo={@logo} />
+          <.store_mark :if={@icon} name={@entry.deal.store} logo={@logo} />
           <span class="truncate">
-            {Enum.join(
-              Enum.reject(
-                [@entry.deal.store, until(@entry.deal.valid_until, :short), @entry.meal],
-                &is_nil/1
-              ),
-              " · "
-            )}
+            {[@entry.deal.store, until(@entry.deal.valid_until)]
+            |> Enum.reject(&is_nil/1)
+            |> Enum.join(" · ")}
           </span>
         </p>
-        <p
-          :if={@entry.meal}
-          class="hidden truncate text-[color:var(--muted)] lg:block"
-          style="font-size: 12px;"
-        >
+        <p :if={@entry.meal} class="truncate text-[color:var(--muted)]" style="font-size: 13px;">
           {gettext("for %{meal}", meal: @entry.meal)}
         </p>
       </div>
-      <span class="hidden min-w-0 items-center gap-1.5 lg:flex" style="font-size: 14px;">
-        <.store_mark name={@entry.deal.store} logo={@logo} />
-        <span class="truncate">{@entry.deal.store}</span>
-      </span>
-      <span
-        class="hidden whitespace-nowrap text-[color:var(--muted)] lg:block"
-        style="font-size: 13px;"
-      >
-        {until(@entry.deal.valid_until, :long)}
-      </span>
-      <span class="num text-right leading-tight">
-        <span class="block font-semibold" style="font-size: 14.5px;">{Deal.tag(@entry.deal)}</span>
-        <span :if={was = was(@entry.deal)} class="was">{was}</span>
-      </span>
-      <span class="num hidden text-right text-[color:var(--muted)] lg:block" style="font-size: 13px;">
-        {@entry.saving && "−#{Money.format(@entry.saving)} kr"}
-      </span>
-      <span class="justify-self-end">
-        <%!-- A phone keeps the + button's square, so the column doesn't shift. --%>
-        <span
-          :if={@entry.on_list?}
-          id={"on-list-#{@entry.deal.id}"}
-          data-role="on-list"
-          class="settle"
-        >
-          <span class="tag tag-grey hidden lg:inline-flex" style="font-size: 11.5px;">
-            {gettext("On the list")}
-          </span>
-          <span
-            class="grid size-7 place-items-center rounded-[var(--r-sm)] bg-[var(--tag-grey)] text-[color:var(--tag-grey-ink)] lg:hidden"
-            title={gettext("On the list")}
-          >
-            <.icon name="ph-check" class="size-3.5" />
-            <span class="sr-only">{gettext("On the list")}</span>
-          </span>
+      <div class="num deal-price">
+        <span class="price-tag">{Deal.tag(@entry.deal)}</span>
+        <span :if={was = was(@entry.deal)} class="text-[12px] text-[color:var(--muted)]">
+          <s>{was}</s>
+          <span :if={@entry.saving} class="ml-1">−{Money.format(@entry.saving)} kr</span>
         </span>
-        <button
-          :if={!@entry.on_list?}
-          type="button"
-          phx-click="add"
-          phx-value-id={@entry.deal.id}
-          data-role="add-deal"
-          aria-label={gettext("Put %{name} on the list", name: @entry.name)}
-          class="deal-add row-hover press phx-click-loading:opacity-60"
-        >
-          <.icon name="ph-plus" class="size-4" />
-        </button>
+      </div>
+      <%!-- What says it's on the list stands where the + was, so nothing shifts. --%>
+      <span
+        :if={@entry.on_list?}
+        id={"on-list-#{@entry.deal.id}"}
+        data-role="on-list"
+        title={gettext("On the list")}
+        class="settle grid size-11 shrink-0 place-items-center rounded-full bg-[var(--tag-green)] text-[color:var(--tag-green-ink)]"
+      >
+        <.icon name="ph-check" class="size-5" />
+        <span class="sr-only">{gettext("On the list")}</span>
       </span>
-    </div>
+      <button
+        :if={!@entry.on_list?}
+        type="button"
+        phx-click="add"
+        phx-value-id={@entry.deal.id}
+        data-role="add-deal"
+        aria-label={gettext("Put %{name} on the list", name: @entry.name)}
+        class="press grid size-11 shrink-0 place-items-center rounded-full bg-[var(--sunken)] phx-click-loading:opacity-60"
+      >
+        <.icon name="ph-plus" class="size-5" />
+      </button>
+    </li>
     """
   end
 
@@ -495,12 +484,9 @@ defmodule ToreWeb.DealsLive do
 
   defp was(%{regular_price: regular}), do: Money.tag(regular)
 
-  defp until(nil, _), do: nil
+  defp until(nil), do: nil
 
-  defp until(date, :short),
-    do: gettext("until %{day}", day: weekday(date))
-
-  defp until(date, :long),
+  defp until(date),
     do: gettext("until %{day}", day: "#{weekday(date)} #{date.day}/#{date.month}")
 
   defp weekday(date),
@@ -515,12 +501,20 @@ defmodule ToreWeb.DealsLive do
 
   attr :name, :string, required: true
   attr :logo, :string, default: nil
+  attr :class, :any, default: nil
 
   # A store's logo, from its own site; its first letter until Tore has read the page.
   defp store_mark(assigns) do
     ~H"""
-    <img :if={@logo} src={@logo} alt="" class="store-i" loading="lazy" referrerpolicy="no-referrer" />
-    <span :if={!@logo} class="store-i" aria-hidden="true">{initial(@name)}</span>
+    <img
+      :if={@logo}
+      src={@logo}
+      alt=""
+      class={["store-i", @class]}
+      loading="lazy"
+      referrerpolicy="no-referrer"
+    />
+    <span :if={!@logo} class={["store-i", @class]} aria-hidden="true">{initial(@name)}</span>
     """
   end
 

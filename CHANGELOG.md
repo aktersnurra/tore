@@ -31,6 +31,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - 31 more pictures came with the app: leek, beetroot, soy and other foods, and what isn't eaten, such as dish soap and toilet paper, which used to show a jam jar.
 - The laptop has no sidebar any more: every place stands on the counter at the foot of the screen, with the line to Tore in the middle. This week, favourites and collections were lists in the sidebar; the table, Plan and Recipes have them.
 - Going to a page is a walk: it slides the way the place lies from the table, and its thing is carried there from the counter or the drawer. Each thing has a small move of its own.
+- Plan lays the week on the tablecloth: seven plates with a place card each, lunches and baking on small plates beside. The month is a calendar's page.
+- No page is a column of lines any more. Shop, Hemma and the offers are boxes with a coloured lid and a picture on every row, an offer's price is on a tag, the budget's figures lie on slips of paper, and Settings stands in two columns on a laptop.
 - Tapping on while food is still falling into the pan no longer leaves it beside the pan.
 
 ### A setting for Tore planning the week (2026-12-11)

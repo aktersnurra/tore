@@ -145,8 +145,8 @@ defmodule ToreWeb.BudgetLive do
           <.budget_tag status={@page.status} />
         </.place>
 
-        <div class="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
-          <div data-role="kpi-budget">
+        <div class="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <div data-role="kpi-budget" class="slip">
             <p class="t-eyebrow">{gettext("Budget")}</p>
             <form
               :if={@editing}
@@ -222,9 +222,9 @@ defmodule ToreWeb.BudgetLive do
         <%!-- On a laptop the chart and where the money went share a column beside the receipts. On
              a wide screen the chart takes the full width, drawn wide so its text stays a phone's
              size, and where the money went and the receipts are two equal columns under it. --%>
-        <div class="mt-9 grid gap-9 lg:grid-cols-2 lg:items-start lg:gap-x-14">
-          <div class="grid gap-9 xl:contents">
-            <section class="xl:col-span-2">
+        <div class="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div class="grid gap-4 xl:contents">
+            <section class="slip px-5 xl:col-span-2">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 class="t-head">{gettext("Eight weeks")}</h2>
                 <div class="key" aria-hidden="true">
@@ -243,7 +243,7 @@ defmodule ToreWeb.BudgetLive do
               />
             </section>
 
-            <section class="sections">
+            <section class="sections slip px-5">
               <h2 class="t-head">{gettext("Where the money went")}</h2>
               <p
                 :if={@page.sections != []}
@@ -268,15 +268,14 @@ defmodule ToreWeb.BudgetLive do
             </section>
           </div>
 
-          <section :if={@page.receipts != []}>
+          <section :if={@page.receipts != []} class="slip px-5">
             <h2 class="t-head">{gettext("Receipts")}</h2>
             <div class="mt-2">
               <.link
                 :for={receipt <- @page.receipts}
                 patch={~p"/budget/receipts/#{receipt.id}"}
                 data-role="receipt"
-                class="row-hover press press-soft -mx-1.5 flex min-h-11 items-center gap-2.5 rounded-[var(--r-sm)] border-b border-[color:var(--hairline)] px-1.5"
-                style="font-size: 14.5px;"
+                class="row-hover press press-soft -mx-2 flex min-h-12 items-center gap-3 rounded-[var(--r-md)] px-2"
               >
                 <span class="w-20 shrink-0 text-[color:var(--muted)]" style="font-size: 13px;">
                   {short_date(receipt.date)}
@@ -389,7 +388,7 @@ defmodule ToreWeb.BudgetLive do
               {ore(subtotal)}
             </span>
           </div>
-          <div :for={line <- lines} class="relative border-b border-[color:var(--hairline)]">
+          <div :for={line <- lines} class="relative">
             <button
               type="button"
               phx-click="pick_line"
@@ -509,7 +508,7 @@ defmodule ToreWeb.BudgetLive do
 
   defp kpi(assigns) do
     ~H"""
-    <div data-role={@role}>
+    <div data-role={@role} class="slip">
       <p class="t-eyebrow">{@label}</p>
       <p class="num mt-0.5 font-semibold" style="font-size: 22px; line-height: 36px;">{@value}</p>
       <p class="mt-0.5 text-[color:var(--muted)]" style="font-size: 12.5px;">
@@ -526,8 +525,8 @@ defmodule ToreWeb.BudgetLive do
   # A section's row opens to what was bought most in it.
   defp section_row(assigns) do
     ~H"""
-    <details data-role="section" class="border-b border-[color:var(--hairline)]">
-      <summary class="rk row-hover press press-soft" style="font-size: 14.5px;">
+    <details data-role="section">
+      <summary class="rk row-hover press press-soft">
         <.icon name="ph-caret-right" class="arrow size-3.5 text-[color:var(--muted)]" />
         <span data-role="section-name" class="truncate">
           {ToreWeb.Look.section_label(@section.section)}

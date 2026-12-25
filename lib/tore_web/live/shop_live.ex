@@ -356,6 +356,7 @@ defmodule ToreWeb.ShopLive do
     assigns =
       assign(assigns,
         groups: groups,
+        icons: Tore.Kitchen.icons(assigns.current_scope, Enum.map(unchecked, & &1.name)),
         total: length(items),
         unchecked_count: length(unchecked)
       )
@@ -502,26 +503,24 @@ defmodule ToreWeb.ShopLive do
 
             <%!-- The store's sections, each a tinted tag that folds its rows away. On a wide screen they
                  run down two columns in the store's order, each section kept whole. --%>
-            <div class="xl:columns-2 xl:gap-x-10">
-              <section
+            <div class="boxes mt-3">
+              <.box
                 :for={{section, section_items} <- @groups}
-                class="break-inside-avoid pt-4"
+                id={"items-#{section}"}
+                label={ToreWeb.Look.section_label(section)}
+                tint={ToreWeb.Look.section_tint(section)}
+                count={length(section_items)}
               >
-                <.group_head
-                  id={"items-#{section}"}
-                  label={ToreWeb.Look.section_label(section)}
-                  tint={ToreWeb.Look.section_tint(section)}
-                  count={length(section_items)}
-                />
-                <ul id={"items-#{section}"} class="pl-6" phx-hook=".Tick">
+                <ul id={"list-#{section}"} phx-hook=".Tick">
                   <.item_row
                     :for={item <- section_items}
                     item={item}
+                    icon={Tore.Kitchen.icon(@icons, item.name, section)}
                     offer_gone={item.id in @offers_gone}
                     dinner={dinner_line(@dinners, item)}
                   />
                 </ul>
-              </section>
+              </.box>
             </div>
           </div>
 
@@ -768,6 +767,7 @@ defmodule ToreWeb.ShopLive do
   defp scan_line(%{change: :failed}), do: gettext("Couldn't look that code up. Try again.")
 
   attr :item, :map, required: true
+  attr :icon, :string, required: true
   attr :dinner, :string, default: nil
   attr :offer_gone, :boolean, default: false, doc: "its offer was withdrawn before it was bought"
 
@@ -799,7 +799,7 @@ defmodule ToreWeb.ShopLive do
         data-long-press-event="open_item_sheet"
         data-item-id={@item.id}
         data-item-name={@item.name}
-        class="relative flex min-h-[56px] flex-wrap items-center gap-x-3 bg-[var(--bg)] py-1.5 sm:min-h-[44px]"
+        class="box-row flex-wrap"
       >
         <button
           type="button"
@@ -818,33 +818,36 @@ defmodule ToreWeb.ShopLive do
           phx-click="toggle_item"
           phx-value-item_id={@item.id}
           data-tick={@item.id}
-          class="press press-soft min-w-0 flex-1 text-left"
+          class="press press-soft flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <span class="tick-name block truncate text-[17px] text-[var(--text)] sm:text-[15.5px]">
-            <span :if={Map.get(@item, :pantry_belief)} class="mr-1 text-[color:var(--muted)]">?</span>{@item.name}
-          </span>
-          <span
-            :if={Map.get(@item, :pantry_belief)}
-            class="mt-0.5 block text-[color:var(--muted)]"
-            style="font-size: var(--t-micro);"
-          >
-            {pantry_belief_hint(@item.pantry_belief, @item.pantry_last_seen_at)}
-          </span>
-          <span
-            :if={@dinner && !Map.get(@item, :pantry_belief)}
-            data-role="for-dinner"
-            class="mt-0.5 block truncate text-[color:var(--muted)]"
-            style="font-size: var(--t-micro);"
-          >
-            {@dinner}
-          </span>
-          <span
-            :if={Map.get(@item, :basic) && !@dinner && !Map.get(@item, :pantry_belief)}
-            data-role="basic"
-            class="mt-0.5 block text-[color:var(--muted)]"
-            style="font-size: var(--t-micro);"
-          >
-            {gettext("Basic")}
+          <.food name={@icon} />
+          <span class="min-w-0 flex-1">
+            <span class="tick-name block truncate font-semibold text-[var(--text)]">
+              <span :if={Map.get(@item, :pantry_belief)} class="mr-1 text-[color:var(--muted)]">?</span>{@item.name}
+            </span>
+            <span
+              :if={Map.get(@item, :pantry_belief)}
+              class="mt-0.5 block text-[color:var(--muted)]"
+              style="font-size: var(--t-micro);"
+            >
+              {pantry_belief_hint(@item.pantry_belief, @item.pantry_last_seen_at)}
+            </span>
+            <span
+              :if={@dinner && !Map.get(@item, :pantry_belief)}
+              data-role="for-dinner"
+              class="mt-0.5 block truncate text-[color:var(--muted)]"
+              style="font-size: var(--t-micro);"
+            >
+              {@dinner}
+            </span>
+            <span
+              :if={Map.get(@item, :basic) && !@dinner && !Map.get(@item, :pantry_belief)}
+              data-role="basic"
+              class="mt-0.5 block text-[color:var(--muted)]"
+              style="font-size: var(--t-micro);"
+            >
+              {gettext("Basic")}
+            </span>
           </span>
         </button>
         <%!-- The amount opens the item's sheet, to change it or take the item off; an item with
@@ -857,7 +860,7 @@ defmodule ToreWeb.ShopLive do
           aria-label={gettext("Change %{name}", name: @item.name)}
           class="press group -mr-1 flex h-11 shrink-0 items-center text-[color:var(--muted)] tabular-nums hover:text-[color:var(--text)]"
         >
-          <span class="flex h-9 min-w-11 items-center justify-center rounded-[var(--r-pill)] bg-[var(--sunken)] px-3 text-[15px] sm:bg-transparent sm:px-2 sm:text-[length:var(--t-meta)] sm:group-hover:bg-[var(--sunken)]">
+          <span class="flex h-9 min-w-11 items-center justify-center rounded-[var(--r-pill)] bg-[var(--sunken)] px-3 text-[15px]">
             <%= if Shop.amount_label(@item) do %>
               {Shop.amount_label(@item)}
             <% else %>

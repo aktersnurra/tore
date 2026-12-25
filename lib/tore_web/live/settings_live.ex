@@ -309,116 +309,120 @@ defmodule ToreWeb.SettingsLive do
 
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <.page max_width={:md}>
+      <.page max_width={:xl}>
         <%!-- The list --%>
         <div :if={!@section} id="settings-list" class="settle">
           <.place thing={:settings} title={gettext("Settings")}>
             <p>{@household.name}</p>
           </.place>
-          <div class="h-7"></div>
-
-          <.group label={gettext("Household")}>
-            <.setting section="name" label={gettext("Name")} value={@household.name} />
-            <.setting
-              section="members"
-              label={gettext("Members")}
-              value={members_value(@users, @pending)}
-            />
-            <div class="flex min-h-12 items-center gap-3 py-2">
-              <.page_icon
-                icon="ph-translate-duotone"
-                tint="grey"
-                class="size-7 shrink-0 rounded-[var(--r-sm)]"
+          <div class="boxes mt-7">
+            <.group label={gettext("Household")}>
+              <.setting section="name" label={gettext("Name")} value={@household.name} />
+              <.setting
+                section="members"
+                label={gettext("Members")}
+                value={members_value(@users, @pending)}
               />
-              <span class="flex-1">{gettext("Language")}</span>
-              <span class="text-[color:var(--muted)]">
-                {Household.locale_label(@household.locale)}
-              </span>
-            </div>
-            <:footer>
-              {gettext("Used for reading receipts, recipes and grocery labels. Chosen once.")}
-            </:footer>
-          </.group>
+              <div class="flex min-h-12 items-center gap-3 py-2">
+                <.page_icon
+                  icon="ph-translate-duotone"
+                  tint="grey"
+                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
+                />
+                <span class="flex-1">{gettext("Language")}</span>
+                <span class="text-[color:var(--muted)]">
+                  {Household.locale_label(@household.locale)}
+                </span>
+              </div>
+              <:footer>
+                {gettext("Used for reading receipts, recipes and grocery labels. Chosen once.")}
+              </:footer>
+            </.group>
 
-          <.group label={gettext("Food")}>
-            <.setting section="food" label={gettext("Diet and allergies")} value={food_value(@prefs)} />
-            <:footer>
-              {gettext("Tore checks every plan against these. Tastes it learns as you plan.")}
-            </:footer>
-          </.group>
-
-          <.group label="Tore">
-            <.setting
-              section="memory"
-              label={gettext("Things Tore has learned")}
-              value={memory_value(@memory)}
-            />
-            <.setting
-              section="ai"
-              label={gettext("AI usage")}
-              value={gettext("%{amount} this month", amount: format_usd(@ai.this_month))}
-            />
-            <%!-- A switch on the list, as the look is: nothing more to set. --%>
-            <div class="flex min-h-12 items-center gap-3 py-2">
-              <.page_icon
-                icon="ph-calendar-blank-duotone"
-                tint="blue"
-                class="size-7 shrink-0 rounded-[var(--r-sm)]"
+            <.group label={gettext("Food")}>
+              <.setting
+                section="food"
+                label={gettext("Diet and allergies")}
+                value={food_value(@prefs)}
               />
-              <span class="flex-1">{gettext("Plan the coming week")}</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={to_string(@household.plans_week)}
-                aria-label={gettext("Plan the coming week")}
-                phx-click="toggle_plans_week"
-                class="switch shrink-0"
+              <:footer>
+                {gettext("Tore checks every plan against these. Tastes it learns as you plan.")}
+              </:footer>
+            </.group>
+
+            <.group label="Tore">
+              <.setting
+                section="memory"
+                label={gettext("Things Tore has learned")}
+                value={memory_value(@memory)}
+              />
+              <.setting
+                section="ai"
+                label={gettext("AI usage")}
+                value={gettext("%{amount} this month", amount: format_usd(@ai.this_month))}
+              />
+              <%!-- A switch on the list, as the look is: nothing more to set. --%>
+              <div class="flex min-h-12 items-center gap-3 py-2">
+                <.page_icon
+                  icon="ph-calendar-blank-duotone"
+                  tint="blue"
+                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
+                />
+                <span class="flex-1">{gettext("Plan the coming week")}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={to_string(@household.plans_week)}
+                  aria-label={gettext("Plan the coming week")}
+                  phx-click="toggle_plans_week"
+                  class="switch shrink-0"
+                >
+                </button>
+              </div>
+              <:footer>
+                {gettext(
+                  "Tore plans the open days of next week between Friday and Sunday, once the offers are in. Plan says when it has, with Undo."
+                )}
+              </:footer>
+            </.group>
+
+            <.group label={gettext("This device")}>
+              <div class="flex min-h-12 items-center gap-3 py-2">
+                <.page_icon
+                  icon="ph-circle-half-duotone"
+                  tint="grey"
+                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
+                />
+                <span class="flex-1">{gettext("Look")}</span>
+                <.look />
+              </div>
+            </.group>
+
+            <.group label={gettext("Account")}>
+              <.setting
+                :if={length(@households) >= 2}
+                section="households"
+                label={gettext("Your households")}
+                value={@household.name}
+              />
+              <.link
+                href={~p"/logout"}
+                method="delete"
+                class="press -mx-4 flex min-h-12 items-center gap-3 px-4 py-2 text-[color:var(--danger)] row-hover"
               >
-              </button>
-            </div>
-            <:footer>
-              {gettext(
-                "Tore plans the open days of next week between Friday and Sunday, once the offers are in. Plan says when it has, with Undo."
-              )}
-            </:footer>
-          </.group>
-
-          <.group label={gettext("This device")}>
-            <div class="flex min-h-12 items-center gap-3 py-2">
-              <.page_icon
-                icon="ph-circle-half-duotone"
-                tint="grey"
-                class="size-7 shrink-0 rounded-[var(--r-sm)]"
-              />
-              <span class="flex-1">{gettext("Look")}</span>
-              <.look />
-            </div>
-          </.group>
-
-          <.group label={gettext("Account")}>
-            <.setting
-              :if={length(@households) >= 2}
-              section="households"
-              label={gettext("Your households")}
-              value={@household.name}
-            />
-            <.link
-              href={~p"/logout"}
-              method="delete"
-              class="press -mx-4 flex min-h-12 items-center gap-3 px-4 py-2 text-[color:var(--danger)] row-hover"
-            >
-              <.page_icon
-                icon="ph-sign-out-duotone"
-                tint="red"
-                class="size-7 shrink-0 rounded-[var(--r-sm)]"
-              />
-              {gettext("Sign out")}
-            </.link>
-          </.group>
+                <.page_icon
+                  icon="ph-sign-out-duotone"
+                  tint="red"
+                  class="size-7 shrink-0 rounded-[var(--r-sm)]"
+                />
+                {gettext("Sign out")}
+              </.link>
+            </.group>
+          </div>
         </div>
 
         <%!-- One setting, on its own page --%>
-        <div :if={@section} id={"settings-#{@section}"} class="settle">
+        <div :if={@section} id={"settings-#{@section}"} class="settle mx-auto max-w-[672px]">
           <header class="flex items-center gap-2 pt-2">
             <.link
               patch={~p"/settings"}
@@ -737,8 +741,8 @@ defmodule ToreWeb.SettingsLive do
 
   defp group(assigns) do
     ~H"""
-    <section class="mb-7">
-      <h2 class="section-label mb-2 px-1">{@label}</h2>
+    <section>
+      <h2 class="t-head mb-2 px-1">{@label}</h2>
       <div class="menu-lines overflow-hidden text-[16px] text-[color:var(--text)]">
         {render_slot(@inner_block)}
       </div>

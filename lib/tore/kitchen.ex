@@ -443,8 +443,7 @@ defmodule Tore.Kitchen do
       %{
         id: item.id,
         name: item.name,
-        icon:
-          icons[Ingredient.to_key(item.name)] || Icons.for_category(to_string(item[:section])),
+        icon: icon(icons, item.name, item[:section]),
         amount: Shop.amount_label(item) || "",
         deal: offer(deals[Ingredient.to_key(item.name)], several?)
       }
@@ -456,14 +455,20 @@ defmodule Tore.Kitchen do
   defp offer(deal, several?),
     do: %{price: Deals.Deal.tag(deal), store: if(several?, do: deal.store)}
 
-  # The pictures of what the household has bought or cooked with before, by key.
-  defp icons(scope, names) do
+  @doc "The pictures of what the household has bought or cooked with before, by key, for `icon/3`."
+  @spec icons(Scope.t(), [String.t()]) :: %{String.t() => String.t()}
+  def icons(%Scope{} = scope, names) do
     keys = Enum.map(names, &Ingredient.to_key/1)
 
     from(i in Ingredient, where: i.key in ^keys, select: {i.key, i.icon, i.category})
     |> Repo.all(Scope.repo_opts(scope))
     |> Map.new(fn {key, icon, category} -> {key, Icons.shown(icon, category)} end)
   end
+
+  @doc "The picture of `name`: its own, or its shop section's."
+  @spec icon(%{String.t() => String.t()}, String.t(), atom() | String.t() | nil) :: String.t()
+  def icon(icons, name, section \\ nil),
+    do: icons[Ingredient.to_key(name)] || Icons.for_category(to_string(section))
 
   @doc "The list the bag is: this week's, as on Shop."
   @spec list_id(Scope.t()) :: String.t()
