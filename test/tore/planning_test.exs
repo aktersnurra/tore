@@ -125,6 +125,26 @@ defmodule Tore.PlanningTest do
              |> Enum.any?(&(&1 =~ "Oxfilé"))
     end
 
+    test "offers something else than what's there, and only says what tells them apart" do
+      now = create_recipe("Gryta")
+      _soup = create_recipe("Soppa")
+      pie = create_recipe("Paj", base_servings: 2)
+      {:ok, _} = Planning.assign_recipe(home_scope(), plan_id(), "mon_dinner", now.id, 4)
+
+      {:ok, results} = Planning.suggest_recipes_for_slot(home_scope(), plan_id(), "mon_dinner")
+      assert %{"Soppa" => [_makes_leftovers], "Paj" => []} = reasons(results)
+
+      # Now they both make leftovers.
+      _stew = create_recipe("Kalops")
+
+      Tore.Repo.delete!(pie)
+
+      {:ok, results} = Planning.suggest_recipes_for_slot(home_scope(), plan_id(), "mon_dinner")
+      assert reasons(results) == %{"Soppa" => [], "Kalops" => []}
+    end
+
+    defp reasons(results), do: Map.new(results, &{&1.recipe.title, &1.reasons})
+
     test "respects :limit" do
       Enum.each(1..6, fn i -> create_recipe("Recipe #{i}") end)
 

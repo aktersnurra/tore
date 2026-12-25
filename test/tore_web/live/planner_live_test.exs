@@ -166,11 +166,9 @@ defmodule ToreWeb.PlannerLiveTest do
       {:ok, lv, _html} = live(conn, "/plan")
 
       html = render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
-      # modal title
-      assert html =~ "Måndag · Middag"
+      assert html =~ "Måndagens middag"
 
-      # eventually the recipe shows up either in suggested or all-recipes list
-      render_click(lv, "flip_slot", %{})
+      # With nothing on the day the book is open at once, and the recipe is in it.
       :timer.sleep(150)
       html = render(lv)
       assert html =~ recipe.title
@@ -202,6 +200,7 @@ defmodule ToreWeb.PlannerLiveTest do
       render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
       :timer.sleep(150)
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
+      render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
       render_click(lv, "toggle_leftover_day", %{"day" => "tue_dinner"})
       render_click(lv, "save_slot", %{})
 
@@ -243,6 +242,87 @@ defmodule ToreWeb.PlannerLiveTest do
       assert %{place: "Sushi", amount: "450"} = state.slots["thu_dinner"]
 
       assert lv |> element("#slot-thu_dinner") |> render() =~ "Äta ute"
+
+      # Ångra opens the day again.
+      lv |> element("#undo-bar button") |> render_click()
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      refute Map.has_key?(state.slots, "thu_dinner")
+    end
+
+    test "a recipe is laid at once, and Ångra puts back what was there", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      {:ok, other} = Tore.Recipes.create(home_scope(), %{title: "Fiskgratäng"})
+      Planning.assign_recipe(home_scope(), this_plan_id(), "wed_dinner", recipe.id, 3)
+
+      {:ok, lv, _html} = live(authed(conn, user), "/plan")
+      render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
+      render_click(lv, "pick_recipe", %{"id" => to_string(other.id)})
+
+      refute has_element?(lv, "#day-sheet")
+      assert has_element?(lv, "#undo-bar", "Fiskgratäng på onsdag.")
+      lv |> element("#undo-bar button") |> render_click()
+
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      assert %{recipe_id: id, servings: 3} = state.slots["wed_dinner"]
+      assert id == recipe.id
+      assert lv |> element("#slot-wed_dinner") |> render() =~ recipe.title
+      refute has_element?(lv, "#undo-bar")
+    end
+
+    test "a dinner can be taken off, and put back", %{conn: conn, user: user, recipe: recipe} do
+      Planning.assign_recipe(home_scope(), this_plan_id(), "wed_dinner", recipe.id, 4)
+
+      {:ok, lv, _html} = live(authed(conn, user), "/plan")
+      render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
+      lv |> element("[data-role=remove-dinner]") |> render_click()
+
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      refute Map.has_key?(state.slots, "wed_dinner")
+
+      assert has_element?(lv, "#undo-bar", "Onsdagens middag är borttagen.")
+      lv |> element("#undo-bar button") |> render_click()
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      assert state.slots["wed_dinner"].recipe_id == recipe.id
+    end
+
+    test "a skipped day can be opened again", %{conn: conn, user: user, recipe: recipe} do
+      Planning.assign_recipe(home_scope(), this_plan_id(), "wed_dinner", recipe.id, 4)
+      Planning.skip_meal(home_scope(), this_plan_id(), "wed_dinner")
+
+      {:ok, lv, _html} = live(authed(conn, user), "/plan")
+      render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
+      lv |> element("[phx-click=toggle_skipped]") |> render_click()
+
+      {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
+      refute match?(%{skipped: true}, state.slots["wed_dinner"])
+    end
+
+    test "leftovers say which day they're from, and what's cooked ahead that it is", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      {:ok, soup} = Tore.Recipes.create(home_scope(), %{title: "Soppa"})
+      plan = this_plan_id()
+
+      Planning.assign_with_leftovers(home_scope(), plan, "mon_dinner", recipe.id, 4, [
+        "wed_dinner"
+      ])
+
+      Planning.assign_recipe(home_scope(), plan, "fri_dinner", soup.id, 4)
+      Planning.mark_made(home_scope(), plan, "fri_dinner")
+
+      {:ok, lv, _html} = live(authed(conn, user), "/plan")
+      day = fn key -> lv |> element("#slot-#{key}_dinner") |> render() end
+
+      assert day.("mon") =~ "Rester till onsdag"
+      assert day.("wed") =~ "Rester från måndag"
+      assert day.("wed") =~ ~s(data-role="dome")
+      assert day.("fri") =~ "Redan lagad"
+      refute day.("mon") =~ "dome"
     end
 
     test "eating out cancels the day's recipe and needs no amount", %{
@@ -302,15 +382,14 @@ defmodule ToreWeb.PlannerLiveTest do
       conn = authed(conn, user)
       {:ok, lv, _html} = live(conn, "/plan")
       render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
-      render_click(lv, "flip_slot", %{})
-      :timer.sleep(150)
       # drive the event directly rather than via form helper (avoids phx-click-away)
       html = render_change(lv, "search_slot_recipes", %{"q" => "salmon"})
       # modal still visible and search query reflected in input value
       assert html =~ ~s(value="salmon") or html =~ "salmon"
     end
 
-    test "servings stepper bounded to 1..12", %{conn: conn, user: user} do
+    test "servings stepper bounded to 1..12", %{conn: conn, user: user, recipe: recipe} do
+      Planning.assign_recipe(home_scope(), this_plan_id(), "mon_dinner", recipe.id, 4)
       conn = authed(conn, user)
       {:ok, lv, _html} = live(conn, "/plan")
       render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
@@ -638,8 +717,8 @@ defmodule ToreWeb.PlannerLiveTest do
       render_click(lv, "next_week", %{})
 
       lv |> element("#slot-sat_dinner [data-role=lunch]") |> render_click()
-      assert render(lv) =~ "Lördag · Lunch"
-      refute has_element?(lv, "button", "Hoppa över middagen")
+      assert render(lv) =~ "Lördagens lunch"
+      refute has_element?(lv, "button", "Hoppa över")
       assert has_element?(lv, "[data-role=add-lunch]") == false
 
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
@@ -663,7 +742,7 @@ defmodule ToreWeb.PlannerLiveTest do
 
       render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
       lv |> element("[data-role=add-lunch]") |> render_click()
-      assert render(lv) =~ "Onsdag · Lunch"
+      assert render(lv) =~ "Onsdagens lunch"
 
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
       render_click(lv, "close_slot", %{})
@@ -692,9 +771,8 @@ defmodule ToreWeb.PlannerLiveTest do
 
       render_click(lv, "open_slot", %{"slot_key" => "sat_dinner"})
       lv |> element("[data-role=add-bake]") |> render_click()
-      assert render(lv) =~ "Lördag · Bakning"
-      refute has_element?(lv, "button", "Hoppa över middagen")
-      lv |> element("[phx-click=flip_slot]") |> render_click()
+      assert render(lv) =~ "Lördagens bakning"
+      refute has_element?(lv, "button", "Hoppa över")
       assert has_element?(lv, "[phx-click=pick_recipe][phx-value-id='#{buns.id}']")
       refute has_element?(lv, "[phx-click=pick_recipe][phx-value-id='#{dinner.id}']")
 

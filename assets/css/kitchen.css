@@ -203,7 +203,8 @@
   aspect-ratio: 1;
 }
 /* cooked for another day: it waits under a glass dome, seen from above */
-.tb .plate .dome {
+.tb .plate .dome,
+.dish-dome {
   position: absolute;
   inset: 3%;
   z-index: 4;
@@ -213,8 +214,8 @@
     34% 17% at 33% 24%,#ffffffd9,#fff0
     72%),radial-gradient(ellipse
     16% 8% at 70% 78%,#ffffff8c,#fff0 74%),radial-gradient(circle,#ffffff1a 52%,#dfeafc8f 88%,#fffffff2 96%,#b9cdf3 98%,#fff0 100%);
-  box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*1.4) #14255c4d;
-  animation: k-pop .5s var(--spring);
+  box-shadow: 0 calc(var(--u,.3rem)*.6) calc(var(--u,.3rem)*1.4) #14255c4d;
+  animation: k-pop .5s var(--spring,var(--ease-spring));
 }
 .tb .plate .eaten {
   position: absolute;

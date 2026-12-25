@@ -446,10 +446,13 @@ defmodule Tore.Planning do
       pantry_names = pantry_ingredient_names(scope)
       deals_names = deal_product_names(scope)
       previous_slot_recipe = previous_day_recipe(state, slot_key, recipes)
-      recent_ids = recent_recipe_ids(scope)
+      # What's on another day this week already is as recent as what was just eaten.
+      recent_ids = MapSet.union(recent_recipe_ids(scope), planned_elsewhere(state, slot_key))
+      now = get_in(state.slots, [slot_key, :recipe_id])
 
       ranked =
         recipes
+        |> Enum.reject(&(&1.id == now))
         |> Enum.map(fn r ->
           {score, reasons} =
             score_recipe(r, %{
@@ -464,9 +467,25 @@ defmodule Tore.Planning do
         |> Enum.sort_by(& &1.score, :desc)
         |> Enum.take(limit)
 
-      {:ok, ranked}
+      {:ok, tell_apart(ranked)}
     end
   end
+
+  defp planned_elsewhere(state, slot_key) do
+    for {key, %{recipe_id: id}} <- state.slots,
+        key != slot_key,
+        id != nil,
+        into: MapSet.new(),
+        do: id
+  end
+
+  # A reason they all have says nothing about which to choose.
+  defp tell_apart([_, _ | _] = ranked) do
+    shared = ranked |> Enum.map(&MapSet.new(&1.reasons)) |> Enum.reduce(&MapSet.intersection/2)
+    Enum.map(ranked, &%{&1 | reasons: Enum.reject(&1.reasons, fn r -> r in shared end)})
+  end
+
+  defp tell_apart(ranked), do: ranked
 
   defp score_recipe(recipe, ctx) do
     ingredient_names =

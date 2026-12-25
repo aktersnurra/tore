@@ -113,6 +113,13 @@ defmodule ToreWeb.Look do
     """
   end
 
+  @doc "The glass dome over what's cooked already, as on the table: laid over its plate."
+  def dome(assigns) do
+    ~H"""
+    <span class="dish-dome" data-role="dome" aria-hidden="true"></span>
+    """
+  end
+
   attr :id, :string, required: true, doc: "the id of what's in it"
   attr :label, :string, required: true
   attr :tint, :string, required: true, doc: "one of the tags' colours"

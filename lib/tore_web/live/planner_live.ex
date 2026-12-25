@@ -4,7 +4,7 @@ defmodule ToreWeb.PlannerLive do
   on_mount {ToreWeb.Live.Auth, :hears_runs}
 
   alias Tore.Harness.{KitchenRun, Runs}
-  alias ToreWeb.PiReply
+  alias ToreWeb.{DaySheet, PiReply}
 
   alias Tore.{Recipes, Planning}
   alias Tore.Planning.State
@@ -41,6 +41,7 @@ defmodule ToreWeb.PlannerLive do
        plan_id: plan_id,
        recipes: recipes,
        slot_action: nil,
+       undo: nil,
        current_week_mode: Tore.WeekMode.get_current_mode(scope),
        current_run: current_run,
        focused_slots: MapSet.new(),
@@ -133,7 +134,8 @@ defmodule ToreWeb.PlannerLive do
       eating_out: State.eating_out?(slot),
       eating_out_open: State.eating_out?(slot),
       dining: State.eating_out?(slot) && %{place: slot[:place], amount: slot[:amount]},
-      flipped: false,
+      # With nothing on the day yet there's one thing to do: choose.
+      flipped: slot == nil,
       pinned: Map.has_key?(socket.assigns.plan_state.pins, sk)
     }
 
@@ -178,9 +180,17 @@ defmodule ToreWeb.PlannerLive do
         }
       end)
 
-    # Auto-save immediately on recipe pick
-    socket = auto_save_slot(socket)
-    {:noreply, socket}
+    # Laid at once, as on the table: the sheet is out of the way, and Ångra is there.
+    said =
+      gettext("%{dish} on %{day}.",
+        dish: (recipe && recipe.title) || gettext("Dinner"),
+        day:
+          socket
+          |> slot_date(socket.assigns.slot_action.slot_key)
+          |> ToreWeb.Dates.weekday_in_sentence()
+      )
+
+    {:noreply, change_day(socket, said, &auto_save_slot/1)}
   end
 
   def handle_event("inc_servings", _, socket) do
@@ -206,23 +216,36 @@ defmodule ToreWeb.PlannerLive do
   end
 
   def handle_event("toggle_skipped", _, socket) do
-    socket = update_slot(socket, fn s -> %{s | skipped: !s.skipped} end)
-    {:noreply, auto_save_slot(socket)}
+    %{slot_key: sk, skipped: skipped} = socket.assigns.slot_action
+    label = DaySheet.meal_label(slot_date(socket, sk), "dinner")
+
+    said =
+      if skipped,
+        do: gettext("%{meal} is open again.", meal: label),
+        else: gettext("%{meal} is skipped.", meal: label)
+
+    {:noreply,
+     change_day(socket, said, fn socket ->
+       socket |> update_slot(&%{&1 | skipped: !skipped}) |> auto_save_slot()
+     end)}
   end
 
   def handle_event("toggle_eating_out", _, socket) do
-    {:noreply, update_slot(socket, fn s -> %{s | eating_out_open: !s.eating_out_open} end)}
+    {:noreply, update_slot(socket, &%{&1 | eating_out_open: !&1.eating_out_open, flipped: false})}
   end
 
   def handle_event("save_eating_out", %{"place" => place, "amount" => amount}, socket) do
-    %{plan_id: plan_id, slot_action: %{slot_key: sk}} = socket.assigns
+    %{plan_id: plan_id, current_scope: scope, slot_action: %{slot_key: sk}} = socket.assigns
+    before = before(socket)
 
-    case Planning.eat_out(socket.assigns.current_scope, plan_id, sk, %{
-           place: place,
-           amount: amount
-         }) do
+    case Planning.eat_out(scope, plan_id, sk, %{place: place, amount: amount}) do
       {:ok, _events} ->
-        {:noreply, assign(socket, slot_action: nil)}
+        said =
+          gettext("Eating out on %{day}.",
+            day: socket |> slot_date(sk) |> ToreWeb.Dates.weekday_in_sentence()
+          )
+
+        {:noreply, assign(socket, slot_action: nil, undo: Map.put(before, :text, said))}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, gettext("Couldn't save that. Check the amount."))}
@@ -230,9 +253,7 @@ defmodule ToreWeb.PlannerLive do
   end
 
   def handle_event("clear_eating_out", _, socket) do
-    %{plan_id: plan_id, slot_action: %{slot_key: sk}} = socket.assigns
-    Planning.remove_recipe(socket.assigns.current_scope, plan_id, sk)
-    {:noreply, assign(socket, slot_action: nil)}
+    {:noreply, clear_day(socket, socket.assigns.slot_action.slot_key)}
   end
 
   def handle_event("toggle_pinned", _, socket) do
@@ -250,13 +271,21 @@ defmodule ToreWeb.PlannerLive do
     {:noreply, assign(socket, slot_action: nil)}
   end
 
-  def handle_event("remove_meal", %{"slot_key" => sk}, socket) do
-    Planning.remove_recipe(socket.assigns.current_scope, socket.assigns.plan_id, sk)
-    {:noreply, assign(socket, slot_action: nil)}
+  def handle_event("remove_meal", %{"slot_key" => sk}, socket),
+    do: {:noreply, clear_day(socket, sk)}
+
+  def handle_event("undo", _params, %{assigns: %{undo: %{} = undo}} = socket) do
+    :ok = Planning.restore_slots(socket.assigns.current_scope, undo.plan_id, undo.slots)
+    :ok = Planning.announce(socket.assigns.current_scope)
+    {:noreply, assign(socket, undo: nil)}
   end
 
-  # From a day's dinner sheet to its lunch or its baking, saving the dinner first.
-  def handle_event("open_beside", %{"meal" => meal}, socket) when meal in ~w(lunch bake) do
+  def handle_event("undo", _params, socket), do: {:noreply, socket}
+  def handle_event("dismiss_undo", _params, socket), do: {:noreply, assign(socket, undo: nil)}
+
+  # From one of a day's meals to another of them, saving the first one.
+  def handle_event("open_beside", %{"meal" => meal}, socket)
+      when meal in ~w(dinner lunch bake) do
     socket = auto_save_slot(socket)
     [day, _meal] = String.split(socket.assigns.slot_action.slot_key, "_", parts: 2)
     handle_event("open_slot", %{"slot_key" => "#{day}_#{meal}"}, socket)
@@ -324,9 +353,33 @@ defmodule ToreWeb.PlannerLive do
 
   defp maybe_toast_reverted(socket, _run), do: socket
 
-  defp slot_date(socket, slot_key) do
+  defp slot_date(socket, slot_key), do: day_of(socket.assigns.week_start, slot_key)
+
+  defp day_of(week_start, slot_key) do
     [day, _meal] = String.split(slot_key, "_", parts: 2)
-    Date.add(socket.assigns.week_start, Enum.find_index(@days, &(&1 == day)))
+    Date.add(week_start, Enum.find_index(@days, &(&1 == day)))
+  end
+
+  # A change that closes the sheet, said in a line with Ångra.
+  defp change_day(socket, said, change) do
+    before = before(socket)
+    change.(socket) |> assign(slot_action: nil, undo: Map.put(before, :text, said))
+  end
+
+  # The whole week as it is, since a dinner's leftovers reach into other days.
+  defp before(%{assigns: %{plan_id: plan_id, plan_state: plan, slot_action: %{slot_key: key}}}) do
+    keys = Enum.uniq([key | Enum.map(@days, &"#{&1}_dinner")])
+    %{plan_id: plan_id, slots: Planning.slots_before(plan, keys)}
+  end
+
+  defp clear_day(socket, slot_key) do
+    [_day, meal] = String.split(slot_key, "_", parts: 2)
+    label = DaySheet.meal_label(slot_date(socket, slot_key), meal)
+
+    change_day(socket, gettext("%{meal} is taken off.", meal: label), fn socket ->
+      Planning.remove_recipe(socket.assigns.current_scope, socket.assigns.plan_id, slot_key)
+      socket
+    end)
   end
 
   def handle_info({:pi, _session, event}, socket), do: {:noreply, PiReply.event(socket, event)}
@@ -403,6 +456,10 @@ defmodule ToreWeb.PlannerLive do
             s.servings,
             MapSet.to_list(s.leftover_days)
           )
+
+        # Skipped no more, with nothing that was going to be cooked: open again.
+        Map.has_key?(socket.assigns.plan_state.slots, s.slot_key) ->
+          Planning.remove_recipe(scope, plan_id, s.slot_key)
 
         true ->
           :noop
@@ -584,7 +641,6 @@ defmodule ToreWeb.PlannerLive do
             slot_key={"#{day}_dinner"}
             plan_state={@plan_state}
             recipes={@recipes}
-            days={@days}
             focused={MapSet.member?(@focused_slots, "#{day}_dinner")}
           />
         </ul>
@@ -608,13 +664,15 @@ defmodule ToreWeb.PlannerLive do
           </div>
         </details>
 
-        <.slot_modal
+        <DaySheet.day_sheet
           :if={@slot_action}
           slot_action={@slot_action}
+          date={day_of(@week_start, @slot_action.slot_key)}
           plan_state={@plan_state}
           recipes={@recipes}
         />
       </.page>
+      <.undo_bar :if={@undo} text={@undo.text} on_undo="undo" on_dismiss="dismiss_undo" />
     </Layouts.app>
     """
   end
@@ -622,6 +680,8 @@ defmodule ToreWeb.PlannerLive do
   attr :meal, :string, required: true
   attr :slot_key, :string, required: true
   attr :recipe, :any, required: true
+  attr :date, :any, required: true
+  attr :made, :string, default: nil
 
   # What a day has beside its dinner, on small plates: the lunch above it, what's baked below.
   defp beside(assigns) do
@@ -633,15 +693,16 @@ defmodule ToreWeb.PlannerLive do
       phx-click="open_slot"
       phx-value-slot_key={@slot_key}
       class={["setting-#{@meal} press", !@recipe && "is-bare"]}
-      aria-label={gettext("Edit %{label}", label: slot_label(@slot_key))}
+      aria-label={DaySheet.meal_label(@date, @meal)}
     >
       <.plate
         :if={@recipe}
         dish={@recipe}
         class={["size-full", if(@meal == "bake", do: "is-stand", else: "is-lunch")]}
       />
+      <.dome :if={@recipe && @made} />
       <span :if={!@recipe} class="dish-plate is-lunch size-full"></span>
-      <span class="setting-tag">{meal_name(@meal)}</span>
+      <span class="setting-tag">{DaySheet.meal_name(@meal)}</span>
       <span :if={@recipe} class="sr-only">{@recipe.title}</span>
     </button>
     """
@@ -653,7 +714,6 @@ defmodule ToreWeb.PlannerLive do
   attr :slot_key, :string, required: true
   attr :plan_state, :any, required: true
   attr :recipes, :list, required: true
-  attr :days, :list, required: true
   attr :focused, :boolean, default: false
 
   # A day, laid on the cloth: its dinner on a plate, which opens the day, and the place card in
@@ -672,6 +732,8 @@ defmodule ToreWeb.PlannerLive do
         recipe: recipe,
         is_today: is_today,
         cooked: cooked_on?(recipe, assigns.date),
+        made: DaySheet.made(assigns.plan_state.slots, assigns.slot_key, assigns.date),
+        lunch_made: DaySheet.made(assigns.plan_state.slots, "#{assigns.day}_lunch", assigns.date),
         pinned: pinned,
         lunch: recipe_by_id(assigns.recipes, lunch[:recipe_id]),
         bake: recipe_by_id(assigns.recipes, bake[:recipe_id]),
@@ -695,9 +757,10 @@ defmodule ToreWeb.PlannerLive do
           phx-click="open_slot"
           phx-value-slot_key={@slot_key}
           class={["setting-dinner press", Date.compare(@date, @today) == :lt && "is-past"]}
-          aria-label={gettext("Edit %{label}", label: slot_label(@slot_key))}
+          aria-label={DaySheet.meal_label(@date, "dinner")}
         >
           <.plate :if={@recipe} dish={@recipe} class="size-full" />
+          <.dome :if={@recipe && @made && !@cooked} />
           <span :if={!@recipe} class="dish-plate size-full">
             <%= cond do %>
               <% @slot && @slot.leftover -> %>
@@ -729,8 +792,10 @@ defmodule ToreWeb.PlannerLive do
           meal="lunch"
           slot_key={"#{@day}_lunch"}
           recipe={@lunch}
+          date={@date}
+          made={@lunch_made}
         />
-        <.beside :if={@bake} meal="bake" slot_key={"#{@day}_bake"} recipe={@bake} />
+        <.beside :if={@bake} meal="bake" slot_key={"#{@day}_bake"} recipe={@bake} date={@date} />
       </div>
       <div :if={@recipe || @lunch || @bake || @day_off} class="setting-card">
         <button
@@ -741,12 +806,12 @@ defmodule ToreWeb.PlannerLive do
         >
           {@recipe.title}
         </button>
-        <span :if={@slot && @slot.leftover && @recipe}>{gettext("Uses leftovers")}</span>
-        <span :if={leftover_target(@plan_state, @days, @date) != nil}>
-          {gettext("Leftovers for %{day}", day: leftover_target(@plan_state, @days, @date))}
+        <span :if={@recipe && @made}>{@made}</span>
+        <span :if={!@made && leftover_day(@plan_state, @recipe, @date)}>
+          {gettext("Leftovers for %{day}", day: leftover_day(@plan_state, @recipe, @date))}
         </span>
         <span :for={{meal, dish} <- [{"lunch", @lunch}, {"bake", @bake}]} :if={dish}>
-          {meal_name(meal)}: {dish.title}
+          {DaySheet.meal_name(meal)}: {dish.title}
         </span>
         <span :if={@day_off} data-role="day-off">{gettext("Day off")}</span>
       </div>
@@ -842,334 +907,19 @@ defmodule ToreWeb.PlannerLive do
     end)
   end
 
-  # If this day has a meal AND the next day(s) consume leftovers from it, show
-  # the chip with the consuming day name(s).
-  defp leftover_target(plan_state, days, date) do
-    weekday_idx = Date.day_of_week(date) - 1
+  # The next day that eats what's left of this day's dinner.
+  defp leftover_day(_plan_state, nil, _date), do: nil
 
-    next =
-      days
-      |> Enum.with_index()
-      |> Enum.drop(weekday_idx + 1)
-      |> Enum.find(fn {d, _} ->
-        slot = Map.get(plan_state.slots, "#{d}_dinner")
-        slot && slot.leftover
-      end)
+  defp leftover_day(plan_state, %{id: recipe_id}, date) do
+    Enum.find_value((Date.day_of_week(date) + 1)..7//1, fn nth ->
+      day = Date.add(date, nth - Date.day_of_week(date))
 
-    case next do
-      {d, _} -> day_name(d)
-      nil -> nil
-    end
-  end
-
-  attr :slot_action, :map, required: true
-  attr :plan_state, :any, required: true
-  attr :recipes, :list, required: true
-
-  defp slot_modal(assigns) do
-    sa = assigns.slot_action
-    selected = Enum.find(assigns.recipes, &(&1.id == sa.selected_recipe_id))
-    suggested_ids = MapSet.new(sa.suggestions, & &1.recipe.id)
-
-    other_recipes =
-      assigns.recipes
-      |> Enum.filter(&(&1.recipe_type == Tore.Streams.recipe_type(sa.slot_key)))
-      |> Enum.reject(&MapSet.member?(suggested_ids, &1.id))
-      |> filter_recipes(sa.search)
-
-    assigns =
-      assign(assigns,
-        selected_recipe: selected,
-        suggested_ids: suggested_ids,
-        other_recipes: other_recipes,
-        days_after: days_after(sa.slot_key),
-        dinner?: String.ends_with?(sa.slot_key, "_dinner")
-      )
-
-    ~H"""
-    <.bottom_sheet
-      id="day-sheet"
-      title={
-        if @slot_action.flipped,
-          do: gettext("Choose a recipe"),
-          else: slot_label(@slot_action.slot_key)
-      }
-      back={@slot_action.flipped && "flip_slot"}
-      on_close="close_slot"
-      class=""
-    >
-      <div :if={!@slot_action.flipped} class="settle">
-        <%= if @selected_recipe do %>
-          <div class="on-cloth flex justify-center py-5">
-            <.plate dish={@selected_recipe} class="size-44" />
-          </div>
-          <div class="px-5 pt-4">
-            <p class="t-head">
-              {@selected_recipe.title}
-            </p>
-            <div :if={@selected_recipe.tags != []} class="flex flex-wrap gap-1.5 mt-2">
-              <.chip :for={tag <- Enum.take(@selected_recipe.tags, 3)} tone={:accent}>
-                {tag.name}
-              </.chip>
-            </div>
-          </div>
-        <% else %>
-          <div class="px-5">
-            <p class="text-[color:var(--muted)]" style="font-size: var(--t-body);">
-              {if @slot_action.eating_out,
-                do: gettext("Eating out. Change recipe to cook instead."),
-                else: gettext("No meal chosen yet — tap Change recipe to pick one.")}
-            </p>
-          </div>
-        <% end %>
-
-        <div class={[
-          "px-5 py-4 space-y-4",
-          @slot_action.skipped && "opacity-40 pointer-events-none"
-        ]}>
-          <div class="flex items-center justify-between">
-            <span
-              class="text-[color:var(--muted)]"
-              style="font-size: var(--t-meta); font-weight: 500;"
-            >
-              {gettext("Portions")}
-            </span>
-            <div class="inline-flex items-center gap-3">
-              <button
-                type="button"
-                phx-click="dec_servings"
-                class="step-btn press"
-              >
-                <.icon name="ph-minus" class="size-4" />
-              </button>
-              <span class="t-head w-6 text-center tabular-nums">
-                {@slot_action.servings}
-              </span>
-              <button
-                type="button"
-                phx-click="inc_servings"
-                class="step-btn press"
-              >
-                <.icon name="ph-plus" class="size-4" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            :if={@days_after != [] and @slot_action.selected_recipe_id}
-            class="flex items-start gap-3"
-          >
-            <span
-              class="text-[color:var(--muted)] mt-1.5"
-              style="font-size: var(--t-meta); font-weight: 500;"
-            >
-              {gettext("Leftovers for")}
-            </span>
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                :for={d <- @days_after}
-                type="button"
-                phx-click="toggle_leftover_day"
-                phx-value-day={"#{d}_dinner"}
-                aria-pressed={to_string(MapSet.member?(@slot_action.leftover_days, "#{d}_dinner"))}
-                class="pill pill-sm press"
-              >
-                {day_name(d)}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 px-5 pb-4">
-          <button
-            type="button"
-            phx-click="flip_slot"
-            class="pill pill-lamp press w-full"
-          >
-            <.icon name="ph-arrows-clockwise" /> {gettext("Change recipe")}
-          </button>
-
-          <button
-            :if={!@dinner? and Map.has_key?(@plan_state.slots, @slot_action.slot_key)}
-            type="button"
-            phx-click="remove_meal"
-            phx-value-slot_key={@slot_action.slot_key}
-            data-role={"remove-#{meal(@slot_action.slot_key)}"}
-            aria-label={
-              if meal(@slot_action.slot_key) == "bake",
-                do: gettext("Remove baking"),
-                else: gettext("Remove lunch")
-            }
-            class="pill pill-danger press"
-          >
-            <.icon name="ph-trash" />
-          </button>
-
-          <button
-            :for={beside <- ~w(lunch bake)}
-            :if={
-              @dinner? and
-                !Map.has_key?(@plan_state.slots, same_day(@slot_action.slot_key, beside))
-            }
-            type="button"
-            phx-click="open_beside"
-            phx-value-meal={beside}
-            data-role={"add-#{beside}"}
-            class="pill press"
-          >
-            <.icon name="ph-plus" /> {meal_name(beside)}
-          </button>
-
-          <button
-            :if={@dinner?}
-            type="button"
-            phx-click="toggle_skipped"
-            aria-pressed={to_string(@slot_action.skipped)}
-            class="pill press"
-          >
-            <.icon name="ph-x-circle" />
-            {if @slot_action.skipped, do: gettext("Skipped"), else: gettext("Skip dinner")}
-          </button>
-
-          <button
-            :if={@dinner?}
-            type="button"
-            phx-click="toggle_eating_out"
-            aria-pressed={to_string(@slot_action.eating_out_open)}
-            class="pill press"
-          >
-            <.icon name="ph-storefront" class="size-4" />
-            {gettext("Eating out")}
-          </button>
-
-          <button
-            type="button"
-            phx-click="toggle_pinned"
-            aria-pressed={to_string(@slot_action.pinned)}
-            class="pill press"
-          >
-            <.icon
-              name={if @slot_action.pinned, do: "ph-lock", else: "ph-lock-open"}
-              class="size-4"
-            />
-            {if @slot_action.pinned, do: gettext("Pinned"), else: gettext("Pin this day")}
-          </button>
-        </div>
-
-        <form
-          :if={@slot_action.eating_out_open}
-          id="eating-out-form"
-          phx-submit="save_eating_out"
-          class="px-5 pb-5 space-y-3"
-        >
-          <.field
-            name="place"
-            label={gettext("Place (optional)")}
-            value={@slot_action.dining && @slot_action.dining.place}
-          />
-          <.field
-            name="amount"
-            type="number"
-            step="0.01"
-            min="0"
-            label={gettext("Total, kr (optional)")}
-            value={@slot_action.dining && @slot_action.dining.amount}
-          />
-          <div class="flex gap-3">
-            <.button type="submit" variant={:primary} size={:md} full>
-              {gettext("Save")}
-            </.button>
-            <.button
-              :if={@slot_action.eating_out}
-              type="button"
-              phx-click="clear_eating_out"
-              variant={:ghost}
-              size={:md}
-            >
-              {gettext("Not eating out")}
-            </.button>
-          </div>
-        </form>
-
-        <form phx-submit="slot_command" class="px-5">
-          <.field
-            id="slot-command"
-            name="command"
-            autocomplete="off"
-            placeholder={gettext("Anything about this day…")}
-            aria-label={gettext("Anything about this day…")}
-            send={gettext("Send")}
-            enterkeyhint="send"
-          />
-        </form>
-      </div>
-
-      <div :if={@slot_action.flipped} class="settle space-y-4 px-5">
-        <form phx-change="search_slot_recipes">
-          <.field
-            id="slot-search"
-            name="q"
-            value={@slot_action.search}
-            placeholder={gettext("Search recipes…")}
-            aria-label={gettext("Search recipes…")}
-          >
-            <:leading>
-              <.icon
-                name="ph-magnifying-glass"
-                class="size-5 shrink-0 text-[color:var(--muted)]"
-              />
-            </:leading>
-          </.field>
-        </form>
-
-        <%= if @slot_action.search == "" do %>
-          <section>
-            <h3 class="section-label mb-2">
-              {gettext("Suggested")}
-            </h3>
-
-            <ToreWeb.DishChoices.dish_choices
-              choices={@slot_action.suggestions}
-              event="pick_recipe"
-              prices={@slot_action.prices}
-              selected_id={@slot_action.selected_recipe_id}
-              loading={@slot_action.loading_suggestions}
-            />
-          </section>
-        <% end %>
-
-        <section>
-          <h3 class="section-label mb-2">
-            {if @slot_action.search == "", do: gettext("All recipes"), else: gettext("Results")}
-          </h3>
-          <ToreWeb.DishChoices.dish_choices
-            choices={Enum.map(@other_recipes, &%{recipe: &1, reasons: time_and_portions(&1)})}
-            event="pick_recipe"
-            selected_id={@slot_action.selected_recipe_id}
-          />
-          <p
-            :if={@other_recipes == [] and @slot_action.search != ""}
-            class="text-[color:var(--muted)] py-2"
-            style="font-size: var(--t-meta);"
-          >
-            {gettext("No recipes match.")}
-          </p>
-        </section>
-      </div>
-    </.bottom_sheet>
-    """
-  end
-
-  defp time_and_portions(recipe) do
-    minutes = (recipe.prep_time_minutes || 0) + (recipe.cook_time_minutes || 0)
-
-    [
-      minutes > 0 && gettext("%{n} min", n: minutes),
-      recipe.base_servings && gettext("%{n} portions", n: recipe.base_servings)
-    ]
-    |> Enum.filter(& &1)
-    |> Enum.join(" · ")
-    |> List.wrap()
+      if match?(
+           %{leftover: true, recipe_id: ^recipe_id},
+           plan_state.slots[Tore.Streams.slot_key(day)]
+         ),
+         do: ToreWeb.Dates.weekday_in_sentence(day)
+    end)
   end
 
   # A month as weeks of seven days, Monday first; the days of the months around it are nil.
@@ -1307,52 +1057,6 @@ defmodule ToreWeb.PlannerLive do
   defp week_mode_label("budget_week"), do: gettext("Budget")
   defp week_mode_label("use_pantry"), do: gettext("Use pantry")
   defp week_mode_label("more_leftovers"), do: gettext("More leftovers")
-
-  defp day_name(abbr) do
-    case abbr do
-      "mon" -> gettext("Monday")
-      "tue" -> gettext("Tuesday")
-      "wed" -> gettext("Wednesday")
-      "thu" -> gettext("Thursday")
-      "fri" -> gettext("Friday")
-      "sat" -> gettext("Saturday")
-      "sun" -> gettext("Sunday")
-      other -> String.capitalize(other)
-    end
-  end
-
-  defp meal_name(meal) do
-    case meal do
-      "lunch" -> gettext("Lunch")
-      "dinner" -> gettext("Dinner")
-      "bake" -> gettext("Baking")
-      other -> String.capitalize(other)
-    end
-  end
-
-  defp meal(slot_key), do: slot_key |> String.split("_", parts: 2) |> List.last()
-
-  # The same day's lunch or baking.
-  defp same_day(slot_key, meal), do: String.replace(slot_key, ~r/_.+$/, "_" <> meal)
-
-  defp slot_label(slot_key) do
-    [day, meal] = String.split(slot_key, "_", parts: 2)
-    "#{day_name(day)} · #{meal_name(meal)}"
-  end
-
-  defp days_after(slot_key) do
-    [day, _meal] = String.split(slot_key, "_", parts: 2)
-    days = ~w[mon tue wed thu fri sat sun]
-    idx = Enum.find_index(days, &(&1 == day))
-    if idx, do: Enum.drop(days, idx + 1), else: []
-  end
-
-  defp filter_recipes(recipes, ""), do: recipes
-
-  defp filter_recipes(recipes, q) do
-    q = String.downcase(q)
-    Enum.filter(recipes, &String.contains?(String.downcase(&1.title), q))
-  end
 
   defp plan_id(scope, week_start), do: Tore.Streams.plan(scope, week_start)
 end
