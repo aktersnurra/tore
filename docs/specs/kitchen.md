@@ -8,12 +8,13 @@ plain. The prototype is the "Bordet, a kitchen for Tore" artifact.
 
 ## What it is
 
-One kitchen seen from above. Nothing scrolls. You lean in over a thing to do something with it, and
+One kitchen seen from above. Nothing scrolls, save a very long shopping list. You lean in over a thing to do something with it, and
 lean back to the table.
 
 ```md
 Wall     — what Tore has to say, in a bubble; the shelf with what's at home
 Pantry   — above the wall: the fridge, the freezer, the cupboard and the crates, doors open
+Shop     — to the left of the table: a stall with what's on the list on its shelves
 Table    — seven plates: tonight in the middle, the next six days around it. A lunch has a small
            plate beside its day's dinner; what's baked has a cake stand beside the table
 Counter  — the shopping bag, the recipe book and the frying pan
@@ -26,7 +27,7 @@ Stove    — below the table; a dinner is cooked there, one step at a time
 | A plate, dragged | trades places with the day it's dropped on, or becomes a day's lunch; Ångra in the bubble |
 | The cake stand | what's baked, and the day it's for; Bake, Another day, Something else, Remove |
 | The shelf | the pantry (below); the shelf itself holds what goes off soonest |
-| The bag | the list on the counter; a tap tosses a thing in the bag |
+| The bag | the shop (below); the bag itself says how much there is to buy |
 | The recipe book | every dish as a plate; pick one, then the day it's for |
 | The frying pan | put things from the shelf in it, and it offers dishes that use them. Ranked, no model |
 | "Säg till Tore" | asks pi; the table changes through its tools, and its words come in the bubble |
@@ -75,6 +76,20 @@ home is on its shelf at once; as many across as there's room for.
 - **Tap** it for the same as buttons, and Finished. Tap a cabinet to lean in and read the names.
 - Undo takes the greeting's place at the top, for the last thing done.
 
+
+## The shop
+
+`assets/js/kitchen/shop.js`. What's on the list stands on a stall's shelves, in the order the household walks its
+store (`Tore.Shop.Walk`), each with its label on the shelf's edge.
+
+- **A tap** puts a thing in the bag: it's ticked on the list and put away at home. Its label stays, crossed out, so
+  nothing moves under your finger. **A tap on the label, on the bag, or on Ångra** takes it out again. The last thing in
+  sticks up out of the bag, so you see what the bag gives back.
+- **Everything is in sight at once**, as big as there's room for: three across on a phone, four when there are more. A
+  list that still doesn't fit is the one thing in the kitchen that scrolls: the last shelf is cut in half, and a tag
+  says how many are further down.
+- **A name is read whole.** A long one gets smaller letters, then two lines.
+- What's written in the line goes on the last shelf.
 ## A recipe as moves
 
 `Tore.Recipes.Moves`. A recipe is a list of parts, one per component, each a list of steps:

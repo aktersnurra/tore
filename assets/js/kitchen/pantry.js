@@ -47,7 +47,7 @@ const stand = (W, H, wide) => {
   };
 };
 // "kyck-ling-lår-filé", "kokos-mjölk": a long word may break before what starts its next syllable.
-const divided = (name) =>
+export const divided = (name) =>
   name.replace(
     /([aeiouyåäöé][^aeiouyåäöé\s]*?)(?=(?:(?<!n)[bdfgkpt]r|(?<!n)[bdfghklmnpst]j|[^aeiouyåäöé\s])[aeiouyåäöé])/g,
     "$1\u00ad",

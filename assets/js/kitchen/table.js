@@ -1,5 +1,6 @@
 import { T } from "./core";
 import { pantry, tag } from "./pantry";
+import { shop as stalls } from "./shop";
 
 /* Bordet: the whole app is one kitchen you look down on. The week is seven plates on a table, with a smaller one where
    there's a lunch too. What's baked has a stand of its own at the corner. What's at home stands on the shelf above and
@@ -586,7 +587,8 @@ export const mount = (root, page) => {
     open = null;
     asked = typeof keep === "string" ? keep : null;
     larder.shut();
-    root.classList.remove("close", "shop", "laying", "inside", "reading-book");
+    stall.shut();
+    root.classList.remove("close", "laying", "inside", "reading-book");
     stopMoving();
     Object.values(plates).forEach((p) => p.classList.remove("mine"));
     near.remove();
@@ -1245,75 +1247,21 @@ export const mount = (root, page) => {
     dishes[id] && then(id);
   };
 
-  /* ---- the bag: what to buy lies on the counter, you toss it in ---- */
+  /* ---- the bag: how much there is to buy, and the way to the shop ---- */
   const slip = el("b.slip"),
     bag = el(
       "button.bag",
-      { onclick: () => bag0() },
+      { onclick: () => shop() },
       el("span.greens", {}, food("baguette"), food("lettuce"), food("carrot")),
       el("span.paper"),
       slip,
     ),
-    counter = el("div.goods"),
     counterTop = el("div.counter");
-  let goods = []; // this visit's things, in their places: what is in the bag leaves a gap, so nothing moves under your finger
-  const left = () => goods.filter((g) => !g.in);
-  const bump = () => kick(bag, "bump");
   const count = () => {
     const n = scene.bag.length;
-    slip.textContent = n ? `${n} att köpa` : goods.length ? "Allt med" : "Tom lista";
+    slip.textContent = n ? `${n} att köpa` : "Tom lista";
     bag.setAttribute("aria-label", `Påsen, ${slip.textContent}`);
   };
-  const stock = () => {
-    for (const it of scene.bag) {
-      const g = goods.find((x) => x.id === it.id);
-      if (g) Object.assign(g, it, { in: g.busy ? g.in : false });
-      else goods.push({ ...it, in: false });
-    }
-    const on = new Set(scene.bag.map((i) => i.id));
-    for (const g of goods) if (!on.has(g.id) && !g.busy) g.in = true;
-  };
-  const shelfGoods = () => {
-    const kept = new Map([...counter.children].map((n) => [n.dataset.id, n]));
-    goods.forEach((g, i) => {
-      let b = kept.get(g.id);
-      if (!b) {
-        b = el("button.good", {
-          "data-id": g.id,
-          style: { "--i": Math.min(i, 14), "--r": tilt(i, 7) + "deg", "--dy": tilt(i * 3, 3) },
-        });
-        b.onclick = () => toss(g, b);
-        counter.append(b);
-      }
-      kept.delete(g.id);
-      b.replaceChildren(
-        food(g.icon),
-        el("b", {}, T.cap(g.name)),
-        ...(g.amount ? [el("i", {}, g.amount)] : []),
-      );
-      b.classList.toggle("in", g.in);
-      b.setAttribute("aria-pressed", g.in);
-      b.tabIndex = g.in ? -1 : 0;
-    });
-    kept.forEach((n) => n.remove());
-  };
-  const toss = async (g, b) => {
-    if (g.busy) return;
-    g.busy = true;
-    if (!g.in) fly(b.querySelector("img"));
-    g.in = !g.in;
-    shelfGoods();
-    bump();
-    if (g.in) lastIn.push(g);
-    const r = await page.push("tick", { id: g.id });
-    g.in = !!r.in;
-    g.busy = false;
-    stock();
-    shelfGoods();
-    count();
-    if (!left().length) say("Allt är med. Vi ses hemma.");
-  };
-  const lastIn = [];
   const fly = (img, to = bag, end = .4) => {
     if (T.still.matches) return;
     const a = img.getBoundingClientRect(), z = to.getBoundingClientRect(), n = img.cloneNode();
@@ -1338,45 +1286,11 @@ export const mount = (root, page) => {
       { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(200deg)`, opacity: .9 },
     ], { duration: 520, easing: "cubic-bezier(.4,0,.6,1)" }).finished.finally(() => n.remove());
   };
-  const bag0 = () => {
-    if (open !== "bag") return shop();
-    // Once open, the bag gives back what went in last.
-    const g = lastIn.pop();
-    g && g.in ? toss(g, [...counter.children].find((n) => n.dataset.id === g.id)) : home();
-  };
   const shop = () => {
     if (open) home();
-    goods = goods.filter((g) => !g.in);
-    lastIn.length = 0;
-    counter.replaceChildren();
-    shelfGoods();
-    lean0("bag", "shop");
-    look(...P.bag, 1.2, wide ? -72 : -30, H / 2 - (wide ? 34 : 40));
-    say(goods.length ? "Tryck på det du lagt i korgen." : "Listan är tom.");
+    lean0("bag", "inside");
+    stall.open();
   };
-  const line = el("input", {
-    placeholder: "Skriv till något",
-    "aria-label": "Skriv till något på listan",
-    autocomplete: "off",
-    enterkeyhint: "done",
-  });
-  const shopBar = el(
-    "form.shopbar",
-    {
-      onsubmit: async (e) => {
-        e.preventDefault();
-        const v = line.value.trim();
-        if (!v) return;
-        line.value = "";
-        await page.push("add_line", { line: v });
-        counter.scrollTop = 1e6;
-      },
-    },
-    line,
-    el("button.main", { type: "submit", "aria-label": "Lägg till" }, "+"),
-    el("button", { onclick: () => page.go("/shop") }, "Kvitto"),
-    el("button", { onclick: home }, "Till köket"),
-  );
   cam.prepend(counterTop);
   cam.append(bag);
 
@@ -1421,7 +1335,7 @@ export const mount = (root, page) => {
     to && to !== "/today" ? page.go(to) : greet();
   };
 
-  hud.append(counter, shopBar, el("div.talk", {}, bubble, chip));
+  hud.append(el("div.talk", {}, bubble, chip));
   root.append(cam, hud);
   const stage = () => {
     at(cloth, ...P.table);
@@ -1432,8 +1346,9 @@ export const mount = (root, page) => {
     set();
     shelve();
     larder.set();
+    stall.set();
   };
-  const larder = pantry({
+  const lent = {
     root,
     cam,
     hud,
@@ -1456,10 +1371,10 @@ export const mount = (root, page) => {
     scene: () => scene,
     size: () => ({ W, H, wide }),
     u: () => parseFloat(getComputedStyle(root).getPropertyValue("--u")),
-  });
+  };
+  const larder = pantry(lent), stall = stalls(lent);
   learn();
   lay0();
-  stock();
   const unwatch = T.unit(root, (w, h, isWide) => {
     const turned = isWide !== wide;
     [W, H, wide, P] = [w, h, isWide, isWide ? WIDE : TALL];
@@ -1471,7 +1386,6 @@ export const mount = (root, page) => {
   });
   look();
   count();
-  shelfGoods();
   watch();
   greet();
 
@@ -1491,12 +1405,11 @@ export const mount = (root, page) => {
       days = scene.days;
       learn();
       lay0();
-      stock();
       set();
       shelve();
       larder.set();
+      stall.set();
       count();
-      shelfGoods();
       heard();
       if (
         open && open !== asked && was !== undefined && !root.classList.contains("laying") &&

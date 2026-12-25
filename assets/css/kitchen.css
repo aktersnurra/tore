@@ -359,7 +359,7 @@
 /* the counter: the bag, the book and the pan */
 .tb .counter {
   --y: 249;
-  width: calc(var(--u)*600);
+  width: calc(var(--u)*(var(--w2,50)*2 + 14));
   height: calc(var(--u)*400);
   background: #17644d;
   box-shadow: inset 0 calc(var(--u)*1.5) 0 #2b8568;
@@ -1685,108 +1685,156 @@
   }
 }
 
-/* shopping: what to buy lies on the counter */
-.tb.shop .counter {
-  translate: 0 calc(var(--u)*-190);
+/* the shop: a stall to the left of the table, with what's on the list on its shelves */
+.tb .stall {
+  width: calc(var(--u)*var(--w));
+  height: calc(var(--u)*var(--h));
+  background: linear-gradient(90deg,#e2a76f,#c98a55 calc(var(--u)*2.4),#0000 0 calc(100% - var(--u)*2.4),#c98a55 0,#a86a38);
 }
-.tb.shop .cam :is(.cloth,.plate,.daytag,.item,.board,.pan,.make,.book) {
-  opacity: 0;
+.tb .awning {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--u)*13);
+  filter: drop-shadow(0 calc(var(--u)*1.2) calc(var(--u)*.6) #4a162638);
   pointer-events: none;
+}
+.tb .awning::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0f4836,#0f4836) 0 0/100% calc(var(--u)*1.6) no-repeat,
+    repeating-linear-gradient(90deg,#1f7a5e 0 calc(var(--u)*6),#fff 0 calc(var(--u)*12));
+  mask:
+    linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--u)*2.9) no-repeat,
+    radial-gradient(circle at 50% 0,#000 calc(var(--u)*2.95),#0000 calc(var(--u)*3)) 0 100%/calc(var(--u)*6) calc(var(--u)*3) repeat-x;
 }
 .tb .goods {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  width: min(100%,calc(var(--u)*150));
-  top: calc(env(safe-area-inset-top) + var(--u)*17);
-  bottom: calc(var(--u)*52 + env(safe-area-inset-bottom));
-  display: none;
-  grid-template-columns: repeat(auto-fill,minmax(calc(var(--u)*29),1fr));
+  inset: calc(var(--u)*8) calc(var(--u)*2.4) 0;
+  padding: calc(var(--u)*5) calc(var(--u)*.6) 0;
+  display: grid;
+  grid-template-columns: repeat(var(--c),minmax(0,1fr));
+  grid-auto-rows: calc(var(--u)*var(--row));
   align-content: start;
-  gap: calc(var(--u)*3) 0;
-  padding: calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*8);
-  overflow: hidden auto;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+    #0000 0 calc(var(--u)*(var(--row) - 11)),
+    #eebd88 0 calc(var(--u)*(var(--row) - 10.4)),
+    #d99a63 0 calc(var(--u)*(var(--row) - 8)),
+    #7a2b1a2e 0 calc(var(--u)*(var(--row) - 7.2)),
+    #0000 0 calc(var(--u)*var(--row))
+  ) 0 calc(var(--u)*5) local,
+    #fff0d4;
   scrollbar-width: none;
   overscroll-behavior: contain;
-  mask: linear-gradient(#0000,#000 calc(var(--u)*3) calc(100% - var(--u)*8),#0000);
 }
-.tb.shop .goods {
-  display: grid;
+.tb .goods.long {
+  overflow-y: auto;
 }
 .tb .good {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  min-height: calc(var(--u)*30);
-  translate: 0 calc(var(--u)*var(--dy));
-  line-height: 1.15;
-  animation: fan0 .45s calc(var(--i)*25ms) var(--spring) backwards;
+  position: relative;
+  height: calc(var(--u)*var(--row));
+  animation: fan0 .45s calc(.2s + var(--i)*25ms) var(--spring) backwards;
 }
 .tb .good img {
-  width: calc(var(--u)*20);
-  rotate: var(--r);
-  filter: drop-shadow(0 4px 3px #0004);
-  transition: scale .2s;
-}
-.tb .good:active img {
-  scale: .9;
-}
-.tb .good :is(b,i) {
-  background: #fff;
-  border-radius: 99px;
-  padding: calc(var(--u)*.2) calc(var(--u)*2);
-  font-size: calc(var(--u)*3.7);
-  max-width: 96%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tb .good b {
-  margin-top: calc(var(--u)*-1);
-  position: relative;
-}
-.tb .good i {
-  background: var(--sun);
-  font-size: calc(var(--u)*3.3);
-  margin-top: calc(var(--u)*.5);
-}
-.tb .good.in {
-  visibility: hidden;
-}
-.tb .shopbar {
   position: absolute;
   left: 50%;
+  bottom: calc(var(--u)*10.4);
   translate: -50% 0;
-  width: min(calc(100% - var(--u)*8),calc(var(--u)*92));
-  bottom: calc(var(--u)*3.5 + env(safe-area-inset-bottom)*.6);
-  display: none;
-  flex-wrap: wrap;
-  gap: calc(var(--u)*2);
-  z-index: 30;
+  width: calc(var(--u)*var(--s));
+  height: calc(var(--u)*var(--s));
+  rotate: var(--r);
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 2px 1.5px #14255c44);
+  transition: scale .3s var(--spring);
 }
-.tb.shop .shopbar {
-  display: flex;
+.tb .good:active img {
+  scale: .92;
 }
-.tb .shopbar input {
-  flex: 1 1 calc(100% - var(--u)*16);
-  height: calc(var(--u)*12);
+/* its label on the shelf's edge: crossed out when it's in the bag, and a tap on it takes it out again */
+.tb .good b {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - var(--u)*10.2);
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - var(--u)*1.2);
+  background: #fff;
+  border-radius: calc(var(--u)*.9);
+  padding: calc(var(--u)*.3) calc(var(--u)*1.3);
+  font-size: calc(var(--u)*3.6*var(--f,1));
+  line-height: 1.08;
+  text-align: center;
+  box-shadow: 0 1px 2px #14255c44;
+}
+.tb.wide .good b {
+  font-size: calc(var(--u)*2.9*var(--f,1));
+}
+.tb .good b > * {
+  display: block;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tb .good u {
+  font-weight: 600;
+  color: #5b4a75;
+}
+.tb .good.in img {
+  visibility: hidden;
+}
+.tb .good.in b {
+  background: #ffffff8c;
+  box-shadow: none;
+}
+.tb .good.in span {
+  text-decoration: line-through;
+  text-decoration-thickness: calc(var(--u)*.35);
+}
+.tb .below {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u)*2.5);
+  translate: -50% 0;
+  min-height: calc(var(--u)*8);
+  padding: 0 calc(var(--u)*3.4);
+  border-radius: 99px;
+  background: var(--ink1);
+  color: #fff;
+  font-size: calc(var(--u)*3.8);
+}
+.tb .below::after {
+  content: '';
+  display: inline-block;
+  width: calc(var(--u)*1.7);
+  height: calc(var(--u)*1.7);
+  margin: 0 0 calc(var(--u)*.7) calc(var(--u)*1.6);
+  border: solid currentColor;
+  border-width: 0 calc(var(--u)*.55) calc(var(--u)*.55) 0;
+  rotate: 45deg;
+}
+/* a line to write on, in the counter's middle */
+.tb .line {
+  position: relative;
+}
+.tb .line input {
+  width: 100%;
+  height: max(calc(var(--u)*11),42px);
   border: 0;
   border-radius: 99px;
-  padding: 0 calc(var(--u)*5);
+  padding: 0 calc(var(--u)*11) 0 calc(var(--u)*4);
   background: #fff;
-  font-size: max(16px,calc(var(--u)*4));
+  font-size: max(16px,calc(var(--u)*3.9));
 }
-.tb .shopbar button {
-  flex: 1 0 40%;
-  min-height: calc(var(--u)*11.5);
-  border-radius: 99px;
-  background: #fff;
-  font-size: calc(var(--u)*4);
-}
-.tb .shopbar .main {
-  flex: none;
-  width: calc(var(--u)*12);
-  background: var(--sun);
+.tb .line button {
+  position: absolute;
+  right: calc(var(--u)*1);
+  top: calc(var(--u)*1);
+  bottom: calc(var(--u)*1);
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
   font-size: calc(var(--u)*6);
   line-height: 1;
 }
@@ -1794,7 +1842,7 @@
 /* a wide screen: the counter goes round the table, and the napkin lies beside the plate */
 .tb.wide .counter {
   --y: 0;
-  width: calc(var(--w2)*var(--u)*8);
+  width: calc(var(--u)*(var(--w2)*2 + 14));
   height: calc(var(--bot)*var(--u)*4);
   background: linear-gradient(
     90deg,
@@ -1805,10 +1853,6 @@
     #17644d 0
   ) 0 calc((var(--bot) + 24)*var(--u)) no-repeat;
   box-shadow: none;
-}
-.tb.wide.shop .counter {
-  translate: none;
-  background: #17644d;
 }
 .tb.wide .napkin {
   left: calc(var(--u)*6);
@@ -1840,11 +1884,6 @@
   top: auto;
   translate: none;
   bottom: calc(var(--u)*(4 - var(--bot)));
-}
-.tb.wide .goods {
-  width: calc(var(--u)*140);
-  translate: calc(-50% + var(--u)*22) 0;
-  bottom: calc(var(--u)*24);
 }
 .tb.wide .talk {
   top: calc(50% - var(--u)*36);
