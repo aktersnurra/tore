@@ -546,7 +546,7 @@ defmodule ToreWeb.PlannerLive do
             <.link
               :if={!@verdict and (@budget.estimate.total > 0 or @budget.budget)}
               navigate={~p"/budget"}
-              class="hover:underline"
+              class="finger hover:underline"
             >
               <span
                 id={"week-estimate-#{@week_start}-#{@budget.expected}-#{@budget.budget}"}

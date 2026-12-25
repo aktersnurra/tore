@@ -998,16 +998,16 @@ defmodule ToreWeb.RecipeLive do
           <nav
             aria-label={gettext("Collection")}
             data-role="collection"
-            class="reveal t-eyebrow flex items-center gap-1"
+            class="reveal t-eyebrow relative z-1 flex items-center gap-1"
             style="--i: 1"
           >
-            <.link patch={~p"/recipes"} class="hover:text-[color:var(--text)]">
+            <.link patch={~p"/recipes"} class="finger hover:text-[color:var(--text)]">
               {gettext("Recipes")}
             </.link>
             <.icon name="ph-caret-right" class="size-3" />
             <.link
               patch={~p"/recipes?#{[type: @selected.recipe_type]}"}
-              class="hover:text-[color:var(--text)]"
+              class="finger hover:text-[color:var(--text)]"
             >
               {type_label(@selected.recipe_type)}
             </.link>

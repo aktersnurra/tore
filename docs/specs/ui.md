@@ -720,16 +720,17 @@ straight to the stove:
 
 ```md
 Before you start
-Tore can't find these at home. Tick what you have.
-☐ Gul lök
-☐ Crème fraîche
+Tore can't find these at home. Tap what you do have.
+[onion, grey]   [pot of cream, grey]             laid out on the cloth, as round the plate
+ Gul lök          Crème fraîche
+ missing          missing                         tapped: its colours back, "At home"
 Have something instead?  [rödlök, gräddfil     ] [Check]
   Gul lök → rödlök
   Crème fraîche → gräddfil · stir in on low heat
 [Cook with these]  Cook anyway
 ```
 
-Ticks are free and only count for this cook. Check asks pi once for all of it, in the person's
+Taps are free and only count for this cook. Check asks pi once for all of it, in the person's
 chat. Nothing is saved. The stove uses the swap's name for the whole word ("Skiva vitlöken" →
 "Skiva vitlökspulver").
 
@@ -809,7 +810,9 @@ each a tap away, and next to it what can be done.
   cooked for it), eating out, skipping, removing, and keeping Tore's hands off the day.
 - **Everything saves as it's done**, and every change is answered on the undo line, in the same place
   whatever it was: "Lördagens middag är Tacos · Ångra". Ångra puts the day back exactly as it was,
-  with servings and all (`Planning.slots_before/2`, `restore_slots/3`).
+  with servings and all (`Planning.slots_before/2`, `restore_slots/3`). Tapped again it goes back
+  through the change before, as long as the line has stayed up. A sheet lies over the line, whose
+  time waits until it's shut.
 
 Eating out:
 
@@ -1307,7 +1310,7 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   department (2026-12-25), in the order the household walks its store (`Tore.Shop.Walk`). ICA says
   where each offer is found. **Annat än mat** (grey, folded, last) is the rest of a big store:
   books, clothes, televisions, as small price tags in a crate. Neither Jev nor pi is asked about those.
-- A crate's lid stays where it is when the crate opens, with what's in it under its row; one is open at a time.
+- The open crate's lid comes along down the page. A crate's lid stays where it is when the crate opens, with what's in it under its row; one is open at a time.
 - With more than four departments, a sign for each hangs from the awning: tap it to go there. The
   awning's edge and the signs stay in sight down the page, and the sign for where you are is lit.
   On a phone a department is one to three shelves you pull sideways.

@@ -274,7 +274,7 @@ defmodule ToreWeb.PantryLive do
                 <button
                   type="submit"
                   aria-label={gettext("Put away")}
-                  class="press -ml-1 flex size-8 shrink-0 items-center justify-center text-[color:var(--muted)]"
+                  class="finger press -ml-1 flex size-8 shrink-0 items-center justify-center text-[color:var(--muted)]"
                 >
                   <.icon name="ph-plus" class="size-5" />
                 </button>
