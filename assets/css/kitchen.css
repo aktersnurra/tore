@@ -472,7 +472,7 @@
   translate: -50% 0;
   background: #c5281a;
   color: #fff;
-  font-size: calc(var(--u)*2.9);
+  font-size: max(calc(var(--u)*2.9),0.6875rem);
   line-height: 1.2;
   padding: calc(var(--u)*.4) calc(var(--u)*.9);
   border-radius: 99px;
@@ -484,7 +484,7 @@
   color: var(--ink1);
 }
 .tb .item.past i {
-  font-size: calc(var(--u)*2.5);
+  font-size: max(calc(var(--u)*2.5),0.625rem);
   padding-inline: calc(var(--u)*.7);
 }
 .tb .item.unsure i {
@@ -555,7 +555,7 @@
   animation: fry .18s linear infinite alternate;
 }
 .tb .make {
-  min-height: calc(var(--u)*9);
+  min-height: calc(var(--u)*8);
   padding: 0 calc(var(--u)*3.4);
   border-radius: 99px;
   background: var(--sun);
@@ -5168,7 +5168,7 @@
     background: #17644d;
     box-shadow: inset 0 0.3125rem 0 #2b8568;
   }
-  #kitchen {
+  html:not([data-kitchen-busy]) #kitchen {
     bottom: 4.25rem;
   }
 }

@@ -1553,9 +1553,11 @@ import { FOOD, T } from "./core";
           plate: "På tallriken",
         }[KIND(s.to)]
         : s.do === "pour"
-        ? (s.to === "plate" ? "På tallriken" : "Häll i")
+        ? (s.to === "plate"
+          ? "På tallriken"
+          : (/^(strö|ringla|häll) (över|på)/i.exec(s.text)?.[0] || "Häll i"))
         : s.do === "tip"
-        ? (/^pensla/i.test(s.text) ? "Pensla" : s.keep ? "Lyft över" : "Häll över")
+        ? (/^(pensla|strö|bred)/i.exec(s.text)?.[0] || (s.keep ? "Lyft över" : "Häll över"))
         : s.do === "drain"
         ? "Häll av"
         : s.do === "roll"

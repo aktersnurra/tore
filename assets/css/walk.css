@@ -431,6 +431,12 @@ body:has(#kitchen.desk .kk .scene.on) :is(.tore,.tore-hands,.tore-self) {
   opacity: 0;
   pointer-events: none;
 }
+/* On a phone on its side the bag stands where he would: he moves in beside the table. */
+@media (max-width: 63.99rem) and (min-aspect-ratio: 21/20) and (max-height: 30rem) {
+  .kitchen-bar[data-at-table] :is(.tore,.tore-hands) {
+    left: 5.75rem;
+  }
+}
 /* In the chat he stands at the counter himself, and the line to write on is the chat's own (rooms.css). */
 body:has(.chat-room) .bar-line {
   visibility: hidden;

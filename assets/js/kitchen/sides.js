@@ -132,10 +132,11 @@ import { T } from "./core";
         vitloksbrod: ["bread", "tortilla"],
         pressgurka: ["cucumber"],
       };
-    const theirs = Object.keys(T.dishes).filter((k) => T.dishes[k].type === "component" && k !== id).slice(
-        0,
-        2,
-      ),
+    // What's cooked in a pot has its own sauce.
+    const pot = (T.scores[id] || []).some((p) => p.steps.some((s) => s.to === "pot"));
+    const theirs = pot
+        ? []
+        : Object.keys(T.dishes).filter((k) => T.dishes[k].type === "component" && k !== id).slice(0, 2),
       simple = ["pressgurka", "gronsallad", "vitloksbrod", "morotter", "kokris"].filter((k) =>
         !(dup[k] || []).some((f) => own.has(f))
       );

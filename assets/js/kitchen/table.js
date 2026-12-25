@@ -41,7 +41,7 @@ const TALL = {
   bag: [-33, 64],
   book: [0, 63],
   pan: [29, 66],
-  make: [27, 81],
+  make: [27, 80.2],
   stand: [41, 35.5, 17],
   lean: { x: 0, y: -38, s: 66, r: 50, squash: .86, across: 95 },
   dial: { x: 0, y: -41 },
@@ -1259,9 +1259,10 @@ export const mount = (root, page) => {
     if (read) T.scores[d.id] = read.parts;
   };
   const chip = el("button.onstove", { hidden: "", onclick: () => resume(saved()) });
-  let rang = null;
+  let rang = null, warm = false;
   const watch = () => {
     const s = saved();
+    if (warm !== !!s) fry();
     chip.hidden = !s || !!stove || !!open;
     if (!s) return;
     const min = (Date.now() - s.saved) / 60000 * T.rate,
@@ -1353,20 +1354,33 @@ export const mount = (root, page) => {
     shelve();
   };
   const fry = () => {
-    pan.replaceChildren(el("span.iron"), ...inPan.map((it, i) => food(it.icon, `in p${i + 1}`)));
+    // With dinner begun it's what's in the pan, and the pan is the way back to it.
+    const on = saved(), begun = !inPan.length && on && JSON.parse(on.raw[0]);
+    warm = !!on;
+    pan.replaceChildren(
+      el("span.iron"),
+      ...(begun ? begun.art : inPan.map((it) => it.icon)).slice(0, 3).map((k, i) => food(k, `in p${i + 1}`)),
+    );
     pan.setAttribute(
       "aria-label",
-      inPan.length ? `I pannan: ${list(inPan.map((i) => i.name))}. Ta ur` : "Pannan",
+      inPan.length
+        ? `I pannan: ${list(inPan.map((i) => i.name))}. Ta ur`
+        : begun
+        ? `${T.short(begun)} står på spisen. Fortsätt`
+        : "Pannan",
     );
-    make.textContent = inPan.length ? "Hitta en rätt" : "Lägg något i pannan";
-    make.disabled = !inPan.length;
+    make.textContent = inPan.length ? "Hitta en rätt" : begun ? "Fortsätt laga" : "Lägg något i pannan";
+    make.disabled = !inPan.length && !begun;
     larder.fry();
   };
   const pan0 = () =>
     inPan.length
       ? emptyPan()
+      : warm
+      ? resume(saved())
       : say("Tryck på det du vill laga av, så hittar jag en rätt.", null, null, { ms: 4000 });
   const find0 = make.onclick = async () => {
+    if (!inPan.length) return warm && resume(saved());
     // Found among the shelves: back to the table with it, where the days are.
     if (larder.on) home();
     const what = [...new Set(inPan.map((i) => low(i.name)))];
