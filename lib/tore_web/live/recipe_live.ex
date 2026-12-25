@@ -482,6 +482,7 @@ defmodule ToreWeb.RecipeLive do
     names = Enum.map(recipe.recipe_ingredients, & &1.ingredient.name)
     home = Tore.Pantry.at_home(scope, names)
     list_id = Tore.Streams.shop_list(scope, Tore.Streams.monday(Tore.Clock.today()))
+    listed = Tore.Shop.not_on_list(scope, list_id, home.missing) == []
 
     assign(socket,
       selected: recipe,
@@ -489,7 +490,8 @@ defmodule ToreWeb.RecipeLive do
       servings: recipe.base_servings || 4,
       home: home,
       # Already on the list when there's nothing left to put there.
-      home_added: Tore.Shop.not_on_list(scope, list_id, home.missing) == [],
+      home_added: listed,
+      home_listed: listed,
       week: nil,
       put: nil,
       opened: id,
@@ -1154,7 +1156,12 @@ defmodule ToreWeb.RecipeLive do
             </dd>
             <dd :if={@home.missing != []} class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span class="text-[color:var(--muted)]">
-                {gettext("Missing: %{things}", things: Enum.join(@home.missing, ", "))}
+                {if @home_listed,
+                  do:
+                    gettext("The rest is on the list: %{things}",
+                      things: Enum.join(@home.missing, ", ")
+                    ),
+                  else: gettext("Missing: %{things}", things: Enum.join(@home.missing, ", "))}
               </span>
               <button
                 :if={!@home_added}
@@ -1165,7 +1172,7 @@ defmodule ToreWeb.RecipeLive do
                 {gettext("Put on the list")}
               </button>
               <.link
-                :if={@home_added}
+                :if={@home_added and not @home_listed}
                 id="home-added"
                 navigate={~p"/today?at=shop"}
                 class="settle inline-flex items-center gap-1 font-semibold text-[color:var(--done)]"

@@ -108,7 +108,16 @@ defmodule ToreWeb.BudgetLive do
     with {:ok, amount} <- parse_amount(text),
          :ok <- Budget.set_from(scope, week, amount),
          :ok <- Budget.set_week(scope, week, nil) do
-      {:noreply, socket |> assign(editing: false, budget_error: nil) |> load()}
+      said =
+        if amount,
+          do:
+            gettext("The budget is %{amount} kr a week from here on.",
+              amount: Money.format(amount)
+            ),
+          else: gettext("No budget from here on.")
+
+      {:noreply,
+       socket |> assign(editing: false, budget_error: nil) |> load() |> put_flash(:info, said)}
     else
       _ ->
         {:noreply,

@@ -47,6 +47,26 @@ defmodule ToreWeb.PrepLiveTest do
     import Tore.FakePi
     setup :fake_pi
 
+    test "a new guide over an old one is asked about first", %{conn: conn} do
+      monday = Tore.Streams.monday(Tore.Clock.today())
+
+      {:ok, _} =
+        Tore.Prep.save_guide(home_scope(), %{
+          week_start: monday,
+          timeline: [%{"task" => "Koka linserna", "duration_min" => 25}]
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/prep")
+      refute has_element?(view, ~s(button[phx-click="generate_guide"]))
+
+      view |> element(~s(button[phx-click="ask_new_guide"])) |> render_click()
+      assert has_element?(view, ~s(button[phx-click="generate_guide"]), "Ja, byt ut den här")
+
+      view |> element(~s(button[phx-click="keep_guide"])) |> render_click()
+      refute has_element?(view, ~s(button[phx-click="generate_guide"]))
+      assert render(view) =~ "Koka linserna"
+    end
+
     test "Generate guide asks pi, and the guide shows once pi saves it", %{
       conn: conn,
       pi_log: log

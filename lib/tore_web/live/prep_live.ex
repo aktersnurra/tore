@@ -28,6 +28,8 @@ defmodule ToreWeb.PrepLive do
        plan_id: plan_id,
        guide: guide,
        generating: false,
+       # whether to write a new guide over this one has been asked
+       asking: false,
        # nil, or the card the household is on while following the timeline
        step: nil,
        overview: false
@@ -47,9 +49,13 @@ defmodule ToreWeb.PrepLive do
   def handle_event("toggle_overview", _params, socket),
     do: {:noreply, update(socket, :overview, &(not &1))}
 
+  def handle_event("ask_new_guide", _params, socket), do: {:noreply, assign(socket, asking: true)}
+  def handle_event("keep_guide", _params, socket), do: {:noreply, assign(socket, asking: false)}
+
   # pi writes it in the background and saves it; it shows when it lands.
   def handle_event("generate_guide", _params, socket) do
     %{week_start: week_start, current_scope: scope} = socket.assigns
+    socket = assign(socket, asking: false)
 
     case Prep.start(scope, week_start) do
       :ok ->
@@ -119,13 +125,19 @@ defmodule ToreWeb.PrepLive do
           >
             {gettext("Start prepping")}
           </button>
+          <button :if={!@asking} type="button" phx-click="ask_new_guide" class="pill press">
+            {gettext("Make a new guide")}
+          </button>
           <button
+            :if={@asking}
             type="button"
             phx-click="generate_guide"
-            data-confirm={gettext("Regenerate the prep guide? The current guide will be replaced.")}
-            class="pill press"
+            class="pill is-removing press"
           >
-            {gettext("Make a new guide")}
+            {gettext("Yes, replace this one")}
+          </button>
+          <button :if={@asking} type="button" phx-click="keep_guide" class="pill press">
+            {gettext("No")}
           </button>
         </div>
 

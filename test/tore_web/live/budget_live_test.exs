@@ -146,6 +146,7 @@ defmodule ToreWeb.BudgetLiveTest do
       {:ok, view, _html} = live(conn, ~p"/budget")
       view |> element(~s([data-role="kpi-budget"] button)) |> render_click()
       view |> form(~s([data-role="budget-form"]), %{"amount" => "1 100"}) |> render_submit()
+      assert render(view) =~ "Budgeten är 1 100 kr i veckan från och med nu."
 
       assert Decimal.eq?(Budget.amount(home_scope(), week_start()), 1100)
       assert Decimal.eq?(Budget.amount(home_scope(), Date.add(week_start(), 14)), 1100)
