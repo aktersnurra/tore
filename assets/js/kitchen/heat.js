@@ -57,20 +57,20 @@ import { T } from "./core";
     });
   };
 
-  /* ---- the scales. '.' is the drawing as it is, '-' means the food skips that stop. Then: family, how much it shrinks, which colour is the main one ---- */
+  /* ---- the scales. '.' is the drawing as it is, '-' means the food skips that stop. Then: family, how much it shrinks (less than nothing: it swells), which colour is the main one ---- */
   const RED = "#d6454a #a87a6c", PINK = "#f8c0b0 #f8e3cb", DOUGH = "#fbe7bf #f5d28e", W = "#faf2e0";
   const SHEET = {
-    "beef-chunk": `${RED} .|meat|.1`,
+    "beef-chunk": `${RED} .|meat|.14`,
     "entrecote-steak": [
       ["#9e2531", "#d6454a", "#e8696a", "#f0a19a"],
       ["#7d5248", "#a87a6c", "#bd9384", "#946a5e"],
       ".",
-      "|meat|.07",
+      "|meat|.12",
     ],
     "mince-crumb": "#dd5d5c #b38a78 .|meat|.12",
     "mince-crumble": "#dd5d5c #b38a78 .|meat|.12",
     meatball: "#e29088 #b8907c .|meat|.08",
-    "chicken-piece": `${PINK} .|meat|.1`,
+    "chicken-piece": `${PINK} .|meat|.14`,
     "grilled-chicken-chunk": [
       ["#e0968a", "#f8c0b0", "#ffdcd0", "#f0aa9a", "#ffffff"],
       ["#dcb492", "#f8e3cb", "#fff3e4", "#e6bd98", "#ffffff"],
@@ -88,13 +88,13 @@ import { T } from "./core";
       ["#cf5560", "#ffe6dc", "#ee8a8c", "#dd6f76", "#ffc6bf"],
       ["#b8605a", "#fbe3cc", "#dd8f80", "#b8605a", "#f3c4ae"],
       ".",
-      "|bacon|.16|2",
+      "|bacon|.08|2",
     ],
     "bacon-piece": [
       ["#cf5560", "#ffd9d0", "#e58084", "#ffc6bf"],
       ["#b8605a", "#f3c4ae", "#d08070", "#a5604f"],
       ".",
-      "|bacon|.14|2",
+      "|bacon|.08|2",
     ],
     "ham-strip": ". - #cf7a4a|ham|.06",
     "sausage-slice": "#dd8378 #cd7a62 .|meat|.05",
@@ -139,18 +139,18 @@ import { T } from "./core";
       "|veg|.07",
     ],
     "corn-kernels": "#ffe27a . #d98a1c|veg|.04|0",
-    "spinach-leaf": ". #1f6a34 #4d5a22|leaf|.45",
-    "kale-leaf": ". #256b32 #5c5a24|leaf|.3",
-    "basil-leaf": ". #2c6a30 #4d5a22|leaf|.35",
-    "parsley-leaf": ". #2c6a30 #4d5a22|leaf|.3",
-    "coriander-leaf": ". #2c6a30 #4d5a22|leaf|.3",
+    "spinach-leaf": ". #1f6a34 #4d5a22|leaf|.36",
+    "kale-leaf": ". #256b32 #5c5a24|leaf|.24",
+    "basil-leaf": ". #2c6a30 #4d5a22|leaf|.28",
+    "parsley-leaf": ". #2c6a30 #4d5a22|leaf|.2",
+    "coriander-leaf": ". #2c6a30 #4d5a22|leaf|.2",
     "parsley-sprig": ". #2c6a30 #4d5a22|leaf|.25",
     "thyme-sprig": ". #5a7a3a #6a5a2c|leaf|.1",
     "rosemary-sprig": ". #3f6a3a #5f5628|leaf|.08",
     "bay-leaf": ". #7a8a3e #6a5a2c|leaf|.05",
     "cheese-cube": ". #ffd44a #d98526|cheese|.1",
     "mozzarella-melt": "#fffaf0 . #eab75c|cheese|0|1",
-    "butter-knob": ". #ffe27a #b5702a|butter|.3",
+    "butter-knob": ". #ffe27a #b5702a|butter|1",
     "boiled-egg-half": [["#e8cc98", "#fffaf0", "#f07a08", "#ff9410", "#ffb84a", "#fff", "#fff"], ".", [
       "#e8cc98",
       "#fffaf0",
@@ -174,10 +174,10 @@ import { T } from "./core";
       "#ffecb0",
       "#fff",
     ], "|egg|0"],
-    "noodle-nest": "#e6b850 . #d9922e|pasta|0",
-    "pasta-ribbon": "#e6b850 . #d9922e|pasta|0",
-    penne: "#e0a83c . #c9852a|pasta|0",
-    dumpling: "#fff8e8 . #dc9440|dough|0",
+    "noodle-nest": "#e6b850 . #d9922e|pasta|-.16",
+    "pasta-ribbon": "#e6b850 . #d9922e|pasta|-.16",
+    penne: "#e0a83c . #c9852a|pasta|-.16",
+    dumpling: "#fff8e8 . #dc9440|dough|-.08",
     chickpea: ". - #b26e2a|veg|.08",
     "french-fry": "#fff0b4 #ffe08a .|fries|.06|1",
     pancake: [
@@ -192,11 +192,11 @@ import { T } from "./core";
       ["#ecd0a0", "#fbe7bf", "#fff2d6", "#c08a5a", "#ffeec4", "#e8d9bd", "#fffaf0"],
       ["#dcb070", "#f3cd86", "#fbe0a6", "#a8683a", "#ffe6a4", "#e8d9bd", "#fffaf0"],
       ".",
-      "|dough|0",
+      "|dough|-.12",
     ],
-    cookie: `${DOUGH} .|dough|0`,
+    cookie: `${DOUGH} .|dough|-.12`,
     cracker: `${DOUGH} .|dough|0`,
-    "burger-bun": `${DOUGH} .|dough|0`,
+    "burger-bun": `${DOUGH} .|dough|-.12`,
     "bread-piece": ". - #c9802f|bread|.02|3",
     "bread-slice": ". - #c9802f|bread|.02|1",
     "baguette-slice": ". - #d09038|bread|.02|3",
@@ -278,6 +278,117 @@ import { T } from "./core";
     "hasselback-potato": "potato",
     "pork-medallion": "meat",
   }; // the first five were drawn before Claude was asked for the kind
+  // The heat where the size has stopped changing: meat draws together at once, dough springs up before it browns.
+  const SIZED = { meat: .6, dough: .7, pasta: 1, butter: 1, bacon: 2 };
+
+  /* ---- what heat does to the shape. Nothing is drawn twice: the points of the drawing are moved, a small step at a time ---- */
+  const STEPS = 16,
+    between = (a, b, t) => a + (b - a) * t,
+    // f takes a point, how far along its line it lies, and how many points the line has (the light on a thing is a short
+    // one). The drawings that bend are written with M, L, C and Q only.
+    bend = (markup, f) =>
+      markup.replace(/ d="([^"]+)"/g, (_, d) => {
+        const pts = d.match(/-?\d*\.?\d+/g).length / 2;
+        let i = 0;
+        return ` d="${
+          d.replace(
+            /(-?\d*\.?\d+)[\s,]*(-?\d*\.?\d+)/g,
+            (_, x, y) => `${f(+x, +y, i++ / (pts - 1), pts).map((v) => v.toFixed(1)).join(" ")} `,
+          )
+        }"`;
+      }).replace(/cx="([^"]+)" cy="([^"]+)"/g, (_, x, y) => {
+        const [a, b] = f(+x, +y, .5, 1);
+        return `cx="${a.toFixed(1)}" cy="${b.toFixed(1)}"`;
+      });
+  // A leaf folds along its middle and hangs.
+  const slump = {
+    to: 1,
+    draw: (m, t) =>
+      bend(
+        m,
+        (x, y) => [x * (1 - .05 * t), y * (1 - .5 * t) + t * (.02 * x * x - 1.5 + 1.2 * Math.sin(x * .7))],
+      ),
+  };
+  // Dry pasta is a stick. It gives way where it lies in the water, and ends as it is drawn.
+  const soften = {
+    to: .7,
+    draw: (m, t) => {
+      const q = t * t * (3 - 2 * t);
+      return bend(m, (x, y, along, n) => [
+        between(n < 6 ? -11 + 10 * along : -15 + 30 * along, x, q),
+        between(n < 6 ? -1 : 0, y, q),
+      ]);
+    },
+  };
+  // How the strip of bacon is drawn: its waves, as they lie along it. Raw it is flat, and crisp it has more of them than it was given.
+  const WAVES = [[-17, 2], [-11, -5], [-6, -1], [0, 2], [6, 5], [10, -5], [17, -1]],
+    wave = (x) => {
+      const i = clamp(WAVES.findIndex((p) => p[0] >= x), 1, WAVES.length - 1),
+        [a, p] = WAVES[i - 1],
+        [b, q] = WAVES[i];
+      return between(p, q, clamp((x - a) / (b - a)));
+    };
+  // Where the batter's bubbles come up, the ones by the edge first.
+  const HOLES = Array.from({ length: 15 }, (_, i) => {
+    const r = 12.2 * Math.sqrt(1 - i / 16), a = i * 2.4;
+    return [r * Math.cos(a) - .8, r * Math.sin(a) - .8, .1 + i * .045, 1 + i * 7 % 5 * .22];
+  });
+  // `from` and `to` are the heats between which it happens, `room` how much wider than the drawing it gets.
+  const FORM = {
+    "spinach-leaf": slump,
+    "kale-leaf": slump,
+    "basil-leaf": slump,
+    "parsley-leaf": slump,
+    "parsley-sprig": slump,
+    "coriander-leaf": slump,
+    "bacon-strip": {
+      from: .3,
+      to: 2.2,
+      draw: (m, t) =>
+        bend(m, (x, y, _, n) => [
+          x * between(1.04, .84, t),
+          y + wave(x) * between(-.85, .5, t) * (n === 6 ? .3 : 1),
+        ]),
+    },
+    "bacon-piece": {
+      from: .3,
+      to: 2.2,
+      draw: (m, t) => bend(m, (x, y) => [x * (1 - .14 * t), y * (1 - .1 * t) + 2.6 * t * Math.sin(x * .42)]),
+    },
+    // It is drawn as a C. Raw it lies nearly straight: the same shrimp along a wider ring. Past done it closes to an O.
+    shrimp: {
+      from: .1,
+      to: 1.15,
+      room: 1.4,
+      draw: (m, t) => {
+        const c = between(.34, 1.04, t), R = 11;
+        return bend(m, (x, y) => {
+          const a = Math.atan2(y - 1, 2 - x), r = R / c + Math.hypot(x - 2, y - 1) - R;
+          return [2 - R + R / c - r * Math.cos(a * c) + 5 * (1 - t), t + r * Math.sin(a * c)];
+        });
+      },
+    },
+    "pasta-ribbon": soften,
+    "noodle-nest": soften,
+    // Batter lies raw side up: bubbles rise and stay open as the other side sets, and then it is time to turn.
+    pancake: {
+      at: (h, under = 0) => (under - h - .15) / 1.3,
+      draw: (m, t) =>
+        m.replace(
+          /<\/g>$/,
+          HOLES.map(([x, y, when, r]) => {
+            const age = (t - when) * 5, at = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`;
+            return age <= 0
+              ? ""
+              : age < 1
+              ? `<circle ${at} r="${
+                (r * (.5 + .8 * age)).toFixed(2)
+              }" fill="#fffaf0" stroke="#e3c27e" stroke-width=".5"/>`
+              : `<circle ${at} r="${r.toFixed(2)}" fill="#cf9f4e" stroke="#fff6dc" stroke-width=".7"/>`;
+          }).join("") + "</g>",
+        ),
+    },
+  };
   T.heatOf = T.heatOf || {}; // what Claude wrote with a part of its own: 'raw cooked browned'
   const scales = new Map(),
     INK = "#4a1626",
@@ -316,6 +427,9 @@ import { T } from "./core";
       id,
       stops: out,
       shrink: +shrink,
+      sized: SIZED[kind] || 1.4,
+      form: FORM[id],
+      room: FORM[id]?.room || 1,
       kind,
       words: (KIND[kind] || KIND.meat)[0],
       goal: (KIND[kind] || KIND.meat)[1],
@@ -337,41 +451,48 @@ import { T } from "./core";
 
   /* ---- a piece of food that knows how done it is: its stops lie on top of each other, each as visible as it should be ---- */
   const srcs = new Map(),
-    src = (id, i) => {
-      const k = id + i;
+    src = (id, i, bent = 0) => {
+      const k = `${id} ${i} ${bent}`;
       if (!srcs.has(k)) {
-        const S = T.scaleOf(id);
+        const S = T.scaleOf(id), r = T.part(id).size / 2 * S.room;
         let n = 0;
+        const dyed = T.parts[id].replace(
+          /(fill|stroke)="(#[0-9a-f]{3,8})"/gi,
+          (m, a, c) =>
+            c.toLowerCase() === INK ? (i ? `${a}="none"` : m) : `${a}="${S.stops[i].cs[n++] || c}"`,
+        );
         srcs.set(
           k,
-          T.partIn(
-            id,
-            T.parts[id].replace(
-              /(fill|stroke)="(#[0-9a-f]{3,8})"/gi,
-              (m, a, c) =>
-                c.toLowerCase() === INK ? (i ? `${a}="none"` : m) : `${a}="${S.stops[i].cs[n++] || c}"`,
-            ),
-          ),
+          T.pic(S.form ? S.form.draw(dyed, bent / STEPS) : dyed, {}, `${-r} ${-r} ${2 * r} ${2 * r}`),
         );
       }
       return srcs.get(k);
     };
   const layer = (s) => el("img", { src: s, alt: "", draggable: "false" });
+  // What isn't a picture (a grain, an egg) is told how far it has come, and the styles know what that looks like.
   T.setHeat = (n, h) => {
     n.h = h;
     const S = T.scaleOf(n.what);
-    if (!S) return n;
-    n.looks ??= [];
+    if (!S) {
+      n.style.setProperty("--heat", h.toFixed(3));
+      return n;
+    }
+    n.looks ??= [n.firstChild];
+    const { from = 0, to = 1, at = (h) => (h - from) / (to - from) } = S.form || {},
+      bent = S.form ? Math.round(clamp(at(h, n.under)) * STEPS) : 0;
+    if (bent !== n.bent) n.looks.forEach((l, i) => l.src = src(n.what, i, bent));
+    n.bent = bent;
     S.stops.forEach((s, i) => {
       if (!i) return;
       const a = S.stops[i - 1].h, o = clamp((h - a) / (s.h - a));
       if (!n.looks[i]) {
         if (!o) return;
-        n.append(n.looks[i] = layer(src(n.what, i)));
+        n.append(n.looks[i] = layer(src(n.what, i, bent)));
       }
       n.looks[i].style.opacity = o.toFixed(3);
     });
-    n.style.setProperty("--k", (1 - S.shrink * clamp(h / 1.4)).toFixed(3));
+    const hot = Math.max(h, n.under || 0);
+    n.style.setProperty("--k", (S.room * (1 - S.shrink * clamp(hot / S.sized))).toFixed(3));
     return n;
   };
   // h left out: the part as it was drawn.

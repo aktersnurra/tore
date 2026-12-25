@@ -56,6 +56,16 @@ import { FOOD, T } from "./core";
       ginger: "#e6b85c",
     },
     dash = ["lemon", "lime", "olive_oil", "vinegar", "honey"];
+  const WATER = wet.water,
+    // Stays itself when it is stirred in a pan; flour and sugar go into what they lie in.
+    GRAINS = ["rice", "lentil", "quinoa", "corn", "peanut", "almond", "walnut"],
+    DRINKS = ["rice", "quinoa"], // takes up the water it is boiled in
+    MELTS = ["salt", "sugar", "butter"], // is gone when heat has done its work
+    DRY = { salt: .4, sugar: .4, rice: 0, lentil: 0, quinoa: 0 }, // and how far that goes with nothing wet around it
+    // What doesn't wait for the clock, and how many quarters of a minute it takes.
+    soon = (n) =>
+      n.piece ? { leaf: 6, butter: 7 }[T.scaleOf(n.what).kind] : { salt: 4, sugar: 4, cheese: 8 }[n.k],
+    LID = /(under|med|på) lock\b|lägg på (ett |locket)/i;
   const KIND = (g) => GEAR[g] ? GEAR[g].kind : g,
     SIZE = {
       grill: [44, 44],
@@ -74,6 +84,41 @@ import { FOOD, T } from "./core";
   const still = () => T.still.matches,
     SVG =
       '<svg viewBox="0 0 60 260"><path fill="#e8ebf2" d="M14 150C6 100 12 40 40 6c6 40 6 96 4 144z"/><path fill="#c3cad8" d="M40 6c6 40 6 96 4 144h-9C38 100 40 50 40 6z"/><rect x="12" y="148" width="34" height="13" rx="3" fill="#8f97a8"/><path fill="#2c5bd0" d="M14 161h30l-2 84c0 12-26 12-26 0z"/><circle cx="29" cy="182" r="4" fill="#fff"/><circle cx="29" cy="222" r="4" fill="#fff"/></svg>';
+
+  // Froth on butter: bubbles of every size, thickest where they have been pushed together.
+  const FROTH = Array.from({ length: 120 }, (_, i) => {
+    const a = i * 2.4 + Math.sin(i * 5), r = 97 * Math.sqrt((i + .5) / 120), size = 3.5 + i * 53 % 11 * .62;
+    return `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="${
+      size.toFixed(1)
+    }" fill="#fffbe6" stroke="#e8b94a" stroke-opacity=".55" stroke-width="1.3" opacity="${
+      (.6 + i * 31 % 40 / 100).toFixed(2)
+    }"/>`;
+  }).join("");
+  // Whipped: the whisk's track, and the peaks that stand when it is lifted. The styles say how much of them there is.
+  const WHIPPED = (() => {
+    const pts = Array.from({ length: 38 }, (_, i) => {
+      const a = i * .52, r = 4 + i * .84 + 1.6 * Math.sin(i * 2.1);
+      return [r * Math.cos(a), r * .95 * Math.sin(a)];
+    });
+    const track = "M" + pts.slice(1).map(([x, y], i) => {
+      const [a, b] = pts[i];
+      return `${i ? `${a.toFixed(1)} ${b.toFixed(1)} ` : ""}${((a + x) / 2).toFixed(1)} ${
+        ((b + y) / 2).toFixed(1)
+      }`;
+    }).join("Q");
+    const peaks = [[-4, -5, 1.2], [15, 9, 1], [-19, 10, .95], [8, -21, .9], [-14, -20, .8], [25, -8, .75], [
+      -1,
+      23,
+      .85,
+    ]];
+    return `<svg viewBox="-50 -50 100 100"><path class="soft" d="M-41 -8C-40 -31 -20 -43 3 -41C27 -42 43 -24 41 0C43 24 26 42 1 41C-24 43 -43 22 -41 -8Z"/><g class="track" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${track}" transform="translate(1.200 2)" stroke="#a87b3a" stroke-opacity=".26" stroke-width="4.600"/><path d="${track}" stroke="#fff" stroke-width="3.800"/></g>${
+      peaks.map(([x, y, s], i) =>
+        `<g transform="translate(${x} ${y}) rotate(${
+          i * 47 % 60 - 30
+        }) scale(${s})"><g class="peak" style="--i:${i}"><path d="M-9 7C-10 -1 -4 -4 -1 -13C1 -15 4 -14 3 -11C3 -5 10 -2 9 6C7 13 -7 13 -9 7Z" fill="#a87b3a" opacity=".28" transform="translate(1.500 2.500)"/><path class="soft" d="M-9 7C-10 -1 -4 -4 -1 -13C1 -15 4 -14 3 -11C3 -5 10 -2 9 6C7 13 -7 13 -9 7Z"/><path d="M-6 5C-6 0 -2 -4 0 -11C0 -4 -2 1 -2 7C-3 9 -6 8 -6 5Z" fill="#fff"/></g></g>`
+      ).join("")
+    }</svg>`;
+  })();
 
   /* Every loose thing is placed by its middle, in units from the middle of the screen (or of the gear it lies in). */
   // What is put away lies past the right edge, also of a wide screen.
@@ -182,13 +227,9 @@ import { FOOD, T } from "./core";
         if (s.do === "roll") {
           s.stuff = [...put(s.from)];
           s.dough = s.stuff.includes("flour") || !s.stuff.length;
-          if (/fyllning/i.test(s.text)) {
-            for (const g in has) {
-              if (g !== s.from && g !== s.to && steps.some((t) => t.to === g && /fyllning/i.test(t.text))) {
-                has[g] = [];
-                s.uses = g;
-              } /* the filling is spread, so its bowl is empty */
-            }
+          if (s.with) {
+            has[s.with] = []; /* the filling is spread, so its bowl is empty */
+            s.uses = s.with;
           }
         }
         if (s.from && s.from !== s.to) {
@@ -235,6 +276,7 @@ import { FOOD, T } from "./core";
           {},
           Array.from({ length: 6 }, (_, i) => el("i", { style: { "--i": i } })),
         );
+        Object.assign(sauce[g], { g: 0, k: 0, low: 0, sinks: 0, boil: 0 });
         inside[g] = el("div.inside");
         clock[g] = el("b.clock");
         lays[g] = el("div.lays");
@@ -245,9 +287,11 @@ import { FOOD, T } from "./core";
           el("span.shape", {}, el("span.well", {}, lays[g], sauce[g])),
           g === "plate" && el("span.art.laid", { "aria-hidden": "true" }),
           inside[g],
+          GEAR[g].on && KIND(g) !== "grill" && el("div.lid"),
           GEAR[g].on && el("div.steam", {}, el("i"), el("i"), el("i")),
           clock[g],
         );
+        v[g].onclick = (e) => touch(g, e);
         if (/3$/.test(g)) v[g].classList.add("three");
         if (GEAR[g].on) knob[g] = el("span.knob");
         return v[g];
@@ -342,6 +386,7 @@ import { FOOD, T } from "./core";
       list,
       el("div.btns", {}, prev, main),
     );
+    kk.style.setProperty("--froth", `url("${T.pic(FROTH)}")`);
     told.append(...[el("div.top", {}, quit, whole), text, el("div.under", {}, jobsRow, sub)]);
     root.append(kk);
     at(knife, { x: 130, y: 40, r: 14 });
@@ -362,7 +407,9 @@ import { FOOD, T } from "./core";
     const jobs = {}, count = {}, pos = {}, off = {}, rise = {};
     const unit = () => parseFloat(getComputedStyle(kk).getPropertyValue("--u")) || 4,
       half = () => root.offsetHeight / 2 / unit() || 102,
-      notch = () => parseFloat(getComputedStyle(kk).paddingTop) / unit() || 0;
+      notch = () => parseFloat(getComputedStyle(kk).paddingTop) / unit() || 0,
+      // far enough to the side to be out of sight, on a wide screen too
+      aside = () => Math.max(130, root.offsetWidth / 2 / unit() + 30);
     const setText = (s) => {
       text.textContent = s.text;
       const n = s.text.length;
@@ -484,7 +531,7 @@ import { FOOD, T } from "./core";
         if (here) {
           if (n.classList.contains("off") && g !== "plate") {
             n.style.transition = "none";
-            put(n, { x: GEAR[g].on ? -120 : 120, y: here.y, s: here.s });
+            put(n, { x: GEAR[g].on ? -aside() : aside(), y: here.y, s: here.s });
             void n.offsetWidth;
             n.style.transition = "";
           }
@@ -492,7 +539,7 @@ import { FOOD, T } from "./core";
           put(n, here);
         } else if (!n.classList.contains("off")) {
           put(n, {
-            x: baking(g) ? 0 : GEAR[g].on ? -130 : 130,
+            x: baking(g) ? 0 : GEAR[g].on ? -aside() : aside(),
             y: baking(g) ? 150 : +n.style.getPropertyValue("--y"),
             s: +n.style.getPropertyValue("--z"),
           });
@@ -501,7 +548,7 @@ import { FOOD, T } from "./core";
         n.classList.toggle("hot", !!GEAR[g].on && !!here && s.do !== "serve" && !(baking(g) || inOven === g));
         n.classList.toggle("inoven", baking(g) || inOven === g);
         if (knob[g]) {
-          knob[g].style.setProperty("--x", here && inOven !== g ? here.x : -130);
+          knob[g].style.setProperty("--x", here && inOven !== g ? here.x : -aside());
           knob[g].style.setProperty("--y", T0[0] + T0[1] / 2 - 2.6);
           knob[g].classList.toggle("on", n.classList.contains("hot"));
         }
@@ -510,7 +557,7 @@ import { FOOD, T } from "./core";
       board.classList.toggle("off", !c);
       if (c) put(board, pos.hand);
       if (pos.hand) put(pin, pos.hand);
-      pin.classList.toggle("on", s.do === "roll" && s.dough && !/skär|bitar/i.test(s.text));
+      pin.classList.toggle("on", s.do === "roll" && s.dough && !s.uses && !/skär|bitar/i.test(s.text));
       fly(
         knife,
         b
@@ -540,10 +587,24 @@ import { FOOD, T } from "./core";
       }
     };
     // From here on a thing belongs to the gear: it turns when you stir and comes along when the gear moves.
-    const own = (n, g, p) => {
+    const own = (n, g, p, quick) => {
       inside[g].append(n);
       at(n, p);
-      if (n.piece) return void (GEAR[g].on && aim(n, g));
+      if (n.h !== undefined) {
+        if (!GEAR[g].on) return;
+        if (n.what === "butter-knob") {
+          n.classList.add("melts");
+          pool(g, wetIn(g) ? T.mix(sauce[g].c, FAT[0], .15) : FAT[0], .62);
+        } else if (DRINKS.includes(n.k) && sauce[g].c === WATER && !sauce[g].deep) {
+          Object.assign(sauce[g], { deep: "#f6f1e3", k: 0 });
+        }
+        // Meat draws itself together when it touches a hot pan.
+        if (!quick && T.scaleOf(n.what)?.kind === "meat" && v[g].classList.contains("hot")) {
+          n.classList.add("seize");
+        }
+        return aim(n, g);
+      }
+      if (n.piece) return;
       if (v[g].classList.contains("hot") && ["pan", "grill"].includes(KIND(g))) {
         requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add("brown")));
       }
@@ -565,22 +626,28 @@ import { FOOD, T } from "./core";
       const s = sauce[g];
       if (s.c !== color) {
         s.k = 0;
-        s.deep = color === FAT[0]
+        s.deep = color === WATER
+          ? null
+          : color === FAT[0]
           ? (/bryn/i.test(doing.text) ? "#a8662a" : "#f0b53c")
+          // Cream goes golden, not pink.
+          : color === wet.cream
+          ? "#edcd90"
           : T.mix(color, "#8a3f12", .3);
       }
-      s.style.background = T.mix(color, s.deep, s.k);
       s.c = color;
-      s.classList.toggle("wet", wetIn(g));
-      s.g = Math.min(1, (s.g || 0) + grow);
-      s.style.scale = s.g;
+      s.g = Math.min(1, s.g + grow);
+      s.tepid = /fingervarm|ljum/i.test(`${doing.text} ${doing.how}`);
+      // More in the pan: the surface comes up again, and what is cold takes it off the boil.
+      if (grow > .1) {
+        Object.assign(s, { low: 0, due: false, boil: /kokande/i.test(doing.text) ? 1 : s.boil * .3 });
+      }
       s.style.opacity = 1;
+      surface(g);
     };
     const drain = (g) => {
-      sauce[g].style.scale = 0;
-      sauce[g].g = 0;
-      sauce[g].c = null;
-      sauce[g].classList.remove("wet");
+      Object.assign(sauce[g], { g: 0, c: null, low: 0, due: false, boil: 0 });
+      surface(g);
     };
 
     /* ---- heat (heat.js): every piece of food knows how done it is, and the clock moves it along ---- */
@@ -590,22 +657,35 @@ import { FOOD, T } from "./core";
       done = {},
       ovened = (g) => baking(g) || (steps[now] && steps[now].do === "bake" && steps[now].to === g);
     const bitsIn = (g) => [...inside[g].children].filter((n) => n.piece && T.scaleOf(n.what)),
+      // Everything heat does something to, also what isn't a picture: grains and eggs.
+      warmIn = (g) => [...inside[g].children].filter((n) => n.h !== undefined),
       full = (n) => n.under === undefined ? n.h : (n.h + n.under) / 2;
     const aim = (n, g, oven) => {
       const S = T.scaleOf(n.what);
-      if (!S) return;
-      n.goal = Math.max(n.h, T.goalOf(n.what, `${doing.text} ${doing.how}`, { wet: wetIn(g), oven }));
-      n.rate = n.goal / 4 / ({ leaf: 1.5, onion: 3, shrimp: 3, bacon: 4 }[S.kind] || 5);
+      n.goal = S ? Math.max(n.h, T.goalOf(n.what, `${doing.text} ${doing.how}`, { wet: wetIn(g), oven })) : 1;
+      n.rate = n.goal / (soon(n) || 4 * ({ onion: 3, shrimp: 3, bacon: 4, egg: 3 }[S ? S.kind : n.k] || 5));
+      // Leaves give in one after the other.
+      if (S && S.kind === "leaf") n.late = [...inside[g].children].indexOf(n) % 9 * .6;
     };
     // Sauce keeps food at a boil: what isn't brown by then never will be.
     const limit = (n, g) =>
-      n.goal === undefined ? n.h : wetIn(g) && !n.oven ? Math.max(n.h, Math.min(n.goal, 1)) : n.goal;
+      n.goal === undefined
+        ? n.h
+        : n.k in DRY && !wetIn(g)
+        ? Math.max(n.h, DRY[n.k])
+        : wetIn(g) && !n.oven
+        ? Math.max(n.h, Math.min(n.goal, 1))
+        : n.goal;
+    const heat1 = (n, h) => {
+      T.setHeat(n, h);
+      if (h >= 1 && MELTS.includes(n.k)) n.remove();
+    };
     const crust = (g, h) => {
       done[g] = h;
       v[g].style.setProperty("--bk", Math.min(1.4, h / 2).toFixed(3));
     };
     const inOven = (g) => {
-      for (const n of bitsIn(g)) {
+      for (const n of warmIn(g)) {
         n.oven = true;
         aim(n, g, true);
       }
@@ -616,51 +696,140 @@ import { FOOD, T } from "./core";
       const j = jobs[g];
       if (!j) return;
       const beats = Math.max(1, j.left / 15);
-      for (const n of bitsIn(g)) {
-        n.rate = Math.max(.0001, (limit(n, g) - (n.under === undefined ? n.h : 0)) / beats);
+      for (const n of warmIn(g)) {
+        if (!soon(n)) n.rate = Math.max(.0001, (limit(n, g) - (n.under === undefined ? n.h : 0)) / beats);
       }
       if (core[g]) core[g].rate = (core[g].goal - core[g].t) / beats;
       j.bk = (2 - (done[g] || 0)) / beats;
     };
-    const settle = (g, oven) => {
-      for (const n of bitsIn(g)) {
-        if (n.goal === undefined || (!GEAR[g].on && !oven && !n.oven)) continue;
+    // Food waits for the clock that is still to come: in a pot nothing is done before it has boiled, and what lies in a
+    // pan is fried when it says so.
+    const waits = (g, i) => {
+      const timed = (t) => t.do === "wait" || (["mix", "flip"].includes(t.do) && t.min > 1),
+        ahead = steps.slice(i);
+      if (wetIn(g)) return !sauce[g].due && ahead.some((t) => t.to === g && timed(t));
+      const next = ahead.find((t) => uses(t, g));
+      return !!next && next !== steps[i] && timed(next);
+    };
+    // hold: only what doesn't wait for a clock.
+    const settle = (g, oven, hold) => {
+      for (const n of warmIn(g)) {
+        if (n.goal === undefined || (!GEAR[g].on && !oven && !n.oven) || (hold && !soon(n))) continue;
         const to = limit(n, g);
         delete n.under;
-        if (n.h < to) T.setHeat(n, to);
+        heat1(n, Math.max(n.h, to));
       }
+      if (hold) return surface(g);
       if (core[g]) core[g].t = Math.max(core[g].t, core[g].goal);
       if (oven) crust(g, Math.max(done[g] || 0, 2));
       const s = sauce[g];
-      if (GEAR[g].on && s.c && s.c !== "#b9def2") {
-        s.k = 1;
-        s.style.background = s.deep;
+      if (GEAR[g].on && s.c) {
+        if (s.due) s.low = s.boil = 1;
+        if (s.due || s.c !== WATER) s.k = 1;
       }
+      surface(g);
+    };
+
+    /* ---- what heat does to a liquid: still water, small bubbles at the edge, a rolling boil; a sauce sinks and leaves a ring ---- */
+    const lidded = (g) => {
+      const j = jobs[g], s = j && steps[j.i];
+      return !!s && j.left > 0 && !baking(g) && LID.test(`${s.text} ${s.how}`);
+    };
+    // A clock starts over it. When it rings, this much has boiled away; nothing does under a lid.
+    const simmers = (g, s) => {
+      const q = sauce[g], says = `${s.text} ${s.how}`;
+      if (!wetIn(g)) return;
+      q.due = true;
+      q.sinks = q.c === WATER || LID.test(says)
+        ? 0
+        : /reduc|koka? ihop|koka? in\b|tjock/i.test(says)
+        ? .24
+        : .13;
+    };
+    const liquid = (g, k) => {
+      const s = sauce[g], j = jobs[g], run = !!j && j.left > 0, beats = run ? Math.max(1, j.left / 15) : 50;
+      if (!s.c) return;
+      const water = s.c === WATER, part = Math.min(1, k / beats);
+      // Cold water waits for its clock before it boils in earnest, and what is to be lukewarm never does.
+      const most = s.tepid ? .1 : water && !run ? .6 : 1;
+      if (wetIn(g)) s.boil = Math.max(s.boil, Math.min(most, s.boil + k * (water ? .12 : .3)));
+      if (run) s.low += (1 - s.low) * part;
+      if (s.c === FAT[0]) { if (!knobs(g).length) s.k = Math.min(1, s.k + .09 * k); }
+      else if (s.deep) s.k = Math.min(1, s.k + (run ? (1 - s.k) * part : .02 * k));
+    };
+    const knobs = (g) => warmIn(g).filter((n) => n.what === "butter-knob"),
+      mean = (l) => l.reduce((a, n) => a + Math.min(1, n.h), 0) / l.length;
+    // The one place that says how a liquid looks.
+    const surface = (g) => {
+      const s = sauce[g],
+        V = v[g],
+        fat = knobs(g),
+        wetNow = wetIn(g),
+        // Rice has drunk the water when its clock rings.
+        boil = !wetNow ? 0 : s.c === WATER && s.deep ? s.boil * Math.min(1, 3 - 3 * s.k) : s.boil,
+        shrooms = wetNow ? [] : warmIn(g).filter((n) => n.what === "mushroom"),
+        m = shrooms.length && shrooms.reduce((a, n) => a + n.h, 0) / shrooms.length,
+        say = (k, x) => V.style.setProperty(k, x.toFixed(3));
+      if (s.c) s.style.background = s.deep ? T.mix(s.c, s.deep, s.k) : s.c;
+      // Butter runs out from the knob while there is one.
+      s.style.scale = s.g * (fat.length && !wetNow ? .3 + .7 * mean(fat) : 1) * (1 - s.sinks * s.low);
+      s.classList.toggle("wet", wetNow);
+      s.classList.toggle("edge", boil > .2 && boil < .75);
+      s.classList.toggle("roll", boil >= .75 && s.c === WATER);
+      s.classList.toggle("simmer", boil >= .75 && s.c !== WATER);
+      V.classList.toggle("lively", boil >= .75);
+      say("--steam", wetNow ? boil : 1);
+      say("--ring", s.c && s.sinks ? Math.min(1, s.low * 1.6) : 0);
+      say("--full", s.g);
+      V.style.setProperty("--tide", s.c && s.deep ? T.mix(s.c, s.deep, 1) : "#0000");
+      // Butter foams when its water boils off, and is quiet again when that is done.
+      say("--foam", s.c === FAT[0] ? 4 * s.k * (1 - s.k) : 0);
+      // Mushrooms let go of their water, and brown when it has boiled away.
+      say("--juice", GEAR[g].on ? Math.max(0, m < .7 ? m / .7 : 1 - (m - .7) / .5) : 0);
+    };
+    // Where everything in it stands by its clock, after a jump or when the page has been away.
+    const stand = (g) => {
+      const j = jobs[g], s = sauce[g], f = 1 - j.left / j.all, beats = (j.all - j.left) / 15;
+      for (const n of warmIn(g)) {
+        const to = limit(n, g), wait = n.late || 0, own = soon(n);
+        n.late = Math.max(0, wait - beats);
+        const h = to * (own ? Math.min(1, Math.max(0, beats - wait) / own) : f);
+        if (n.under === undefined) heat1(n, Math.max(n.h, h));
+        else {
+          n.under = Math.max(n.under, Math.min(to, h * 2));
+          T.setHeat(n, Math.max(n.h, Math.min(.7, h)));
+        }
+      }
+      if (core[g]) core[g].t = Math.max(core[g].t, 18 + (core[g].goal - 18) * f);
+      if (j.oven) crust(g, 2 * f);
+      Object.assign(s, { k: Math.max(s.k, f), low: f, boil: Math.max(s.boil, Math.min(1, beats * .12)) });
+      surface(g);
+      pace(g);
     };
     const warmUp = (k = 1) => {
       for (const g of kit) {
         const oven = ovened(g);
         if (!oven && !v[g].classList.contains("hot")) continue;
-        const j = jobs[g], run = !j || j.left > 0 || j.i !== now;
-        for (const n of bitsIn(g)) {
+        const j = jobs[g], run = !waits(g, now) && (!j || j.left > 0 || j.i !== now);
+        for (const n of warmIn(g)) {
           const to = limit(n, g);
-          if (!run || n.goal === undefined) continue;
-          if (n.under === undefined) { if (n.h < to) T.setHeat(n, Math.min(to, n.h + n.rate * k)); }
+          if (!(run || soon(n)) || n.goal === undefined) continue;
+          if (n.late > 0) {
+            n.late -= k;
+            if (n.late > 0) continue;
+          }
+          if (n.under === undefined) { if (n.h < to) heat1(n, Math.min(to, n.h + n.rate * k)); }
           else {
             n.under = Math.max(n.under, Math.min(to, n.under + n.rate * 2 * k));
-            const lid = Math.min(to, .7);
-            if (n.h < lid) T.setHeat(n, Math.min(lid, n.h + n.rate * .5 * k));
+            T.setHeat(n, Math.max(n.h, Math.min(to, .7, n.h + n.rate * .5 * k)));
           }
         }
         if (core[g] && core[g].t < core[g].goal && j && j.left > 0) {
           core[g].t = Math.min(core[g].goal, core[g].t + core[g].rate * k);
         }
         if (oven && j && j.left > 0) crust(g, Math.min(2, (done[g] || 0) + j.bk * k));
-        const s = sauce[g];
-        if (s.c && s.c !== "#b9def2" && s.k < 1) {
-          s.k = Math.min(1, s.k + .02 * k);
-          s.style.background = T.mix(s.c, s.deep, s.k);
-        }
+        liquid(g, k);
+        surface(g);
       }
       if (rail) rail.face();
     };
@@ -699,6 +868,68 @@ import { FOOD, T } from "./core";
         }
       }, still() ? 0 : 640);
       faces();
+    };
+
+    /* ---- two things that answer when you touch them ---- */
+    // A finger in the dough: the more it has risen, the slower it comes back. That is how you know it is done.
+    const poke = (n, e, risen = 0) => {
+      const b = n.getBoundingClientRect(), slow = 420 + 1500 * risen;
+      // A ball fills more of its box the more it has risen, and the dent keeps to the dough.
+      const dx = e.clientX - b.x - b.width / 2, dy = e.clientY - b.y - b.height / 2;
+      const most = n.matches(".ball") ? b.height * ((.62 + .38 * risen) / 2 - .14) : Infinity;
+      const kept = Math.min(1, most / (Math.hypot(dx, dy) || 1));
+      n.querySelector(".dent")?.remove();
+      const d = el("i.dent", {
+        style: {
+          left: `${50 + dx * kept / b.width * 100}%`,
+          top: `${50 + dy * kept / b.height * 100}%`,
+        },
+      });
+      n.append(d);
+      navigator.vibrate?.(8);
+      d.animate([{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1, offset: 90 / slow }, {
+        scale: .5,
+        opacity: 0,
+      }], {
+        duration: slow,
+        easing: "ease-out",
+      }).finished.catch(() => {}).then(() => d.remove());
+    };
+    // Iron, steel and china, each with its own note: a thin pot rings high, a full one is duller.
+    const NOTE = {
+      pan: [196, .35],
+      pot: [330, .9],
+      saucepan: [523, 1.1],
+      grill: [165, .3],
+      bowl: [784, .7],
+      dish: [440, .4],
+      plate: [988, .6],
+    };
+    const knock = (g) => {
+      const [f, len] = NOTE[KIND(g)], full = sauce[g].g ? .55 : 1;
+      if (!still()) {
+        v[g].animate([0, 1.6, -1.2, .7, -.3, 0].map((r) => ({ rotate: `${r}deg` })), {
+          duration: 420,
+          easing: "ease-out",
+        });
+      }
+      try {
+        const a = T.bell ||= new AudioContext(), at0 = a.currentTime + .01;
+        a.resume();
+        for (const [k, loud] of [[1, .12], [2.7, .05], [5.1, .02]]) {
+          const o = a.createOscillator(), vol = a.createGain();
+          o.frequency.value = f * k * (.85 + .15 * full);
+          vol.gain.setValueAtTime(loud, at0);
+          vol.gain.exponentialRampToValueAtTime(.0001, at0 + len * full / Math.sqrt(k));
+          o.connect(vol).connect(a.destination);
+          o.start(at0);
+          o.stop(at0 + len + .05);
+        }
+      } catch {}
+    };
+    const touch = (g, e) => {
+      const dough = e.target.closest(".ball");
+      dough ? poke(dough, e, rise[g]) : knock(g);
     };
 
     /* ---- the one to watch in this step, and the rail that shows how it should look by now ---- */
@@ -1049,7 +1280,8 @@ import { FOOD, T } from "./core";
     /* ---- clocks: what simmers looks after itself and calls when it is done ---- */
     // The kitchen's own clock. Here a minute takes a second. What you do with your hands takes the minutes it should;
     // after that the clocks go on, slowly, while you read. If that makes you late, the plan moves.
-    let t = plan.start, spent = 0, oven0 = 0, rev = 0;
+    // away: seconds the page was gone, for the clock that starts again when you are back.
+    let t = plan.start, spent = 0, oven0 = 0, rev = 0, away = 0;
     const heat = {}, rests = [], snap = {};
     const NAME = (g) => {
       const s = steps[jobs[g] ? jobs[g].i : first[g]] || steps[0], side = s.line > 0;
@@ -1137,9 +1369,12 @@ import { FOOD, T } from "./core";
     };
     const start = (g, min, i, more = {}) => {
       if (star && star.g === g && !more.oven) min /= T.hob;
-      jobs[g] = { left: min * 60, all: min * 60, i, ...more };
+      const past = Math.max(0, Math.min(away, min * 60 - 20));
+      away = 0;
+      jobs[g] = { left: min * 60 - past, all: min * 60, i, ...more };
       if (more.oven) inOven(g);
-      pace(g);
+      else simmers(g, steps[i]);
+      past ? stand(g) : pace(g);
       faces();
     };
     const faces = () => {
@@ -1150,7 +1385,10 @@ import { FOOD, T } from "./core";
         v[g].classList.toggle("timed", !!show);
         v[g].style.setProperty("--t", j ? 1 - j.left / j.all : 0);
         if (j && /jäs/i.test(steps[j.i].text)) grow(g, 1 - j.left / j.all);
+        v[g].classList.toggle("lidded", lidded(g));
+        v[g].classList.toggle("going", !!j && j.left > 0);
       }
+      if (now >= 0 && whips(steps[now]) && !kk.classList.contains("served")) grow(steps[now].to, along());
       const s = steps[now], mine = s && jobs[s.to];
       jobsRow.replaceChildren(
         ...kit.filter((g) =>
@@ -1261,11 +1499,12 @@ import { FOOD, T } from "./core";
         : s.do === "pour"
         ? (s.to === "plate" ? "På tallriken" : "Häll i")
         : s.do === "tip"
-        ? (s.keep ? "Lyft över" : "Häll över")
+        ? (/^pensla/i.test(s.text) ? "Pensla" : s.keep ? "Lyft över" : "Häll över")
         : s.do === "drain"
         ? "Häll av"
         : s.do === "roll"
-        ? { dish: "Upp i formen", bowl: "Ner i bunken" }[KIND(s.to)] || "Klart"
+        // Dough that goes back where it came from is only rolled or filled.
+        ? s.from !== s.to && { dish: "Upp i formen", bowl: "Ner i bunken" }[KIND(s.to)] || "Klart"
         : s.do === "layer"
         ? "Varva"
         : s.do === "serve"
@@ -1335,10 +1574,7 @@ import { FOOD, T } from "./core";
       face();
       list.querySelectorAll("button").forEach((b) => b.classList.toggle("now", +b.dataset.i === i));
       const f = s.food[0];
-      if (
-        T.boils.includes(f) && ["pot", "saucepan"].includes(KIND(s.to)) && !s.dry && !sauce[s.to].g &&
-        !inside[s.to].children.length
-      ) pool(s.to, "#b9def2", .96);
+      fillPot(s);
       if (s.do === "bake") inOven(s.to);
       if (s.do === "chop") {
         held = cutUp(s.food);
@@ -1367,11 +1603,14 @@ import { FOOD, T } from "./core";
           held = [
             el(
               "span.dough" +
-                (/fyll|bred på|smör/i.test(s.text) ? ".filled" : /skär|bitar/i.test(s.text) ? ".log" : ""),
+                (/fyll|bred på|smör/i.test(s.text) ? ".filled" : /skär|bitar/i.test(s.text) ? ".log" : "") +
+                (s.uses ? ".empty" : ""),
             ),
           ];
+          held[0].onclick = (e) => poke(e.currentTarget, e);
           fx.append(at(held[0], { x: H.x, y: H.y, s: H.s * .5 }));
-          return void fly(held[0], { s: H.s }, { ms: 1500 });
+          await fly(held[0], { s: H.s }, { ms: s.uses ? 700 : 1500 });
+          return void (s.uses && my === turn && spread(s.uses, my));
         }
         held = onSticks(s) ? skewers(s) : crowd(solid(s.stuff), s.text);
         held.forEach((n, j) =>
@@ -1421,9 +1660,11 @@ import { FOOD, T } from "./core";
         const V = pos[s.to];
         put(spoon, V);
         spoon.classList.toggle("whisk", s.do === "mix" && ["bowl", "saucepan"].includes(KIND(s.to)));
-        spoon.classList.add("on");
+        // Under a lid nobody stirs.
+        const stirs = !LID.test(`${s.text} ${s.how}`);
+        spoon.classList.toggle("on", stirs);
         spoon.classList.toggle("fast", s.do === "mix" && !star);
-        inside[s.to].classList.add("stir");
+        inside[s.to].classList.toggle("stir", stirs);
         inside[s.to].classList.toggle("fast", s.do === "mix" && !star);
       }
       if (
@@ -1431,21 +1672,81 @@ import { FOOD, T } from "./core";
         s.min && !(jobs[s.to] && jobs[s.to].i === i)
       ) start(s.to, s.min, i, { oven: s.do === "bake", out: s.do === "bake" });
       if (s.do === "mix" && !kneads(s)) {
-        const melt = [...inside[s.to].querySelectorAll(".grain,.yolk")];
-        if (melt.length) {
+        const melt = blends(s.to);
+        if (melt.length || whips(s)) {
           await T.wait(700);
           if (my !== turn) return;
+          if (whips(s)) whip(s.to);
           melt.forEach((n) => n.classList.add("fade"));
-          pool(s.to, blend(s.to), .6);
+          if (melt.length) pool(s.to, blend(s.to), .6);
         }
       }
       held = s.do === "layer" || s.do === "tip" ? [] : held;
     }
+    // What boils needs water first. Rice and pasta go into water that boils already, potatoes start in cold.
+    const fillPot = (s) => {
+      const g = s.to, k = s.food[0];
+      if (
+        !T.boils.includes(k) || !["pot", "saucepan"].includes(KIND(g)) || s.dry || sauce[g].g ||
+        inside[g].children.length
+      ) return;
+      pool(g, WATER, .96);
+      if (k !== "potato" && !/kall/i.test(s.text)) sauce[g].boil = 1;
+      surface(g);
+    };
+    // The filling's bowl comes over the board and is emptied, and the filling runs out over the dough.
+    const spread = async (g, my) => {
+      const dough = held[0],
+        c = inside[g].querySelector(".grain") ? blend(g) : sauce[g].c,
+        n = v[g],
+        home = pos[g],
+        H = pos.hand;
+      if (c) dough.style.setProperty("--fill", T.mix(c, "#8f4f22", .35));
+      if (home && !still()) {
+        n.style.zIndex = 8;
+        put(n, { x: H.x + 20 * H.s, y: H.y - 17 * H.s, s: home.s * .8 });
+        await T.wait(520);
+        if (my === turn) n.classList.add("tilt");
+        await T.wait(240);
+      }
+      if (my === turn) {
+        dough.classList.remove("empty");
+        inside[g].replaceChildren();
+        drain(g);
+        await T.wait(620);
+      }
+      n.classList.remove("tilt");
+      n.style.zIndex = "";
+      if (my === turn && home) put(n, home);
+    };
     // Dough: worked into a ball, and it grows while it rises.
     const kneads = (s) => s.do === "mix" && /knåd|\bdeg/i.test(s.text) && KIND(s.to) === "bowl";
     const grow = (g, h) => {
       rise[g] = h;
       v[g].style.setProperty("--rise", h.toFixed(3));
+    };
+    // Cream and egg whites: the whisk leaves ridges, they get higher, and in the end they stand.
+    const whips = (s) =>
+      s.do === "mix" && KIND(s.to) === "bowl" && /visp/i.test(s.text) &&
+      /grädd|hårt|skum|fluff|pös|poröst|topp|maräng/i.test(`${s.text} ${s.how}`);
+    const whip = (g) => {
+      const w = el("span.whip", {
+        style: {
+          "--c": /äggvit|maräng/i.test(doing.text)
+            ? "#fffdf8"
+            : inside[g].querySelector(".yolk")
+            ? "#ffefb8"
+            : "#fff4da",
+        },
+      });
+      w.innerHTML = WHIPPED;
+      grow(g, 0);
+      own(w, g, { x: 0, y: 0, s: 1, r: 0 });
+    };
+    // How far this step has come: by its clock, else by the minutes it takes your hands.
+    const along = () => {
+      const s = steps[now], j = jobs[s.to];
+      return j && j.i === now ? 1 - j.left / j.all : Math.min(1, spent / 60 / (s.hands || 1));
     };
     const ball = (g) => {
       const b = el("span.ball");
@@ -1455,6 +1756,11 @@ import { FOOD, T } from "./core";
     };
     const spiced = (g) =>
       steps.slice(0, steps.indexOf(doing) + 1).some((t) => t.to === g && /kanel|kakao|choklad/i.test(t.text));
+    // What goes into the rest when it is stirred. In a pan rice stays rice.
+    const blends = (g) =>
+      [...inside[g].querySelectorAll(".grain,.yolk")].filter((n) =>
+        !n.classList.contains("fade") && !(GEAR[g].on && GRAINS.includes(n.k))
+      );
     const minced = (g) => [...inside[g].children].some((n) => n.what === "mince-crumb");
     // Brushed on: it makes the food shine and doesn't fill the tray.
     const brushes = (s) => /pensl/i.test(s.text),
@@ -1464,7 +1770,7 @@ import { FOOD, T } from "./core";
         ? "#b9793f"
         : minced(g)
         ? "#e39c8c"
-        : sauce[g].c === "#b9def2"
+        : sauce[g].c === WATER
         ? "#cfe3ea"
         : inside[g].querySelector(".yolk")
         ? "#ffe6a0"
@@ -1476,9 +1782,11 @@ import { FOOD, T } from "./core";
       const s = doing = steps[i], g = s.to, k = s.food[0];
       clearInterval(toss);
       count[g] ??= 0;
+      if (["wait", "mix", "flip"].includes(s.do) && !s.bg) simmers(g, s);
       for (const q of kit) {
+        // What was on its way gets there before the next thing happens.
         if (!(jobs[q] && jobs[q].left > 0 && jobs[q].i !== i)) {
-          settle(q); /* what was on its way gets there before the next thing happens */
+          settle(q, false, (q === g && s.bg) || waits(q, i));
         }
       }
       if (s.clears) {
@@ -1506,7 +1814,8 @@ import { FOOD, T } from "./core";
         count[g] += 3;
         const small = s.do === "chop" ? (g === "plate" ? .5 : .62) : mine.length > 1 ? .86 : .74;
         await Promise.all(mine.map(async (n, j) => {
-          if (s.do === "drop" && n.k === "butter") {
+          // On the stove it melts in its own time, and elsewhere it is worked in at once.
+          if (s.do === "drop" && n.k === "butter" && !GEAR[g].on) {
             if (!quick) {
               await fly(n, { x: pos[g].x, y: pos[g].y, s: .6 }, { h: 20 });
               bump(g);
@@ -1571,7 +1880,7 @@ import { FOOD, T } from "./core";
           if (isDry) {
             const N = k === "cheese" ? 34 : 22, base = count[g]++;
             await Promise.all(Array.from({ length: N }, (_, j) => {
-              const q = el("span.grain." + k, { style: { background: c } }),
+              const q = grain(k, c),
                 a = j * 2.4 + base,
                 R = GEAR[g].r,
                 r = Math.sqrt((j + .5) / N),
@@ -1619,22 +1928,22 @@ import { FOOD, T } from "./core";
         inside[g].querySelectorAll(":scope > :not(.ball)").forEach((n) => n.remove());
         drain(g);
         (inside[g].querySelector(".ball") || ball(g)).classList.remove("knead");
-      } else if (s.do === "mix" && quick) {
-        if (inside[g].querySelector(".grain,.yolk")) {
-          const c = blend(g);
-          inside[g].querySelectorAll(".grain,.yolk").forEach((n) => n.remove());
-          pool(g, c, .6);
-        }
       } else if (s.do === "mix") {
-        if (jobs[g] && jobs[g].i === i) jobs[g].left = jobs[g].rang = 0;
-        hush();
-        faces();
-        if (inside[g].querySelector(".grain:not(.fade),.yolk:not(.fade)")) pool(g, blend(g), .6);
-        inside[g].querySelectorAll(".grain,.yolk").forEach((n) => n.remove());
+        if (!quick) {
+          if (jobs[g] && jobs[g].i === i) jobs[g].left = jobs[g].rang = 0;
+          hush();
+          faces();
+        }
+        if (whips(s) && !inside[g].querySelector(".whip")) whip(g);
+        const into = blends(g);
+        if (into.length) pool(g, blend(g), .6);
+        into.forEach((n) => n.remove());
+        inside[g].querySelectorAll(".fade").forEach((n) => n.remove());
+        if (whips(s)) grow(g, 1);
       } else if (s.do === "tip") {
         const A = s.from,
           c = sauce[A].c,
-          all = [...inside[A].children],
+          all = [...inside[A].children].filter((n) => !n.matches(".whip")),
           base = count[g] += 2,
           spot = (n) => seat(g, n, base);
         if (!quick && pos[A]) {
@@ -1648,7 +1957,7 @@ import { FOOD, T } from "./core";
           await T.wait(160);
         }
         if (brushes(s)) glaze(g);
-        if (!s.keep && c && c !== "#b9def2") {
+        if (!s.keep && c && c !== WATER) {
           if (!quick) {
             const b = pos[g],
               q = el("span.stream", {
@@ -1669,6 +1978,7 @@ import { FOOD, T } from "./core";
           bump(g);
           await T.wait(220);
         }
+        inside[A].querySelector(".whip")?.remove();
         if (!s.keep) drain(A);
         v[A].classList.remove("tilt");
         v[A].style.zIndex = "";
@@ -1730,10 +2040,13 @@ import { FOOD, T } from "./core";
         await Promise.all(Array.from({ length: n }, (_, j) => {
           const q = T.parts["cinnamon-bun"] && g !== A &&
                 /bull|snurr|kanel/i.test(`${s.text} ${s.how} ${nameNow()}`)
-              ? Object.assign(piece("cinnamon-bun", "riser"), { bun: true })
+              ? Object.assign(piece("cinnamon-bun", ""), { bun: true })
               : el("span.bun"),
             p = Array.isArray(GEAR[g].r) ? [(j % 4 - 1.5) * 10.6, (Math.floor(j / 4) - 1) * 10] : seat(g, j);
-          if (q.bun) q.style.width = "calc(var(--u) * 10.4)";
+          if (q.bun) {
+            q.style.width = "calc(var(--u) * 10.4)";
+            q.classList.add("riser");
+          }
           if (!quick) {
             fx.append(
               at(q, {
@@ -1794,11 +2107,13 @@ import { FOOD, T } from "./core";
           if (quick) {
             if (s.do === "bake") inOven(g);
             if (alight.has(i)) {
-              const j = jobs[g] = { ...alight.get(i) }, f = 1 - j.left / j.all;
-              for (const n of bitsIn(g)) T.setHeat(n, Math.max(n.h, limit(n, g) * f));
-              if (j.oven) crust(g, 2 * f);
-              pace(g);
-            } else settle(g, s.do === "bake");
+              jobs[g] = { ...alight.get(i) };
+              simmers(g, s);
+              stand(g);
+            } else {
+              simmers(g, s);
+              settle(g, s.do === "bake");
+            }
           } else start(g, s.min || 10, i, { oven: s.do === "bake" });
         } else if (jobs[g]) {
           jobs[g].left = 0;
@@ -1813,10 +2128,15 @@ import { FOOD, T } from "./core";
         faces();
       }
     };
+    const grain = (k, c) => {
+      const q = T.setHeat(el("span.grain." + k, { style: { background: c } }), 0);
+      q.k = k;
+      return q;
+    };
     const scatter = (g, k, c, quick) => {
       const V = pos[g], N = 18, base = count[g]++, R = GEAR[g].r;
       return Promise.all(Array.from({ length: N }, (_, j) => {
-        const q = el("span.grain." + k, { style: { background: c } }),
+        const q = grain(k, c),
           a = j * 2.4 + base,
           r = Math.sqrt((j + .5) / N) * .8,
           to = Array.isArray(R) ? seat(g, j, base) : [Math.cos(a) * r * R, Math.sin(a) * r * R];
@@ -1828,7 +2148,7 @@ import { FOOD, T } from "./core";
     // A new liquid mixes with what is there. Water only thins it.
     const blendIn = (g, k, c) => {
       const o = sauce[g].c;
-      return !o || !wetIn(g) || o === "#b9def2" ? c : k === "water" ? o : T.mix(o, c, .6);
+      return !o || !wetIn(g) || o === WATER ? c : k === "water" ? o : T.mix(o, c, .6);
     };
     const crack = async (n, g, quick) => {
       const V = pos[g];
@@ -1841,7 +2161,8 @@ import { FOOD, T } from "./core";
         eggs = Math.min(4, +few || 1);
       const base = count[g]++,
         y = Array.from({ length: eggs }, (_, e) => {
-          const q = el("span.yolk");
+          const q = T.setHeat(el("span.yolk" + (/äggvit/i.test(doing.text) ? ".white" : "")), 0);
+          q.k = "egg";
           if (!quick) fx.append(at(q, { x: V.x, y: V.y - 12 * V.s, s: .2 }));
           return land(q, g, seat(g, e * 2 + 1, base + 1).map((c) => eggs > 1 ? c : c * .4), 1, 0, quick, {
             ms: 300,
@@ -1903,7 +2224,7 @@ import { FOOD, T } from "./core";
           ),
         );
       for (const g of all) {
-        let bits = [...inside[g].children];
+        let bits = [...inside[g].children].filter((n) => !n.matches(".whip"));
         if (!bits.length && (sauce[g].c || lays[g].children.length)) {
           bits = Array.from({ length: 4 }, (_, q) => {
             const n = el("span.lump", { style: { background: sauce[g].c || "#d9a066" } }),
@@ -1949,10 +2270,10 @@ import { FOOD, T } from "./core";
       // The pots leave and dinner takes the room.
       for (const g of kit) {
         if (pos[g]) {
-          put(v[g], { x: GEAR[g].on ? -130 : 130, y: pos[g].y, s: pos[g].s });
+          put(v[g], { x: GEAR[g].on ? -aside() : aside(), y: pos[g].y, s: pos[g].s });
           v[g].classList.add("off");
           delete pos[g];
-          if (knob[g]) knob[g].style.setProperty("--x", -130);
+          if (knob[g]) knob[g].style.setProperty("--x", -aside());
         }
       }
       kk.classList.remove("stove", "bake", "scaled");
@@ -1983,6 +2304,7 @@ import { FOOD, T } from "./core";
       if (busy || gone) return;
       if (kk.classList.contains("served")) return leave(true);
       busy = true;
+      away = 0;
       const i = now, s = steps[i];
       ++turn;
       if (s.do === "chop" && !still()) {
@@ -2087,10 +2409,7 @@ import { FOOD, T } from "./core";
       }
       for (let j = 0; j < i; j++) {
         const s = steps[j];
-        if (
-          T.boils.includes(s.food[0]) && ["pot", "saucepan"].includes(KIND(s.to)) && !s.dry &&
-          !sauce[s.to].g && !inside[s.to].children.length
-        ) pool(s.to, "#b9def2", .96);
+        fillPot(s);
         await finish(j, true);
         if (alight.has(j) && !jobs[s.to]) jobs[s.to] = { ...alight.get(j) };
         if (!s.bg && !alight.has(j) && GEAR[s.to] && (s.min || s.fries)) settle(s.to, s.do === "bake");
@@ -2195,11 +2514,17 @@ import { FOOD, T } from "./core";
       awake(true);
       if (from) {
         snap[from.i] = from.snap;
-        await jump(from.i);
-        // The clocks went on while you were away.
+        // The clocks went on while you were away, and so did what stands on them.
         const min = (Date.now() - from.saved) / 60000 * T.rate;
+        away = min * 60;
+        await jump(from.i);
+        if (steps[now].do !== "flip") away = 0; // what is fried starts its clock when it has landed
         t += min;
-        for (const g in jobs) jobs[g].left = Math.max(0, jobs[g].left - min * 60);
+        for (const g in jobs) {
+          if (jobs[g].i === from.i) continue;
+          jobs[g].left = Math.max(0, jobs[g].left - min * 60);
+          stand(g);
+        }
         faces();
       } else {
         t = REAL ? T.today : plan.start;

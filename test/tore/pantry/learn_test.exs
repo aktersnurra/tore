@@ -12,10 +12,10 @@ defmodule Tore.Pantry.LearnTest do
     |> Repo.insert!()
   end
 
-  defp tick(scope, name) do
+  defp tick(scope, name, unit \\ "l") do
     Tore.Harness.Runs.start(scope, Tore.Harness.Kinds.PantryUpdate, %{
       channel: :grocery_checkoff,
-      items: [%{name: name, quantity: 1, unit: "l"}]
+      items: [%{name: name, quantity: 1, unit: unit}]
     })
   end
 
@@ -61,16 +61,35 @@ defmodule Tore.Pantry.LearnTest do
     refute Repo.get_by(Ingredient, [key: "mellanmjolk"], Tore.Scope.repo_opts(scope))
   end
 
-  test "merging keeps the row already there when both had one" do
+  defp merge_mellanmjolk,
+    do: learned([%{"name" => "Mellanmjölk", "same_as" => "Mjölk", "section" => "dairy"}])
+
+  test "merging keeps the pile already there when both had one" do
+    scope = home_scope()
+    milk = ingredient(scope, %{name: "Mjölk", category: "dairy"})
+    {:ok, _} = tick(scope, "Mjölk", "st")
+    {:ok, _} = tick(scope, "Mellanmjölk", "st")
+    merge_mellanmjolk()
+
+    assert [%{ingredient_id: id}] = Pantry.list_inventory(scope)
+    assert id == milk.id
+  end
+
+  test "merging keeps every package, and one just bought takes the place of one used up" do
     scope = home_scope()
     milk = ingredient(scope, %{name: "Mjölk", category: "dairy"})
     {:ok, _} = tick(scope, "Mjölk")
     {:ok, _} = tick(scope, "Mellanmjölk")
+    merge_mellanmjolk()
 
-    learned([%{"name" => "Mellanmjölk", "same_as" => "Mjölk", "section" => "dairy"}])
+    assert [%{name: "mjölk"}, %{name: "mjölk"}] = rows = Pantry.list_inventory(scope)
+    assert Enum.all?(rows, &(&1.ingredient_id == milk.id))
 
-    assert [%{ingredient_id: id}] = Pantry.list_inventory(scope)
-    assert id == milk.id
+    for row <- rows, do: {:ok, _} = Pantry.mark_gone(scope, row.id)
+    {:ok, _} = tick(scope, "Lättmjölk", "st")
+    learned([%{"name" => "Lättmjölk", "same_as" => "Mjölk", "section" => "dairy"}])
+
+    assert [%{name: "mjölk", unit: "st", belief: "probable"}] = Pantry.list_inventory(scope)
   end
 
   test "a name that is its own ingredient gets its section and shelf life" do

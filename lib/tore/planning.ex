@@ -108,31 +108,38 @@ defmodule Tore.Planning do
     end
   end
 
-  @doc """
-  Two days change dinners, whatever each holds (a dish, eating out, nothing), also across weeks:
-  the kitchen's table shows the next seven days, which are often two weeks' plans. A day's pin goes
-  with its dinner.
-  """
-  @spec swap_days(Scope.t(), Date.t(), Date.t()) :: :ok
-  def swap_days(%Scope{}, %Date{} = day, day), do: :ok
+  @typedoc "Where something is planned: a day, and which of its meals (or its baking)."
+  @type place :: {Date.t(), Streams.meal()}
 
-  def swap_days(%Scope{} = scope, %Date{} = a, %Date{} = b) do
+  @doc """
+  Two places on the plan change what they hold (a dish, eating out, nothing), also across weeks: the
+  kitchen's table shows the next seven days, which are often two weeks' plans. A pin goes with its
+  dish. Only a dinner can be eaten out or skipped, so that doesn't follow to a lunch.
+  """
+  @spec swap(Scope.t(), place(), place()) :: :ok
+  def swap(%Scope{}, place, place), do: :ok
+
+  def swap(%Scope{} = scope, a, b) do
     [{plan_a, key_a, held_a}, {plan_b, key_b, held_b}] =
-      for date <- [a, b] do
+      for {date, meal} <- [a, b] do
         plan_id = Streams.plan(scope, Streams.monday(date))
-        key = Streams.slot_key(date)
+        key = Streams.slot_key(date, meal)
         {:ok, state} = load_plan(scope, plan_id)
         {plan_id, key, slots_before(state, [key])[key]}
       end
 
     {:ok, :ok} =
       Repo.transaction(fn ->
-        :ok = restore_slots(scope, plan_a, %{key_a => held_b})
-        :ok = restore_slots(scope, plan_b, %{key_b => held_a})
+        :ok = restore_slots(scope, plan_a, %{key_a => held_in(a, held_b)})
+        :ok = restore_slots(scope, plan_b, %{key_b => held_in(b, held_a)})
       end)
 
     announce(scope)
   end
+
+  defp held_in({_date, :dinner}, held), do: held
+  defp held_in(_place, %{slot: %{skipped: true}}), do: %{slot: :empty, pin: :none}
+  defp held_in(_place, held), do: held
 
   @doc "Persist already-decided plan events in one append. Empty list is a no-op."
   @spec apply_events(Scope.t(), String.t(), [Tore.Planning.Events.t()]) :: :ok | {:error, term()}
@@ -403,9 +410,9 @@ defmodule Tore.Planning do
     limit = Keyword.get(opts, :limit, 5)
 
     with {:ok, state} <- EventStore.load(scope, plan_id, Decider) do
-      # Only dinners: baking, sauces and other recipes are cooked without being planned.
+      # A dish for a dinner or a lunch, baking for a bake; sauces and the like aren't planned.
       recipes =
-        Recipes.list(scope, sort: :alphabetical, type: :meal)
+        Recipes.list(scope, sort: :alphabetical, type: Streams.recipe_type(slot_key))
         |> Enum.map(&Recipes.get!(scope, &1.id))
 
       pantry_names = pantry_ingredient_names(scope)

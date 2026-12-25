@@ -18,7 +18,7 @@ defmodule Tore.Pantry.Learn do
   require Logger
 
   alias Tore.{Agent, Costs, Jev, Pi, Repo, Scope}
-  alias Tore.Pantry.{IngredientAlias, Match, PantryItem}
+  alias Tore.Pantry.{IngredientAlias, Match, Packs, PantryItem}
   alias Tore.Recipes.{Ingredient, RecipeIngredient}
 
   @type item :: %{
@@ -291,8 +291,7 @@ defmodule Tore.Pantry.Learn do
     |> Repo.update!()
   end
 
-  # Everything that pointed at `from` points at `into`, and `from`'s name becomes an alias. The
-  # pantry holds one row per ingredient, so a row `into` already has wins.
+  # Everything that pointed at `from` points at `into`, and `from`'s name becomes an alias.
   defp merge(scope, %Ingredient{} = from, %Ingredient{} = into) do
     opts = Scope.repo_opts(scope)
 
@@ -303,15 +302,7 @@ defmodule Tore.Pantry.Learn do
         opts
       )
 
-      if Repo.get_by(PantryItem, [ingredient_id: into.id], opts) do
-        Repo.delete_all(from(p in PantryItem, where: p.ingredient_id == ^from.id), opts)
-      else
-        Repo.update_all(
-          from(p in PantryItem, where: p.ingredient_id == ^from.id),
-          [set: [ingredient_id: into.id, name: String.downcase(into.name)]],
-          opts
-        )
-      end
+      merge_rows(from, into, opts)
 
       Repo.update_all(
         from(a in IngredientAlias, where: a.ingredient_id == ^from.id),
@@ -322,5 +313,26 @@ defmodule Tore.Pantry.Learn do
       Repo.delete!(from)
       :ok = Match.learn_alias(scope, {:name, from.name}, into.id)
     end)
+  end
+
+  # `from`'s pantry rows become `into`'s. With some of `into` at home already only the packages do
+  # (`Tore.Pantry.Packs`), since its own pile wins; a row of it that's used up gives way.
+  defp merge_rows(from, into, opts) do
+    rows_of = &Repo.all(from(p in PantryItem, where: p.ingredient_id == ^&1.id), opts)
+    {gone, left} = Enum.split_with(rows_of.(into), &(&1.belief == "missing"))
+
+    {moving, dropped} =
+      Enum.split_with(rows_of.(from), fn row ->
+        left == [] or (row.belief != "missing" and Packs.package?(row, into.category))
+      end)
+
+    dropped = if moving == [], do: dropped, else: gone ++ dropped
+    Enum.each(dropped, &Repo.delete!/1)
+
+    for row <- moving do
+      row
+      |> Ecto.Changeset.change(ingredient_id: into.id, name: String.downcase(into.name))
+      |> Repo.update!()
+    end
   end
 end

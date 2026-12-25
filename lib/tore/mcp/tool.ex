@@ -51,8 +51,9 @@ defmodule Tore.Mcp.Tool do
 
   def date(_value), do: {:error, "date is required, as an ISO date like 2026-11-18."}
 
-  @doc "The meal a plan tool acts on: dinner unless `meal` says lunch."
+  @doc "What a plan tool acts on: the day's dinner unless `meal` says lunch or bake."
   @spec meal(map()) :: Tore.Streams.meal()
   def meal(%{"meal" => "lunch"}), do: :lunch
+  def meal(%{"meal" => "bake"}), do: :bake
   def meal(_args), do: :dinner
 end

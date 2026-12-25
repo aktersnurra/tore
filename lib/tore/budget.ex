@@ -18,7 +18,7 @@ defmodule Tore.Budget do
   alias Tore.Planning.State
 
   @typedoc """
-  `estimate` is the plan's meals (dinners and any lunches) and due basics at stored prices; `open_days` are the week's
+  `estimate` is the plan's meals (dinners, any lunches and baking) and due basics at stored prices; `open_days` are the week's
   days with nothing planned, which together cost `open_cost`, a typical dinner each;
   `adjustment` is what recent weeks paid beyond their estimates (nil until two such weeks exist);
   `expected` is where the forecast rung says the week lands, which is what the budget is held
@@ -179,8 +179,8 @@ defmodule Tore.Budget do
   end
 
   @doc """
-  The meals `plan` cooks, dinners and any lunches: each slot with a recipe that isn't skipped or
-  leftovers.
+  What `plan` cooks, dinners, any lunches and baking: each slot with a recipe that isn't skipped
+  or leftovers.
   """
   @spec meals(State.t()) :: [{integer(), pos_integer() | nil}]
   def meals(%State{} = plan), do: for({_key, id, servings} <- cooked(plan), do: {id, servings})

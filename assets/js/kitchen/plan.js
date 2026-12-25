@@ -71,6 +71,22 @@ import { T } from "./core";
   };
 
   /* ---- a dish as tasks that know what they have to wait for ---- */
+  // "Bred på fyllningen" waits for the part called Fyllning, though nothing says which bowl it is in.
+  const needs = (id, list) => {
+    const words = (text) => text.toLowerCase().match(/\p{L}+/gu) || [],
+      waits = (t, on, seen = new Set()) =>
+        t === on || t.pre.some(([p]) => !seen.has(p) && (seen.add(p), waits(p, on, seen)));
+    scoreOf(id).forEach((p, part) => {
+      const name = words(p.name || "").at(-1), last = list.findLast((t) => t.part === part && !t.loose);
+      if (!name || !last) return;
+      const user = list.find((t) =>
+        t.part !== part && words(t.s.text).some((w) => w.startsWith(name) && w.length <= name.length + 3)
+      );
+      if (!user || waits(user, last) || waits(last, user)) return;
+      user.pre.push([last, true]);
+      if (last.s.to && !last.next[last.s.to]) user.s.with = last.s.to;
+    });
+  };
   const build = (id, k) => {
     const list = [],
       add = (s, part, more) => {
@@ -191,6 +207,7 @@ import { T } from "./core";
       }
     }
     for (const t of list) if (t.for) t.for.pre.push([t, true]);
+    needs(id, list);
     for (const t of list) t.post = [];
     for (const t of list) for (const [p, hard] of t.pre) p.post.push([t, hard]);
     return list;

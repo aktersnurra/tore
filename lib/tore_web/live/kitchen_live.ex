@@ -143,42 +143,44 @@ defmodule ToreWeb.KitchenLive do
 
   @impl true
   def handle_event("swap", %{"a" => a, "b" => b}, socket) do
-    a = Date.from_iso8601!(a)
-    b = Date.from_iso8601!(b)
-    change_plan(socket, fn scope -> Planning.swap_days(scope, a, b) end, [a, b])
+    a = Kitchen.place(a)
+    b = Kitchen.place(b)
+    change_plan(socket, fn scope -> Planning.swap(scope, a, b) end, [a, b])
   end
 
   def handle_event("serve", %{"day" => day, "dish" => dish}, socket) do
-    date = Date.from_iso8601!(day)
+    place = Kitchen.place(day)
     {:ok, id, servings} = Kitchen.from_key(dish)
 
     change_plan(
       socket,
       fn scope ->
-        {plan_id, key} = place_of(scope, date)
+        {plan_id, key} = slot_of(scope, place)
         with {:ok, _events} <- Planning.assign_recipe(scope, plan_id, key, id, servings), do: :ok
       end,
-      [date]
+      [place]
     )
   end
 
-  # No dinner that day, or dinner somewhere else.
+  # No dinner that day, or dinner somewhere else. A lunch or a bake is only taken away.
   def handle_event("clear", %{"day" => day, "out" => out}, socket) do
-    date = Date.from_iso8601!(day)
+    {_date, meal} = place = Kitchen.place(day)
 
     change_plan(
       socket,
       fn scope ->
-        {plan_id, key} = place_of(scope, date)
+        {plan_id, key} = slot_of(scope, place)
 
         result =
-          if out,
-            do: Planning.eat_out(scope, plan_id, key, %{}),
-            else: Planning.skip_meal(scope, plan_id, key)
+          cond do
+            meal != :dinner -> Planning.remove_recipe(scope, plan_id, key)
+            out -> Planning.eat_out(scope, plan_id, key, %{})
+            true -> Planning.skip_meal(scope, plan_id, key)
+          end
 
         with {:ok, _events} <- result, do: :ok
       end,
-      [date]
+      [place]
     )
   end
 
@@ -203,19 +205,24 @@ defmodule ToreWeb.KitchenLive do
     {:reply, %{ok: true}, socket |> assign(undo: nil) |> read()}
   end
 
+  # Something at home, put back where and as it was.
+  def handle_event("undo", _params, %{assigns: %{undo: {:kept, id, before}}} = socket) do
+    :ok = Pantry.restore_item(socket.assigns.current_scope, id, before)
+    {:reply, %{ok: true}, socket |> assign(undo: nil) |> read()}
+  end
+
   def handle_event("undo", _params, socket), do: {:reply, %{ok: false}, socket}
 
   # A few dishes for a day, ranked from the household's recipes; no model is asked.
   def handle_event("choices", %{"day" => day}, socket) do
-    scope = socket.assigns.current_scope
-    {plan_id, key} = place_of(scope, Date.from_iso8601!(day))
-    {:ok, ranked} = Planning.suggest_recipes_for_slot(scope, plan_id, key, limit: 9)
     on_table = for %{recipe: id} <- socket.assigns.dishes, do: id
 
-    recipes =
-      ranked |> Enum.map(& &1.recipe) |> Enum.reject(&(&1.id in on_table)) |> Enum.take(3)
+    ids =
+      socket.assigns.current_scope
+      |> choices(Kitchen.place(day))
+      |> Enum.reject(&(&1 in on_table))
 
-    offer(socket, Enum.map(recipes, & &1.id))
+    offer(socket, Enum.take(ids, 3))
   end
 
   # What can be made of the things in the pan.
@@ -291,10 +298,12 @@ defmodule ToreWeb.KitchenLive do
     {:reply, %{ok: true}, read(socket)}
   end
 
-  def handle_event("gone", %{"id" => id}, socket) do
-    {:ok, _item} = Pantry.mark_gone(socket.assigns.current_scope, id)
-    {:reply, %{ok: true}, read(socket)}
-  end
+  def handle_event("gone", %{"id" => id}, socket),
+    do: change_kept(socket, id, &Pantry.mark_gone(&1, id))
+
+  # Carried from one place to another: into the freezer it keeps, out of it it doesn't.
+  def handle_event("move", %{"id" => id, "place" => place}, socket),
+    do: change_kept(socket, id, &Pantry.move(&1, id, place))
 
   # ── The stove ─────────────────────────────────────────────────────────────
 
@@ -339,7 +348,7 @@ defmodule ToreWeb.KitchenLive do
   def handle_event("tell", %{"text" => text}, socket) when text != "" do
     message =
       "From the kitchen screen, which shows the next seven dinners (#{week_line(socket.assigns.scene)}), " <>
-        "what's at home and this week's shopping list. Do what is asked with your tools, then say " <>
+        "any lunches and baking, what's at home and this week's shopping list. Do what is asked with your tools, then say " <>
         "in one or two short sentences what you did: #{text}"
 
     {:noreply, socket |> clear_flash() |> PiReply.ask(message, gettext("Tore is on it"))}
@@ -350,8 +359,19 @@ defmodule ToreWeb.KitchenLive do
   def handle_event("dismiss_pi_reply", _params, socket),
     do: {:noreply, socket |> clear_flash() |> PiReply.dismiss()}
 
-  defp week_line(%{days: days}), do: Enum.map_join(days, "; ", &"#{&1.key}: #{plate_line(&1)}")
-  defp plate_line(%{dish: "r" <> _ = key}), do: "recipe #{key |> Kitchen.from_key() |> elem(1)}"
+  defp week_line(%{days: days, bakes: bakes}) do
+    dinners =
+      for day <- days,
+          lunch = if(day.lunch, do: ", lunch #{recipe_line(day.lunch.dish)}", else: ""),
+          do: "#{day.key}: #{plate_line(day)}#{lunch}"
+
+    baking = for bake <- bakes, do: "baking on #{bake.day}: #{recipe_line(bake.dish)}"
+    Enum.join(dinners ++ baking, "; ")
+  end
+
+  defp recipe_line(key), do: "recipe #{key |> Kitchen.from_key() |> elem(1)}"
+
+  defp plate_line(%{dish: "r" <> _ = key}), do: recipe_line(key)
   defp plate_line(%{out: true}), do: "eating out"
   defp plate_line(%{off: true}), do: "no dinner"
   defp plate_line(_day), do: "nothing planned"
@@ -390,16 +410,44 @@ defmodule ToreWeb.KitchenLive do
      socket |> assign(extra: extra) |> read()}
   end
 
-  defp place_of(scope, date),
-    do: {Tore.Streams.plan(scope, Tore.Streams.monday(date)), Tore.Streams.slot_key(date)}
+  # Something to bake: starred first, then what it's been longest since.
+  defp choices(scope, {_date, :bake}) do
+    scope
+    |> Recipes.list(type: :baking)
+    |> Enum.sort_by(&{!&1.favorite, &1.last_used_at && DateTime.to_unix(&1.last_used_at)})
+    |> Enum.map(& &1.id)
+  end
 
-  # Changes days' dinners, keeping them as they were for Ångra.
-  defp change_plan(socket, change, dates) do
+  defp choices(scope, place) do
+    {plan_id, key} = slot_of(scope, place)
+    {:ok, ranked} = Planning.suggest_recipes_for_slot(scope, plan_id, key, limit: 9)
+    Enum.map(ranked, & &1.recipe.id)
+  end
+
+  # Changes something at home, keeping it as it was for Ångra.
+  defp change_kept(socket, id, change) do
+    scope = socket.assigns.current_scope
+    before = scope |> Pantry.list_kept() |> Enum.find(&(&1.id == id))
+
+    with %{} <- before, {:ok, _item} <- change.(scope) do
+      undo = {:kept, id, Pantry.before_image(before)}
+      {:reply, %{ok: true}, socket |> assign(undo: undo) |> read()}
+    else
+      # It went away on another phone meanwhile.
+      _ -> {:reply, %{ok: false}, read(socket)}
+    end
+  end
+
+  defp slot_of(scope, {date, meal}),
+    do: {Tore.Streams.plan(scope, Tore.Streams.monday(date)), Tore.Streams.slot_key(date, meal)}
+
+  # Changes places on the plan, keeping them as they were for Ångra.
+  defp change_plan(socket, change, places) do
     scope = socket.assigns.current_scope
 
     befores =
-      dates
-      |> Enum.map(&place_of(scope, &1))
+      places
+      |> Enum.map(&slot_of(scope, &1))
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new(fn {plan_id, keys} ->
         {:ok, state} = Planning.load_plan(scope, plan_id)

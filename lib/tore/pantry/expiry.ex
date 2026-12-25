@@ -4,8 +4,9 @@ defmodule Tore.Pantry.Expiry do
 
   A printed date beats a guess, and a date the household set beats both until
   the item is bought again. Seeing an item again doesn't make it fresher, so a
-  photo never extends a date. Buying it starts over, unless some is still at
-  home: then the older pack decides, and the earlier date stays.
+  photo never extends a date. Buying it starts over, unless it goes on a pile
+  with some still at home: then the older ones decide, and the earlier date
+  stays. A package has a row and a date of its own (`Tore.Pantry.Packs`).
   """
 
   @max_shelf_life_days 3650

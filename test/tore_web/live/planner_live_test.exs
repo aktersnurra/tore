@@ -676,4 +676,34 @@ defmodule ToreWeb.PlannerLiveTest do
       refute Map.has_key?(plan.slots, "wed_lunch")
     end
   end
+
+  describe "baking" do
+    test "any day's sheet adds some, from the baking recipes, below that day's dinner", %{
+      conn: conn,
+      user: user,
+      recipe: dinner
+    } do
+      {:ok, buns} =
+        Tore.Recipes.create(home_scope(), %{title: "Kanelbullar", recipe_type: :baking})
+
+      {:ok, lv, _} = live(authed(conn, user), "/plan")
+      render_click(lv, "next_week", %{})
+      refute has_element?(lv, "[data-role=bake]")
+
+      render_click(lv, "open_slot", %{"slot_key" => "sat_dinner"})
+      lv |> element("[data-role=add-bake]") |> render_click()
+      assert render(lv) =~ "Lördag · Bakning"
+      refute has_element?(lv, "button", "Hoppa över middagen")
+      assert has_element?(lv, "[phx-click=pick_recipe][phx-value-id='#{buns.id}']")
+      refute has_element?(lv, "[phx-click=pick_recipe][phx-value-id='#{dinner.id}']")
+
+      render_click(lv, "pick_recipe", %{"id" => to_string(buns.id)})
+      render_click(lv, "close_slot", %{})
+      assert has_element?(lv, "#slot-sat_dinner [data-role=bake]", "Kanelbullar")
+
+      render_click(lv, "open_slot", %{"slot_key" => "sat_bake"})
+      lv |> element("[data-role=remove-bake]") |> render_click()
+      refute has_element?(lv, "[data-role=bake]")
+    end
+  end
 end

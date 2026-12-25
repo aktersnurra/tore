@@ -129,6 +129,30 @@ defmodule Tore.Mcp.WriteToolsTest do
     assert slot(scope, "sat_dinner").recipe_id == pasta.id
   end
 
+  test "baking: set_dinner with meal bake plans buns for a day, beside its dinner", %{
+    scope: scope
+  } do
+    buns = recipe("Kanelbullar")
+    pasta = recipe("Pasta")
+    {:ok, _} = Planning.assign_recipe(scope, plan(scope), "sat_dinner", pasta.id, 4)
+    args = %{"date" => day(5), "meal" => "bake"}
+
+    result = ok(scope, "set_dinner", Map.put(args, "recipe_id", buns.id))
+
+    assert result["done"] =~ "baking on Saturday"
+    by_mcp!(scope, result)
+    assert slot(scope, "sat_bake").recipe_id == buns.id
+    assert slot(scope, "sat_dinner").recipe_id == pasta.id
+
+    assert %{"bake" => "Kanelbullar", "recipe_title" => "Pasta"} =
+             Enum.at(ok(scope, "get_context", %{})["this_week"], 5)
+
+    assert %{"isError" => true} = call(scope, "change_day", Map.put(args, "action", "skip"))
+
+    by_mcp!(scope, ok(scope, "change_day", Map.put(args, "action", "clear")))
+    assert slot(scope, "sat_bake") == nil
+  end
+
   test "set_days_off marks days off across weeks, and takes them back", %{scope: scope} do
     friday = Date.add(monday(), 4)
     next_monday = Date.add(monday(), 7)
@@ -238,19 +262,26 @@ defmodule Tore.Mcp.WriteToolsTest do
     assert Pantry.list_inventory(scope) == []
   end
 
-  # Two packs of 820 g are 1640 g, and the row remembers a pack, so Hemma can say "2 × 820 g".
-  test "the pantry keeps how much a pack holds, and another pack keeps it", %{scope: scope} do
+  # Two packs of 820 g and one of 600 g are three things at home, not 2240 g of chicken.
+  test "the pantry keeps each package, and one of them can be removed", %{scope: scope} do
     args = %{"name" => "kycklingfilé", "quantity" => 1640, "unit" => "g", "pack_size" => 820}
     by_mcp!(scope, ok(scope, "add_to_pantry", args))
+    more = %{"name" => "kycklingfilé", "quantity" => 600, "unit" => "g"}
+    by_mcp!(scope, ok(scope, "add_to_pantry", more))
 
-    by_mcp!(
-      scope,
-      ok(scope, "add_to_pantry", Map.delete(%{args | "quantity" => 820}, "pack_size"))
-    )
+    amounts = fn ->
+      for item <- Pantry.list_inventory(scope), do: Decimal.to_string(item.quantity, :normal)
+    end
 
-    assert [%{quantity: quantity, pack_size: pack}] = Pantry.list_inventory(scope)
-    assert Decimal.equal?(quantity, 2460)
-    assert Decimal.equal?(pack, 820)
+    assert amounts.() == ["820", "820", "600"]
+
+    [first | _] = Pantry.list_inventory(scope)
+    one = %{"name" => "kycklingfilé", "id" => first.id}
+    by_mcp!(scope, ok(scope, "remove_from_pantry", one))
+    assert amounts.() == ["820", "600"]
+
+    by_mcp!(scope, ok(scope, "remove_from_pantry", %{"name" => "kycklingfilé"}))
+    assert amounts.() == []
   end
 
   test "update_memory keeps a note, and a refused one says why", %{scope: scope} do
@@ -346,6 +377,8 @@ defmodule Tore.Mcp.WriteToolsTest do
           {"change_day", %{"date" => day(2), "action" => "servings"}},
           {"add_to_list", %{"items" => []}},
           {"undo", %{"run_id" => "no-such-run"}},
+          {"add_to_pantry", %{"name" => "ägg", "id" => "the first"}},
+          {"remove_from_pantry", %{"name" => "ägg", "id" => "the first"}},
           {"delete_recipe", %{"recipe_id" => "pasta"}}
         ] do
       assert %{"isError" => true, "content" => [%{"text" => text}]} = call(scope, name, args),

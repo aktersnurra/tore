@@ -52,8 +52,13 @@ defmodule Tore.Harness.Verifier.PantryVerifier do
   defp check_monotonic(scope, items) do
     names = Enum.map(items, & &1.name)
 
+    # With several packages of something, the one seen last is kept, since it's read last.
     current =
-      from(p in PantryItem, where: p.name in ^names, select: {p.name, p.last_seen_at})
+      from(p in PantryItem,
+        where: p.name in ^names,
+        order_by: p.last_seen_at,
+        select: {p.name, p.last_seen_at}
+      )
       |> Repo.all(Tore.Scope.repo_opts(scope))
       |> Map.new()
 

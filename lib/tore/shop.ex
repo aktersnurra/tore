@@ -62,7 +62,8 @@ defmodule Tore.Shop do
 
   @doc """
   For each ingredient key (`Ingredient.to_key/1`), the first meal on the week's plan from `today`
-  on that needs it, a lunch before that day's dinner: `%{date:, title:}`. Derived from the plan,
+  on that needs it, a lunch before that day's dinner and what's baked after it:
+  `%{date:, title:}`. Derived from the plan,
   so a list made by hand gets the same line as one built from it.
   """
   @spec meals_for(Scope.t(), Date.t(), Date.t()) :: %{
@@ -75,7 +76,7 @@ defmodule Tore.Shop do
       for i <- 0..6,
           date = Date.add(week_start, i),
           Date.compare(date, today) != :lt,
-          meal <- [:lunch, :dinner],
+          meal <- [:lunch, :dinner, :bake],
           slot = plan.slots[Tore.Streams.slot_key(date, meal)],
           slot && slot.recipe_id && !slot.skipped && !slot[:leftover],
           do: {date, slot.recipe_id}
@@ -211,6 +212,8 @@ defmodule Tore.Shop do
         {row, Tore.Pantry.PantryItem.effective_belief(row, now, today), name_tokens(row.name)}
       end)
       |> Enum.reject(fn {_row, eff, _tokens} -> eff == :missing end)
+      # Of several packages, the surest speaks for them all.
+      |> Enum.sort_by(fn {row, eff, _tokens} -> {row.name, eff == :uncertain} end)
 
     Enum.map(items, fn item ->
       case match_pantry_row(item.name, pantry) do
@@ -333,7 +336,17 @@ defmodule Tore.Shop do
   def keep_item(%Scope{} = scope, list_id, item_id, user_id),
     do: run(scope, list_id, %Commands.KeepItem{item_id: item_id, kept_by: user_id})
 
-  def check_item(%Scope{} = scope, list_id, item_id, user_id) do
+  @doc """
+  Ticks an item, which puts it away at home. `pack` is what a scanned one holds, for an item the
+  list gives no amount for.
+  """
+  def check_item(
+        %Scope{} = scope,
+        list_id,
+        item_id,
+        user_id,
+        pack \\ %{quantity: nil, unit: nil}
+      ) do
     with {:ok, state} <- EventStore.load(scope, list_id, Decider),
          {:ok, events} <-
            Decider.decide(%Commands.CheckItem{item_id: item_id, checked_by: user_id}, state),
@@ -342,7 +355,8 @@ defmodule Tore.Shop do
       item = Map.get(state.items, item_id)
 
       if item do
-        pantry_checkoff(scope, [%{name: item.name, quantity: item.quantity, unit: item.unit}])
+        %{quantity: quantity, unit: unit} = if item.quantity, do: item, else: pack
+        pantry_checkoff(scope, [%{name: item.name, quantity: quantity, unit: unit}])
         Basics.bought(scope, [item.name], Tore.Clock.today())
       end
 
@@ -394,26 +408,27 @@ defmodule Tore.Shop do
     end
   end
 
-  # Ticks `on_list` (or, with none, puts `name` away), noting the pantry row and the regular buy
-  # as they were.
+  # Ticks `on_list` (or, with none, puts `name` away), noting the pantry row it went to and the
+  # regular buy as they were.
   defp put_away(scope, list_id, name, on_list, user_id) do
-    kept = Pantry.get_by_name(scope, name)
+    before = pantry_images(scope, name)
     basic = Basics.get(scope, name)
 
     if on_list,
       do: {:ok, _} = check_item(scope, list_id, on_list, user_id),
       else: {:ok, _} = Pantry.put_away(scope, name, nil, nil)
 
-    before = if kept, do: Pantry.before_image(kept), else: :absent
-
+    # Of all its packages, the one row that's new or changed is where this one went.
     pantry =
-      case Pantry.get_by_name(scope, name) do
-        %Tore.Pantry.PantryItem{id: item_id} -> {item_id, before}
-        nil -> nil
-      end
+      Enum.find_value(pantry_images(scope, name), fn {id, image} ->
+        if before[id] != image, do: {id, Map.get(before, id, :absent)}
+      end)
 
     %{list_id: list_id, on_list: on_list, pantry: pantry, basic: basic}
   end
+
+  defp pantry_images(scope, name),
+    do: scope |> Pantry.list_by_name(name) |> Map.new(&{&1.id, Pantry.before_image(&1)})
 
   @doc "A buy taken back: the list, the pantry row and the regular buy as they were before it."
   @spec take_back(Scope.t(), bought(), integer()) :: :ok

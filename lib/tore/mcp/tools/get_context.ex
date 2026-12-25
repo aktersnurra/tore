@@ -20,11 +20,12 @@ defmodule Tore.Mcp.Tools.GetContext do
     today's date, diet and allergies (hard limits), this week's mode when it isn't a normal week \
     (how to plan: low effort, budget, use the pantry, more leftovers), what the household has told \
     Tore (memory), \
-    this week's and next week's dinners by date (with a planned `lunch`, and `lunch_day` on \
+    this week's and next week's dinners by date (with a planned `lunch` or `bake`, and `lunch_day` on \
     weekends, holidays and `day_off` days, where a lunch could be offered), each week's budget against its estimate in \
     kronor (`priced` of `total` ingredients have a real price, the rest are guesses), the basics \
-    added to every list, the shopping list, the pantry with best-before dates (approximate), and \
-    what's due.\
+    added to every list, the shopping list, the pantry with best-before dates (approximate; each \
+    package of something bought by weight or volume is a row of its own, with an `id`, so two of \
+    chicken are two packages), and what's due.\
     """
 
   @impl true
@@ -82,6 +83,7 @@ defmodule Tore.Mcp.Tools.GetContext do
         servings: nil,
         pinned: false,
         lunch: nil,
+        bake: nil,
         lunch_day: Tore.Planning.State.lunch_day?(%Tore.Planning.State{}, date),
         day_off: false
       }
@@ -114,10 +116,12 @@ defmodule Tore.Mcp.Tools.GetContext do
 
     for item <- Pantry.list_inventory(scope) do
       %{
+        id: item.id,
         name: item.name,
         quantity: item.quantity,
         unit: item.unit,
         belief: PantryItem.effective_belief(item, now, today),
+        bought_on: item.added_at,
         expires_on: item.expires_at
       }
     end

@@ -17,8 +17,8 @@ defmodule Tore.Mcp.Tools.ChangeDay do
     `pin` keeps the day as it is through any replanning and `unpin` lets it go, `servings` sets \
     how many it's for (give `servings`), and `eat_out` marks the day as eating out (with \
     `place` and the `amount` in kronor, if known). A pinned day only changes by `unpin`. \
-    `meal: "lunch"` changes the day's lunch instead (clear, pin, unpin or servings; a lunch \
-    that isn't happening is cleared, not skipped).\
+    `meal: "lunch"` or `"bake"` changes the day's lunch or baking instead (clear, pin, unpin or \
+    servings; one that isn't happening is cleared, not skipped).\
     """
 
   @impl true
@@ -28,7 +28,7 @@ defmodule Tore.Mcp.Tools.ChangeDay do
       "properties" => %{
         "date" => %{"type" => "string", "format" => "date"},
         "action" => %{"type" => "string", "enum" => @actions},
-        "meal" => %{"type" => "string", "enum" => ["dinner", "lunch"]},
+        "meal" => %{"type" => "string", "enum" => ["dinner", "lunch", "bake"]},
         "servings" => %{"type" => "integer", "minimum" => 1},
         "place" => %{"type" => "string"},
         "amount" => %{"type" => "number", "minimum" => 0}
@@ -63,12 +63,12 @@ defmodule Tore.Mcp.Tools.ChangeDay do
   defp change("servings", _date, _args, _ctx),
     do: {:error, "servings needs servings, a whole number above 0."}
 
-  defp change(action, {_date, :lunch}, _args, _ctx) when action in ~w(skip eat_out),
-    do: {:error, "A lunch isn't skipped or eaten out; clear it instead."}
-
   defp change("skip", {date, :dinner}, _args, ctx), do: {:ok, Dispatch.skip_plan_meal(date, ctx)}
 
   defp change("eat_out", {date, :dinner}, args, ctx),
     do:
       {:ok, Dispatch.mark_eating_out(date, %{place: args["place"], amount: args["amount"]}, ctx)}
+
+  defp change(_skip_or_eat_out, _lunch_or_bake, _args, _ctx),
+    do: {:error, "Only a dinner is skipped or eaten out; clear this instead."}
 end

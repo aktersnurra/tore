@@ -24,7 +24,7 @@ defmodule Tore.Mcp.Tools.SaveRecipe do
     riven"), since the shopping list and pantry match on it; how it's cut or served belongs in a \
     step. Steps are single actions in cooking order, grouped by a \
     `phase` in capitals (MISE EN PLACE, SAUCE, …), with `duration_minutes` for a step that waits. \
-    `recipe_type` puts it in a collection: meal (a dinner, the only kind that's planned), baking, \
+    `recipe_type` puts it in a collection: meal (a dinner), baking (planned beside a dinner), \
     component (sauces, dressings, sides) or assembly. \
     Give `source_url` for a page, and `image_url` for the page's own picture. A recipe the \
     household already has is refused.\

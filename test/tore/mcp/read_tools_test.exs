@@ -92,6 +92,34 @@ defmodule Tore.Mcp.ReadToolsTest do
     assert ok(scope, "get_context")["week_mode"] =~ "Low effort"
   end
 
+  test "get_context tells two packages of the same thing apart" do
+    scope = home_scope()
+    today = Tore.Clock.today()
+
+    for {quantity, days} <- [{600, 1}, {820, 9}] do
+      {:ok, item, :added, nil} =
+        Tore.Pantry.upsert_belief(scope, %{
+          catalogue_name: "Kyckling",
+          quantity: Decimal.new(quantity),
+          unit: "g"
+        })
+
+      {:ok, _} = Tore.Pantry.set_expiry(scope, item.id, Date.add(today, days))
+    end
+
+    context = ok(scope, "get_context")
+    bought = Date.to_iso8601(today)
+
+    assert [
+             %{"id" => one, "quantity" => "600", "unit" => "g", "bought_on" => ^bought},
+             %{"id" => other, "quantity" => "820", "expires_on" => _}
+           ] = context["pantry"]
+
+    assert one != other
+    tomorrow = Date.to_iso8601(Date.add(today, 1))
+    assert "use soon: kyckling (600 g, best before #{tomorrow})" in context["due"]
+  end
+
   test "search_recipes finds by title or ingredient, and lists all without a query" do
     recipe("Pasta med ost")
     recipe("Laxsoppa", [%{name: "Lax", quantity: 400, unit: "g"}])

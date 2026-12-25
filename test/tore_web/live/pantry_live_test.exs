@@ -266,6 +266,32 @@ defmodule ToreWeb.PantryLiveTest do
     end
   end
 
+  test "two packages of the same thing are two rows, each with its own sheet", %{conn: conn} do
+    small = kept("kyckling", "meat", %{quantity: Decimal.new(600), unit: "g"})
+    big = kept("kyckling", "meat", %{quantity: Decimal.new(100), unit: "g"})
+    row = &~s([data-item="#{&1.id}"])
+
+    {:ok, view, html} = live(conn, ~p"/pantry")
+    assert html =~ "2 saker"
+    assert view |> element(row.(small)) |> render() =~ "600 g"
+    assert view |> element(row.(big)) |> render() =~ "100 g"
+
+    # Down to nothing with the other still there: its row goes, and Ångra brings it back.
+    open_sheet(view, big)
+    view |> element(~s(#pantry-item [data-role="less"])) |> render_click()
+    refute has_element?(view, row.(big))
+    refute has_element?(view, "#pantry-item")
+    assert has_element?(view, row.(small))
+
+    view |> element("#undo-bar button", "Ångra") |> render_click()
+    assert view |> element(row.(big)) |> render() =~ "100 g"
+
+    open_sheet(view, big)
+    view |> form("#item-left", %{left: "0"}) |> render_submit()
+    refute has_element?(view, row.(big))
+    assert has_element?(view, "#undo-bar")
+  end
+
   test "a line typed in is put away, with its amount", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/pantry")
 

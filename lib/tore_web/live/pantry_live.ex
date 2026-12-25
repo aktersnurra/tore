@@ -54,12 +54,13 @@ defmodule ToreWeb.PantryLive do
 
   # What's left, as "400 g" or "2"; something that isn't an amount leaves it as it was.
   def handle_event("set_left", %{"id" => id, "left" => text}, socket) do
-    with {:ok, quantity, unit} <- Tore.Shop.parse_amount(text) do
-      {:ok, _item} =
-        Pantry.set_left(socket.assigns.current_scope, String.to_integer(id), quantity, unit)
-    end
+    case Tore.Shop.parse_amount(text) do
+      {:ok, quantity, unit} ->
+        {:noreply, set_left(socket, find_item(socket, String.to_integer(id)), quantity, unit)}
 
-    {:noreply, load(socket)}
+      :error ->
+        {:noreply, load(socket)}
+    end
   end
 
   # − and +: one pack, or a step of its unit, less or more; none left is gone.
@@ -67,8 +68,7 @@ defmodule ToreWeb.PantryLive do
     item = find_item(socket, String.to_integer(id))
     step = item |> step() |> Decimal.mult(String.to_integer(by))
     left = (item.quantity || Decimal.new(0)) |> Decimal.add(step) |> Decimal.max(0)
-    {:ok, _item} = Pantry.set_left(socket.assigns.current_scope, item.id, left, item.unit)
-    {:noreply, load(socket)}
+    {:noreply, set_left(socket, item, left, item.unit)}
   end
 
   # Moved to the freezer, the fridge and so on: the row goes there, and the sheet stays open.
@@ -97,7 +97,7 @@ defmodule ToreWeb.PantryLive do
   def handle_event("gone", %{"id" => id}, socket) do
     item = find_item(socket, String.to_integer(id))
     {:ok, _item} = Pantry.mark_gone(socket.assigns.current_scope, item.id)
-    {:noreply, socket |> undoable(item, gettext("%{name} is used up", name: item.name)) |> load()}
+    {:noreply, socket |> used_up(item) |> load()}
   end
 
   def handle_event("remove", %{"id" => id}, socket) do
@@ -134,6 +134,19 @@ defmodule ToreWeb.PantryLive do
 
   defp find_item(socket, id),
     do: socket.assigns.rows |> Enum.find(&(&1.item.id == id)) |> Map.fetch!(:item)
+
+  # Nothing left of one of several packages takes its row away, so then there's Ångra, as for Slut.
+  defp set_left(socket, item, quantity, unit) do
+    {:ok, _item} = Pantry.set_left(socket.assigns.current_scope, item.id, quantity, unit)
+    socket = load(socket)
+
+    if Enum.any?(socket.assigns.rows, &(&1.item.id == item.id)),
+      do: socket,
+      else: used_up(socket, item)
+  end
+
+  defp used_up(socket, item),
+    do: undoable(socket, item, gettext("%{name} is used up", name: item.name))
 
   # The row as it was, for Ångra; the sheet it came from closes.
   defp undoable(socket, item, text),
@@ -213,7 +226,7 @@ defmodule ToreWeb.PantryLive do
 
   defp sub_line(_item), do: nil
 
-  # Whole packs as packs ("2 × 820 g"), an opened one as packs and the rest ("1 förp + 220 g");
+  # Whole packs as packs ("2 × 12 st"), an opened one as packs and the rest ("1 förp + 220 g");
   # less than a pack, or one pack, is just the amount.
   defp in_packs(%PantryItem{quantity: quantity, pack_size: %Decimal{} = size, unit: unit} = item) do
     packs = quantity |> Decimal.div_int(size) |> Decimal.to_integer()

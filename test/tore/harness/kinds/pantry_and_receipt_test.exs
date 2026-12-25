@@ -35,16 +35,56 @@ defmodule Tore.Harness.Kinds.PantryAndReceiptTest do
       assert names() == []
     end
 
-    test "undo puts a row's pack size back" do
+    test "undo puts a pile's pack size back" do
       ctx = %{scope: home_scope(), actor: :user}
-      Tore.Capture.Dispatch.add_to_pantry("kyckling", 820, "g", ctx, nil, 820)
-      bumped = Tore.Capture.Dispatch.add_to_pantry("kyckling", 500, "g", ctx, nil, 500)
+      Tore.Capture.Dispatch.add_to_pantry("ägg", 12, "st", ctx, nil, 12)
+      bumped = Tore.Capture.Dispatch.add_to_pantry("ägg", 6, "st", ctx, nil, 6)
       assert [%{pack_size: pack}] = inventory()
-      assert Decimal.equal?(pack, 500)
+      assert Decimal.equal?(pack, 6)
 
       {:ok, _} = Runs.revert(home_scope(), bumped.run_stream_id)
       assert [%{pack_size: pack}] = inventory()
-      assert Decimal.equal?(pack, 820)
+      assert Decimal.equal?(pack, 12)
+    end
+
+    test "two packs at once are two rows, and undo takes both away and only them" do
+      ctx = %{scope: home_scope(), actor: :user}
+      Tore.Capture.Dispatch.add_to_pantry("kyckling", 600, "g", ctx)
+      before = inventory()
+
+      packs = Tore.Capture.Dispatch.add_to_pantry("kyckling", 1640, "g", ctx, nil, 820)
+      assert length(inventory()) == 3
+
+      {:ok, _} = Runs.revert(home_scope(), packs.run_stream_id)
+      assert inventory() == before
+    end
+
+    test "removing by name takes every package, or the one with the id, and undo brings them back" do
+      ctx = %{scope: home_scope(), actor: :user}
+      Tore.Capture.Dispatch.add_to_pantry("kyckling", 600, "g", ctx)
+      Tore.Capture.Dispatch.add_to_pantry("kyckling", 820, "g", ctx)
+      before = home_scope() |> Pantry.list_inventory()
+
+      all = Tore.Capture.Dispatch.remove_from_pantry("kyckling", ctx)
+      assert inventory() == []
+      {:ok, _} = Runs.revert(home_scope(), all.run_stream_id)
+      assert Enum.map(Pantry.list_inventory(home_scope()), & &1.id) == Enum.map(before, & &1.id)
+
+      [small, big] = before
+      one = Tore.Capture.Dispatch.remove_from_pantry("kyckling", ctx, small.id)
+      assert Enum.map(Pantry.list_inventory(home_scope()), & &1.id) == [big.id]
+      {:ok, _} = Runs.revert(home_scope(), one.run_stream_id)
+      assert length(inventory()) == 2
+    end
+
+    test "a package removed comes back beside one bought since" do
+      ctx = %{scope: home_scope(), actor: :user}
+      Tore.Capture.Dispatch.add_to_pantry("kyckling", 600, "g", ctx)
+      removed = Tore.Capture.Dispatch.remove_from_pantry("kyckling", ctx)
+      Tore.Capture.Dispatch.add_to_pantry("kyckling", 820, "g", ctx)
+
+      {:ok, _} = Runs.revert(home_scope(), removed.run_stream_id)
+      assert length(inventory()) == 2
     end
 
     test "undo puts a bumped item back exactly as it was" do

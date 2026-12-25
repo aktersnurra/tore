@@ -372,20 +372,20 @@ defmodule ToreWeb.ShopLiveTest do
       {:ok, view, _} = live(conn, ~p"/shop")
       add(view, "2 st gurka")
       id = item_id_from_render(view)
-      assert Tore.Pantry.get_by_name(home_scope(), "gurka") == nil
+      assert Tore.Pantry.list_by_name(home_scope(), "gurka") == []
 
       view
       |> element(row("gurka") <> ~s( button[data-tick="#{id}"][aria-checked]))
       |> render_click()
 
       refute has_element?(view, ~s([data-item-name="gurka"]))
-      assert %{name: "gurka"} = Tore.Pantry.get_by_name(home_scope(), "gurka")
+      assert [%{name: "gurka"}] = Tore.Pantry.list_by_name(home_scope(), "gurka")
       assert view |> element("#undo-bar") |> render() =~ "gurka lagd hemma"
 
       view |> element("#undo-bar button", "Ångra") |> render_click()
 
       assert view |> element(row("gurka")) |> render() =~ "2 st"
-      assert Tore.Pantry.get_by_name(home_scope(), "gurka") == nil
+      assert Tore.Pantry.list_by_name(home_scope(), "gurka") == []
       refute has_element?(view, "#undo-bar")
     end
 

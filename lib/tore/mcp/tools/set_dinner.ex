@@ -1,5 +1,5 @@
 defmodule Tore.Mcp.Tools.SetDinner do
-  @moduledoc "Puts a recipe on a day's dinner, or its lunch, as Capture's `set_plan_slot` does."
+  @moduledoc "Puts a recipe on a day: its dinner, its lunch or its baking, as Capture's `set_plan_slot`."
   @behaviour Tore.Mcp.Tool
 
   alias Tore.Capture.Dispatch
@@ -12,8 +12,9 @@ defmodule Tore.Mcp.Tools.SetDinner do
   def description,
     do: """
     Puts a recipe on a day's dinner, replacing what was there, or on its lunch with \
-    `meal: "lunch"` (only when they ask for a lunch). A pinned day stays as it is. Servings \
-    default to 4.\
+    `meal: "lunch"` (only when they ask for a lunch). Buns, bread and cakes aren't a dinner: \
+    `meal: "bake"` plans them for the day beside its dinner. A pinned day stays as it is. \
+    Servings default to 4.\
     """
 
   @impl true
@@ -23,7 +24,7 @@ defmodule Tore.Mcp.Tools.SetDinner do
       "properties" => %{
         "date" => %{"type" => "string", "format" => "date"},
         "recipe_id" => %{"type" => "integer"},
-        "meal" => %{"type" => "string", "enum" => ["dinner", "lunch"]},
+        "meal" => %{"type" => "string", "enum" => ["dinner", "lunch", "bake"]},
         "servings" => %{"type" => "integer", "minimum" => 1}
       },
       "required" => ["date", "recipe_id"],

@@ -13,7 +13,8 @@ defmodule Tore.Pantry.PantryItem do
     field :name, :string
     field :quantity, :decimal
     field :unit, :string
-    # How much one pack holds, in `unit`, so 1640 g shows as two packs of 820 g.
+    # How much one pack holds, in `unit`, so 24 eggs show as two packs of 12. Packs by weight or
+    # volume are a row each (`Tore.Pantry.Packs`), so only a pile has it, and rows from before that.
     field :pack_size, :decimal
     field :category, :string
     # Where it's kept, when the household moved it from where its section puts it (`kept_in/1`).

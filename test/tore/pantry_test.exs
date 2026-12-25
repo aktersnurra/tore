@@ -125,7 +125,7 @@ defmodule Tore.PantryTest do
       Pantry.upsert_belief(home_scope(), %{
         catalogue_name: "Mjölk",
         quantity: Decimal.new(1),
-        unit: "L",
+        unit: "st",
         provenance: "belief"
       })
 
@@ -133,55 +133,55 @@ defmodule Tore.PantryTest do
       Pantry.upsert_belief(home_scope(), %{
         catalogue_name: "Mjölk",
         quantity: Decimal.new(1),
-        unit: "L",
+        unit: "st",
         provenance: "receipt"
       })
 
     assert bumped.belief == "probable"
   end
 
-  test "upsert_belief/1 bump sums quantities when units match" do
+  test "upsert_belief/1 bump sums what's counted, when units match" do
     {:ok, _, _, _} =
       Pantry.upsert_belief(home_scope(), %{
-        catalogue_name: "Milk",
+        catalogue_name: "Eggs",
         quantity: Decimal.new(1),
-        unit: "L",
+        unit: "st",
         provenance: "manual"
       })
 
     {:ok, bumped, :bumped, _} =
       Pantry.upsert_belief(home_scope(), %{
-        catalogue_name: "Milk",
+        catalogue_name: "Eggs",
         quantity: Decimal.new(2),
-        unit: "L",
+        unit: "st",
         provenance: "receipt"
       })
 
     assert Decimal.equal?(bumped.quantity, Decimal.new(3))
-    assert bumped.unit == "L"
+    assert bumped.unit == "st"
   end
 
   test "upsert_belief/1 bump does NOT sum quantities when units conflict" do
     {:ok, existing, _, _} =
       Pantry.upsert_belief(home_scope(), %{
-        catalogue_name: "Milk",
-        quantity: Decimal.new(1),
-        unit: "L",
+        catalogue_name: "Eggs",
+        quantity: Decimal.new(6),
+        unit: "st",
         provenance: "manual"
       })
 
     {:ok, bumped, :bumped, _} =
       Pantry.upsert_belief(home_scope(), %{
-        catalogue_name: "Milk",
-        quantity: Decimal.new(500),
-        unit: "ml",
+        catalogue_name: "Eggs",
+        quantity: Decimal.new(1),
+        unit: "förp",
         provenance: "receipt"
       })
 
     # Existing quantity wins; the signal (we saw it again) still
     # refreshes last_seen_at / provenance / belief.
     assert Decimal.equal?(bumped.quantity, existing.quantity)
-    assert bumped.unit == "L"
+    assert bumped.unit == "st"
     assert bumped.provenance == "receipt"
     assert DateTime.compare(bumped.last_seen_at, existing.last_seen_at) in [:gt, :eq]
   end
@@ -211,7 +211,7 @@ defmodule Tore.PantryTest do
       Pantry.upsert_belief(home_scope(), %{
         catalogue_name: "Smör",
         quantity: Decimal.new(1),
-        unit: "kg",
+        unit: "st",
         provenance: "vision"
       })
 
@@ -219,7 +219,7 @@ defmodule Tore.PantryTest do
       Pantry.upsert_belief(home_scope(), %{
         catalogue_name: "Smör",
         quantity: Decimal.new(1),
-        unit: "kg",
+        unit: "st",
         provenance: "belief"
       })
 
@@ -580,6 +580,232 @@ defmodule Tore.PantryTest do
                "färsk",
                "utan datum"
              ]
+    end
+  end
+
+  # Chicken of 600 g and chicken of 820 g are two things at home, not one lump of chicken.
+  describe "packages" do
+    defp comes_in(name, quantity, unit, attrs \\ %{}) do
+      {:ok, item, _change, _before} =
+        Pantry.upsert_belief(
+          home_scope(),
+          Map.merge(
+            %{
+              catalogue_name: name,
+              category: "meat",
+              quantity: quantity && Decimal.new(quantity),
+              unit: unit,
+              provenance: "manual"
+            },
+            attrs
+          )
+        )
+
+      item
+    end
+
+    # Oldest first: `{amount, unit, belief}`.
+    defp rows(name) do
+      for item <- Pantry.list_inventory(home_scope()), item.name == name do
+        {item.quantity && Decimal.to_string(item.quantity, :normal), item.unit, item.belief}
+      end
+    end
+
+    defp images,
+      do: home_scope() |> Pantry.list_inventory() |> Map.new(&{&1.id, Pantry.before_image(&1)})
+
+    defp use(name, quantity, unit),
+      do: %{name: name, quantity: quantity && Decimal.new(quantity), unit: unit}
+
+    test "each keeps its own amount, date and place" do
+      small = comes_in("Kyckling", "600", "g")
+      {:ok, _} = Pantry.set_expiry(home_scope(), small.id, Date.add(Tore.Clock.today(), 2))
+      {:ok, _} = Pantry.move(home_scope(), small.id, "freezer")
+      big = comes_in("Kyckling", "820", "g", %{shelf_life_days: 5})
+
+      assert rows("kyckling") == [{"600", "g", "confirmed"}, {"820", "g", "confirmed"}]
+      assert big.place == nil
+      # Setting the first one's date taught that chicken keeps two days.
+      assert big.expires_at == Date.add(Tore.Clock.today(), 2)
+      assert big.expires_source == "estimate"
+    end
+
+    test "produce is one pile, by weight too" do
+      comes_in("Potatis", "1", "kg", %{category: "produce"})
+      comes_in("Potatis", "1", "kg", %{category: "produce"})
+
+      assert rows("potatis") == [{"2", "kg", "confirmed"}]
+    end
+
+    test "what's counted, or has no amount, goes on the pile, not on a package" do
+      comes_in("Kyckling", "820", "g")
+      # Only a package at home: it says there's chicken, and nothing of how much.
+      comes_in("Kyckling", "2", nil)
+      comes_in("Kyckling", nil, nil)
+      assert rows("kyckling") == [{"820", "g", "confirmed"}]
+    end
+
+    test "one that's used up gives its row to the next, which is new" do
+      old = comes_in("Kyckling", "600", "g", %{shelf_life_days: 5})
+      {:ok, _} = Pantry.move(home_scope(), old.id, "freezer")
+      {:ok, _} = Pantry.mark_gone(home_scope(), old.id)
+
+      new = comes_in("Kyckling", "820", "g", %{provenance: "grocery_checkoff"})
+
+      assert new.id == old.id
+      assert rows("kyckling") == [{"820", "g", "probable"}]
+      assert {new.place, new.expires_at} == {nil, Date.add(Tore.Clock.today(), 5)}
+    end
+
+    test "a pile that's used up starts over too, with what came in" do
+      eggs = comes_in("Ägg", "6", "st")
+      {:ok, _} = Pantry.mark_gone(home_scope(), eggs.id)
+      comes_in("Ägg", "12", "st")
+      assert rows("ägg") == [{"12", "st", "confirmed"}]
+
+      {:ok, _} = Pantry.mark_gone(home_scope(), eggs.id)
+      comes_in("Ägg", nil, nil)
+      # How many is anyone's guess, so none is made.
+      assert rows("ägg") == [{nil, "st", "confirmed"}]
+    end
+
+    test "milk nobody said was finished gives its row to the next once it's likely drunk" do
+      :ok = Tore.Basics.ask(home_scope(), [%{name: "Mjölk"}])
+      milk = comes_in("Mjölk", "1", "l")
+      seen = DateTime.utc_now() |> DateTime.add(-15, :day) |> DateTime.truncate(:second)
+      {:ok, _} = milk |> Ecto.Changeset.change(last_seen_at: seen) |> Repo.update()
+
+      comes_in("Mjölk", "1.5", "l")
+      assert rows("mjölk") == [{"1.5", "l", "confirmed"}]
+    end
+
+    test "bring_in/2 makes equal packs a row each, and a photo of them seen again adds none" do
+      packs = %{
+        catalogue_name: "Kyckling",
+        category: "meat",
+        quantity: Decimal.new(1640),
+        unit: "g",
+        pack_size: Decimal.new(820),
+        provenance: "manual"
+      }
+
+      assert {:ok, [{one, :added, nil}, {other, :added, nil}]} =
+               Pantry.bring_in(home_scope(), packs)
+
+      assert one.id != other.id
+      assert rows("kyckling") == [{"820", "g", "confirmed"}, {"820", "g", "confirmed"}]
+
+      assert {:ok, [{_, :bumped, _}, {_, :bumped, _}]} =
+               Pantry.bring_in(home_scope(), %{packs | provenance: "vision"})
+
+      assert length(rows("kyckling")) == 2
+    end
+
+    test "a photo of one of several confirms it; another amount is another package" do
+      comes_in("Kyckling", "600", "g")
+      big = comes_in("Kyckling", "820", "g")
+
+      assert comes_in("Kyckling", "0.82", "kg", %{provenance: "vision"}).id == big.id
+      assert length(rows("kyckling")) == 2
+
+      comes_in("Kyckling", "500", "g", %{provenance: "vision"})
+      assert length(rows("kyckling")) == 3
+    end
+
+    test "see_item/3 says what's left of one of them" do
+      small = comes_in("Kyckling", "600", "g")
+      comes_in("Kyckling", "820", "g")
+
+      assert {:ok, %{quantity: left}, :bumped, before} =
+               Pantry.see_item(home_scope(), small.id, %{
+                 quantity: Decimal.new(200),
+                 unit: "g",
+                 provenance: "vision"
+               })
+
+      assert Decimal.equal?(left, 200)
+      assert Decimal.equal?(before.quantity, 600)
+      assert rows("kyckling") == [{"200", "g", "confirmed"}, {"820", "g", "confirmed"}]
+
+      assert Pantry.see_item(home_scope(), -1, %{provenance: "vision"}) == {:error, :not_found}
+    end
+
+    test "a dinner takes from the one that goes off first, then the next, and undo is exact" do
+      old = comes_in("Kyckling", "820", "g")
+      soon = comes_in("Kyckling", "600", "g")
+      {:ok, _} = Pantry.set_expiry(home_scope(), soon.id, Date.add(Tore.Clock.today(), 1))
+      before = images()
+
+      used = Pantry.use_up(home_scope(), [use("kyckling", "1", "kg")])
+
+      # 600 g and then 400 g; the empty one's row is gone, since there's chicken left.
+      assert rows("kyckling") == [{"420", "g", "confirmed"}]
+
+      assert [{old.id, false}, {soon.id, false}] ==
+               used |> Enum.map(&{&1.id, &1.gone}) |> Enum.sort()
+
+      :ok = Pantry.put_back(home_scope(), used)
+      assert images() == before
+
+      # All of it: one row stays, to say it's gone, and only that one ran out.
+      used = Pantry.use_up(home_scope(), [use("kyckling", "2", "kg")])
+      assert [{_, _, "missing"}] = rows("kyckling")
+      assert [%{name: "kyckling"}] = Enum.filter(used, & &1.gone)
+      assert Pantry.at_home(home_scope(), ["kyckling"]).missing == ["kyckling"]
+
+      :ok = Pantry.put_back(home_scope(), used)
+      assert images() == before
+    end
+
+    test "a dinner that doesn't say how much uses up one package, not all of them" do
+      comes_in("Kyckling", "600", "g")
+      comes_in("Kyckling", "820", "g")
+
+      Pantry.use_up(home_scope(), [use("kyckling", nil, nil)])
+      assert rows("kyckling") == [{"820", "g", "confirmed"}]
+    end
+
+    test "one marked gone leaves the others, and restore_item/3 brings it back" do
+      small = comes_in("Kyckling", "600", "g")
+      big = comes_in("Kyckling", "820", "g")
+      before = images()
+
+      assert {:ok, %{belief: "missing"}} = Pantry.mark_gone(home_scope(), small.id)
+      assert rows("kyckling") == [{"820", "g", "confirmed"}]
+
+      {:ok, _} = Pantry.mark_gone(home_scope(), big.id)
+      assert rows("kyckling") == [{"820", "g", "missing"}]
+
+      for {id, image} <- before, do: :ok = Pantry.restore_item(home_scope(), id, image)
+      assert images() == before
+    end
+
+    test "Tore is unsure of something only when it's unsure of every one of them" do
+      old = comes_in("Kyckling", "600", "g", %{provenance: "belief"})
+      new = comes_in("Kyckling", "820", "g")
+      assert Pantry.at_home(home_scope(), ["kyckling"]).unsure == []
+
+      {:ok, _} = new |> Ecto.Changeset.change(belief: "uncertain") |> Repo.update()
+      assert [%{name: "kyckling", id: id}] = Pantry.at_home(home_scope(), ["kyckling"]).unsure
+      assert id == new.id
+
+      # Yes, there is some: that settles it.
+      {:ok, _} = Pantry.confirm_item(home_scope(), id)
+      assert Pantry.at_home(home_scope(), ["kyckling"]).unsure == []
+      assert old.id != id
+    end
+
+    test "a name finds all its packages, and two names are still a question" do
+      comes_in("Kyckling", "600", "g")
+      comes_in("Kyckling", "820", "g")
+      assert {:ok, [_, _]} = Pantry.find_by_name_fuzzy(home_scope(), "kyckling")
+      assert [_, _] = Pantry.list_by_name(home_scope(), "Kyckling")
+      assert Pantry.list_by_name(home_scope(), "lax") == []
+
+      comes_in("Rökt kyckling", "200", "g")
+
+      assert {:ambiguous, items} = Pantry.find_by_name_fuzzy(home_scope(), "kyckling")
+      assert Enum.map(items, & &1.name) == ["kyckling", "rökt kyckling"]
     end
   end
 

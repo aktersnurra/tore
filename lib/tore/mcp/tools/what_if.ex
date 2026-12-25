@@ -17,7 +17,7 @@ defmodule Tore.Mcp.Tools.WhatIf do
     do: """
     What the week's shop would cost if its plan changed, next to what it costs now: expected \
     kronor, an 80 % range and the risk of going over budget when the forecast gives them. Each \
-    change puts a recipe on a day's dinner (or lunch, with `meal: "lunch"`), or clears it with \
+    change puts a recipe on a day's dinner (or its lunch or baking, with `meal`), or clears it with \
     `recipe_id: null`, which then counts as an open day. All changes must be in one week. \
     Nothing is saved; use set_dinner or change_day for that.\
     """
@@ -35,7 +35,7 @@ defmodule Tore.Mcp.Tools.WhatIf do
             "properties" => %{
               "date" => %{"type" => "string", "format" => "date"},
               "recipe_id" => %{"type" => ["integer", "null"]},
-              "meal" => %{"type" => "string", "enum" => ["dinner", "lunch"]},
+              "meal" => %{"type" => "string", "enum" => ["dinner", "lunch", "bake"]},
               "servings" => %{"type" => "integer", "minimum" => 1}
             },
             "required" => ["date", "recipe_id"],

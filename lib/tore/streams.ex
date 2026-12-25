@@ -26,22 +26,26 @@ defmodule Tore.Streams do
   def monday(%Date{} = date), do: Date.add(date, 1 - Date.day_of_week(date))
 
   @doc """
-  The slot key for `date`'s weekday and `meal`, dinner unless lunch is asked for.
+  The slot key for `date`'s weekday and `meal`: dinner unless another is asked for. A bake isn't a
+  meal, but it's planned on a day and shopped for like one.
 
       iex> Tore.Streams.slot_key(~D[2026-06-15])
       "mon_dinner"
 
       iex> Tore.Streams.slot_key(~D[2026-06-21], :lunch)
       "sun_lunch"
+
+      iex> Tore.Streams.slot_key(~D[2026-06-20], :bake)
+      "sat_bake"
   """
-  @type meal :: :dinner | :lunch
+  @type meal :: :dinner | :lunch | :bake
 
   @spec slot_key(Date.t(), meal()) :: String.t()
-  def slot_key(%Date{} = date, meal \\ :dinner) when meal in [:dinner, :lunch],
+  def slot_key(%Date{} = date, meal \\ :dinner) when meal in [:dinner, :lunch, :bake],
     do: "#{Enum.at(@days, Date.day_of_week(date) - 1)}_#{meal}"
 
   @doc """
-  Where a slot falls in the week, for ordering: its day, then lunch before dinner.
+  Where a slot falls in the week, for ordering: its day, then lunch, dinner and what's baked.
 
       iex> Tore.Streams.slot_order("sat_lunch") < Tore.Streams.slot_order("sat_dinner")
       true
@@ -49,11 +53,18 @@ defmodule Tore.Streams do
       iex> Tore.Streams.slot_order("fri_dinner") < Tore.Streams.slot_order("sat_lunch")
       true
   """
-  @spec slot_order(String.t()) :: {non_neg_integer(), 0 | 1}
+  @meal_order %{"lunch" => 0, "dinner" => 1, "bake" => 2}
+
+  @spec slot_order(String.t()) :: {non_neg_integer(), 0..2}
   def slot_order(slot_key) do
     [day, meal] = String.split(slot_key, "_", parts: 2)
-    {Enum.find_index(@days, &(&1 == day)) || length(@days), if(meal == "lunch", do: 0, else: 1)}
+    {Enum.find_index(@days, &(&1 == day)) || length(@days), Map.fetch!(@meal_order, meal)}
   end
+
+  @doc "The recipes a slot is planned from: baking for a bake, else dishes."
+  @spec recipe_type(String.t()) :: :meal | :baking
+  def recipe_type(slot_key),
+    do: if(String.ends_with?(slot_key, "_bake"), do: :baking, else: :meal)
 
   @doc "The ISO week number of `date`."
   @spec week_number(Date.t()) :: 1..53

@@ -3,8 +3,9 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
   Items go into the pantry when they are seen at home (pi reading a photo of a shelf or the
   fridge), from a ticked shopping item, a scanned barcode, or by hand, and come out by hand.
   `ctx` holds `:channel` (`:seen`, `:grocery_checkoff`, `:barcode` or `:manual`) and `:items`.
-  An item with an `:item_id` removes that row. A seen item's quantity is what's there now, and it
-  may carry a printed `:expires_on` and a `:shelf_life_days` guess (`Tore.Pantry.upsert_belief/2`).
+  A seen item's quantity is what's there now, and it may carry a printed `:expires_on` and a
+  `:shelf_life_days` guess (`Tore.Pantry.upsert_belief/2`). An `:item_id` names one row, one of
+  several packages perhaps: seen, it's that one there's so much left of; otherwise it's removed.
 
   No name asks a model: `Tore.Pantry.Match` lands it on the ingredient with its key or a name
   learned for one, and an unknown name is kept as written, so `Tore.Pantry.upsert_belief/2`
@@ -75,11 +76,8 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
   def apply_proposal(%PantryBeliefUpdate{items: items} = update, %{scope: scope}) do
     Enum.reduce_while(items, {:ok, []}, fn item, {:ok, steps} ->
       case write(scope, item) do
-        {:ok, row, :added, nil} ->
-          {:cont, {:ok, [{:restore_pantry_item, row.id, :absent} | steps]}}
-
-        {:ok, row, change, before} when change in [:bumped, :removed] ->
-          {:cont, {:ok, [{:restore_pantry_item, row.id, before} | steps]}}
+        {:ok, changes} ->
+          {:cont, {:ok, Enum.reduce(changes, steps, &[undo_step(&1) | &2])}}
 
         {:error, _} = error ->
           {:halt, error}
@@ -91,6 +89,12 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
     end
   end
 
+  defp undo_step({row, :added, nil}), do: {:restore_pantry_item, row.id, :absent}
+
+  defp undo_step({row, change, before}) when change in [:bumped, :removed],
+    do: {:restore_pantry_item, row.id, before}
+
+  # What it did to each row it touched: several equal packs are a row each.
   defp write(scope, %{change: :removed, item_id: id}) do
     case Repo.get(Tore.Pantry.PantryItem, id, Scope.repo_opts(scope)) do
       nil ->
@@ -98,11 +102,16 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
 
       row ->
         :ok = Pantry.remove_item(scope, id)
-        {:ok, row, :removed, Pantry.before_image(row)}
+        {:ok, [{row, :removed, Pantry.before_image(row)}]}
     end
   end
 
-  defp write(scope, item), do: Pantry.upsert_belief(scope, item)
+  defp write(scope, %{change: :bumped, item_id: id} = item) do
+    with {:ok, row, :bumped, before} <- Pantry.see_item(scope, id, item),
+         do: {:ok, [{row, :bumped, before}]}
+  end
+
+  defp write(scope, item), do: Pantry.bring_in(scope, item)
 
   # Each line is marked with where it came from.
   defp artifact(items, channel) do
@@ -113,7 +122,7 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
         Enum.map(items, fn it ->
           %{
             name: it[:name] || it["name"],
-            change: if(it[:item_id], do: :removed, else: :added),
+            change: change(it[:item_id], channel),
             quantity: it[:quantity] || it["quantity"],
             unit: it[:unit] || it["unit"],
             pack_size: it[:pack_size],
@@ -127,6 +136,10 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
         end)
     }
   end
+
+  defp change(nil, _channel), do: :added
+  defp change(_item_id, :seen), do: :bumped
+  defp change(_item_id, _channel), do: :removed
 
   defp provenance(:grocery_checkoff), do: "grocery_checkoff"
   defp provenance(:manual), do: "manual"

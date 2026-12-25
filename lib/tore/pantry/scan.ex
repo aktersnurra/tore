@@ -85,7 +85,7 @@ defmodule Tore.Pantry.Scan do
         end
 
       item ->
-        with {:ok, _} <- Shop.check_item(scope, list_id, item.id, user_id),
+        with {:ok, _} <- Shop.check_item(scope, list_id, item.id, user_id, pack),
              do: {:ok, %{name: item.name, change: :ticked, item_id: item.id}}
     end
   end

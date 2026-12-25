@@ -1,7 +1,10 @@
 import { T } from "./core";
+import { pantry, tag } from "./pantry";
 
-/* Bordet: the whole app is one kitchen you look down on. The week is seven plates on a table, what's at home stands on
-   the shelf above it, and the bag, the recipe book and a pan wait on the counter. You lean in on what you touch.
+/* Bordet: the whole app is one kitchen you look down on. The week is seven plates on a table, with a smaller one where
+   there's a lunch too. What's baked has a stand of its own at the corner. What's at home stands on the shelf above and
+   in the fridge and cupboards over it (`pantry.js`), and the bag, the recipe book and a pan wait on the counter. You
+   lean in on what you touch.
 
    The page (`ToreWeb.KitchenLive`) owns what is true. The table moves things at once when they're touched, tells the
    page, and is set again from what the page answers (`update`). */
@@ -17,6 +20,16 @@ const SEATS = [
     s: 23,
   })),
 ];
+// A lunch is a small plate before its dinner, going round. Tonight's makes room for it.
+const LUNCHES = [
+  { x: -19.5, y: 1, s: 14 },
+  ...Array.from({ length: 6 }, (_, i) => ({
+    x: 36.5 * Math.sin((i * 60 - 27) * RAD),
+    y: -36.5 * Math.cos((i * 60 - 27) * RAD),
+    s: 13,
+  })),
+];
+const BESIDE = { x: 3, y: 0, s: 34 };
 // Where things stand: on a phone the counter is below the table, on a wide screen on either side of it.
 const TALL = {
   table: [0, -3],
@@ -25,16 +38,18 @@ const TALL = {
   book: [0, 63],
   pan: [33, 62],
   make: [27, 81],
+  stand: [41, 35.5, 17],
   lean: { x: 0, y: -38, s: 66, r: 50, squash: .86 },
   dial: { x: 0, y: -41 },
 };
 const WIDE = {
   table: [0, 4],
   shelf: { y: -52.5, from: -84, step: 12, n: 15, board: -44, w: 186 },
-  bag: [-72, 33],
+  bag: [-72, 40],
   book: [70, -14],
   pan: [70, 27],
   make: [73, 46],
+  stand: [-72, 6, 20],
   lean: { x: -46, y: -4, s: 62, r: 46, squash: 1 },
   dial: { x: -45, y: 2 },
 };
@@ -48,16 +63,94 @@ const BOOK =
 
 export const mount = (root, page) => {
   let scene = page.read("scene"), days = scene.days, W = 100, H = 205, P = TALL, wide = false;
-  let open = null, // what is leaned in over: a day, "bag", "home", "book", or null
+  let open = null, // what is leaned in over: a spot, "bag", "home", "book", or null
     moving = null, // a plate that waits for the day it goes to
     placing = null, // a dish that waits for a day
+    carrying = null, // a plate in the hand
+    asked = null, // a lunch being chosen, where there was none
     laid = null, // the dinner that is being timed
     stove = null; // the dinner on the stove
   const plates = {}, extras = T.kept("sides") || {}, chosen = {};
   const cam = el("div.cam"), hud = el("div.hud"), near = el("div.near-plate"), bubble = el("div.bubble");
   root.classList.add("tb");
   bubble.setAttribute("aria-live", "polite");
-  const day = (key) => days.find((d) => d.key === key);
+  /* ---- the spots: a day's dinner, its lunch, and what's baked. A day is its dinner, and the others are named after
+     it: "2026-12-26", "2026-12-26-lunch", "2026-12-26-bake". ---- */
+  let spots = new Map();
+  const day = (key) => spots.get(key);
+  const isBake = (id) => dishes[id]?.type === "baking";
+  const dateOf = (key) => key.slice(0, 10);
+  const lunchOf = (key) => day(`${dateOf(key)}-lunch`);
+  // Tonight is only for dinner.
+  const byDay = (name) => name.replace(/^i ?kväll/, "i dag").replace(/^I ?kväll/, "I dag");
+  const lay0 = () => {
+    spots = new Map();
+    days.forEach((d, i) => {
+      const today = byDay(d.name) !== d.name, key = `${d.key}-lunch`;
+      spots.set(d.key, Object.assign(d, { meal: "dinner", i }));
+      spots.set(key, {
+        key,
+        meal: "lunch",
+        i,
+        name: `till lunch ${byDay(d.name)}`,
+        flag: "Lunch",
+        dish: d.lunch?.dish || null,
+        done: !!d.lunch?.done,
+        // On a free day an empty plate is set out, while there's still time for lunch.
+        offered: d.lunch_day && !(today && T.today > 14 * 60),
+      });
+    });
+    for (const b of scene.bakes || []) {
+      spots.set(b.key, { ...b, meal: "bake", name: byDay(b.name), flag: byDay(b.flag) });
+    }
+    if (![...spots.values()].some((q) => q.meal === "bake")) standFor(bakeDay());
+  };
+  // The stand, for something baked that day.
+  const standFor = (d) => {
+    const key = `${d.key}-bake`;
+    if (!spots.has(key)) {
+      spots.set(key, {
+        key,
+        meal: "bake",
+        day: d.key,
+        name: byDay(d.name),
+        flag: byDay(d.flag),
+        dish: null,
+        done: false,
+      });
+    }
+    return key;
+  };
+  // Baking is for a free day that has none yet, or the first day that hasn't.
+  const bakeDay = () => {
+    const none = days.filter((d) => !day(`${d.key}-bake`)?.dish);
+    return none.find((d) => d.lunch_day) || none[0] || days[0];
+  };
+  const shown = () =>
+    [...spots.values()].filter((q) =>
+      q.meal === "lunch"
+        ? q.dish || q.offered || q.key === asked || waiting()
+        : q.meal !== "bake" || q.dish || ![...spots.values()].some((z) => z.meal === "bake" && z.dish)
+    );
+  // A dish is on its way somewhere: a lunch could be the place for it, unless it's something baked.
+  const waiting = () =>
+    carrying ? carrying !== "bake" : moving ? day(moving)?.meal !== "bake" : !!placing && !isBake(placing.id);
+  const hasLunch = (d) => {
+    const q = lunchOf(d.key);
+    return !!(q && (q.dish || q.offered || q.key === asked || waiting()));
+  };
+  // Where a spot is, in the camera's unit.
+  const seatOf = (q) => {
+    if (q.meal === "bake") {
+      const n = [...spots.values()].filter((z) => z.meal === "bake" && z.dish).findIndex((z) =>
+          z.key === q.key
+        ),
+        [x, y, size] = P.stand;
+      return { x: x - Math.max(0, n) * 4, y: y - Math.max(0, n) * 5, s: size };
+    }
+    const c = q.meal === "lunch" ? LUNCHES[q.i] : q.i === 0 && hasLunch(q) ? BESIDE : SEATS[q.i];
+    return { x: c.x + P.table[0], y: c.y + P.table[1], s: c.s };
+  };
   const at = (n, x, y) => {
     n.style.setProperty("--x", x);
     n.style.setProperty("--y", y);
@@ -145,59 +238,92 @@ export const mount = (root, page) => {
   const cloth = el("div.cloth");
   cam.append(cloth);
   const flags = {};
-  const put = (p, i) => {
-    const s = SEATS[i];
-    at(p, s.x + P.table[0], s.y + P.table[1]);
+  const put = (p, q) => {
+    const s = seatOf(q);
+    at(p, s.x, s.y);
     p.style.setProperty("--s", s.s);
+    p.classList.toggle("lunch", q.meal === "lunch");
+    p.classList.toggle("stand", q.meal === "bake");
   };
   const face = (p, d) => {
     const dish = dishes[d.dish], beside = dish ? (extras[d.key] || []).filter((k) => dishes[k]) : [];
     p.replaceChildren(
-      ...beside.map((k, i) =>
-        el("span.xtra", { style: { "--a": `${[-52, 52, 128][i]}deg` } }, art(dishes[k]))
-      ),
-      dish ? art(dish) : el("span.out", {}, d.out ? "Ute" : d.off ? "–" : "+"),
+      ...beside.map((k, i) => el("span.xtra", { style: { "--a": `${besides(d)[i]}deg` } }, art(dishes[k]))),
+      dish ? art(dish) : el("span.out", {}, d.out ? "Ute" : d.off ? "–" : d.meal === "lunch" ? "Lunch" : "+"),
     );
     p.classList.toggle("bare", !dish);
     p.classList.toggle("done", d.done);
     p.setAttribute(
       "aria-label",
-      `${d.long}: ${
+      `${
+        d.meal === "dinner"
+          ? d.long
+          : d.meal === "lunch"
+          ? T.cap(d.name)
+          : dish
+          ? `Bak ${d.name}`
+          : "Kakfatet"
+      }: ${
         dish
-          ? dish.name + (d.done ? ", lagad" : "")
+          ? dish.name + (d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
           : d.out
           ? "ni äter ute"
           : d.off
           ? "ingen middag"
+          : d.meal === "bake"
+          ? "baka något"
           : "inget planerat"
       }`,
     );
   };
+  // The small plates beside a dinner keep to the side where its lunch isn't.
+  const besides = (d) => {
+    if (d.meal !== "dinner" || !hasLunch(d)) return [-52, 52, 128];
+    const a = seatOf(d), b = seatOf(lunchOf(d.key)), to = Math.atan2(b.x - a.x, a.y - b.y) / RAD;
+    const off = (x) => Math.abs((x - to + 540) % 360 - 180);
+    return [-52, 52, 128, -128].sort((x, y) => off(y) - off(x));
+  };
   const set = () => {
+    const here = shown(), keys = new Set(here.map((q) => q.key));
     for (const k in plates) {
-      if (!day(k)) {
-        plates[k].remove();
-        flags[k].remove();
+      if (!keys.has(k)) {
+        const [p, f] = [plates[k], flags[k]];
         delete plates[k];
         delete flags[k];
+        f.remove();
+        p.classList.add("leaves");
+        setTimeout(() => p.remove(), T.still.matches ? 0 : 220);
       }
     }
-    days.forEach((d, i) => {
+    for (const d of here) {
       let p = plates[d.key];
       if (!p) {
-        p = plates[d.key] = el("button.plate");
+        p = plates[d.key] = el("button.plate" + (d.meal === "dinner" ? "" : ".comes"));
         p.dataset.day = d.key;
         grab(p);
         flags[d.key] = el("span.daytag");
         cam.append(p, flags[d.key]);
       }
-      if (open !== d.key) put(p, i);
-      const s = SEATS[i];
-      at(flags[d.key], s.x + P.table[0], s.y + P.table[1] + s.s / 2 - 1.5);
-      flags[d.key].textContent = d.flag;
-      flags[d.key].classList.toggle("lit", i === 0);
-      const looks = [d.dish, d.out, d.off, d.done, dishes[d.dish] && dishes[d.dish].raw.length, extras[d.key]]
-        .join();
+      if (open !== d.key) put(p, d);
+      const s = seatOf(d), flag = flags[d.key];
+      at(flag, s.x, s.y + s.s / 2 - (d.meal === "dinner" ? 1.5 : .4));
+      flag.textContent = d.meal === "bake" && !d.dish
+        ? "Baka"
+        : d.done && d.meal === "bake"
+        ? "Nybakat"
+        : d.flag;
+      flag.hidden = d.meal === "lunch" && !d.dish;
+      flag.className = "daytag" + (d.meal === "dinner" ? "" : ` ${d.meal}`) +
+        (d.meal === "dinner" && d.i === 0 ? " lit" : "");
+      const looks = [
+        d.dish,
+        d.out,
+        d.off,
+        d.done,
+        dishes[d.dish] && dishes[d.dish].raw.length,
+        extras[d.key],
+        extras[d.key] && besides(d),
+      ].join();
       if (p.looks !== looks && !root.classList.contains("laying")) {
         const turn = p.looks !== undefined && p.is !== d.dish && !p.still;
         p.looks = looks;
@@ -211,27 +337,35 @@ export const mount = (root, page) => {
           }, T.still.matches ? 0 : 230);
         } else face(p, d);
       }
-    });
+    }
   };
 
   // Two plates change places: they slide past each other, and the page hears about it.
   const swap = async (a, b) => {
     if (a === b) return;
-    const A = day(a), B = day(b), i = days.indexOf(A), j = days.indexOf(B), p = plates[a], q = plates[b];
-    const held = { dish: A.dish, out: A.out, off: A.off, done: A.done };
-    Object.assign(A, { dish: B.dish, out: B.out, off: B.off, done: B.done });
-    Object.assign(B, held);
+    const A = day(a), B = day(b), p = plates[a], q = plates[b];
+    // Only a dinner is eaten out or skipped: that doesn't follow to a lunch.
+    const held = (s, to) =>
+      s.dish ? { dish: s.dish, out: false, off: false, done: s.done } : {
+        dish: null,
+        out: to.meal === "dinner" && !!s.out,
+        off: to.meal === "dinner" && !!s.off,
+        done: false,
+      };
+    const [ha, hb] = [held(A, B), held(B, A)];
+    Object.assign(A, hb);
+    Object.assign(B, ha);
     [extras[a], extras[b]] = [extras[b], extras[a]];
     keepSides();
     plates[a] = q;
     plates[b] = p;
     q.dataset.day = a;
     p.dataset.day = b;
-    for (const [n, d, k] of [[p, B, j], [q, A, i]]) {
+    for (const [n, d] of [[p, B], [q, A]]) {
       n.classList.add("up");
       n.is = d.dish;
       n.still = true;
-      put(n, k);
+      put(n, d);
       setTimeout(() => n.classList.remove("up"), 420);
     }
     T.keep("moved", true);
@@ -248,6 +382,7 @@ export const mount = (root, page) => {
   };
   const serve = async (key, id) => {
     const d = day(key);
+    asked = null;
     delete extras[key];
     keepSides();
     Object.assign(d, { dish: id, out: false, off: false, done: false });
@@ -256,14 +391,32 @@ export const mount = (root, page) => {
     await page.push("serve", { day: key, dish: id });
   };
   const clear = async (key, out) => {
-    const d = day(key);
-    if (!out && !d.dish && !d.out) return say(`Ingen middag ${d.name}.`);
+    const d = day(key), none = { dinner: "Ingen middag", lunch: "Ingen lunch", bake: "Inget bak" }[d.meal];
+    const text = `${none} ${d.name.replace("till lunch ", "")}.`;
+    if (!out && !d.dish && !d.out) return say(text);
     delete extras[key];
-    Object.assign(d, { dish: null, out, off: !out, done: false });
+    Object.assign(d, { dish: null, out, off: !out && d.meal === "dinner", done: false });
     home();
-    set();
-    say(out ? `Ni äter ute ${d.name}.` : `Ingen middag ${d.name}.`, "Ångra", undo);
+    say(out ? `Ni äter ute ${d.name}.` : text, "Ångra", undo);
     await page.push("clear", { day: key, out });
+  };
+  // Another day for something baked. The stand stays where it is, and only its flag changes.
+  const rebake = async (key, d) => {
+    const b = day(key), to = `${d.key}-bake`;
+    if (key === to) return say("Den står kvar.", null, null, { ms: 2600 });
+    if (!spots.has(to)) {
+      spots.delete(key);
+      spots.set(to, Object.assign(b, { key: to, day: d.key, name: byDay(d.name), flag: byDay(d.flag) }));
+      for (const m of [plates, flags]) {
+        m[to] = m[key];
+        delete m[key];
+      }
+      plates[to].dataset.day = to;
+      set();
+      kick(flags[to], "pop");
+    }
+    say(`${T.short(dishes[b.dish])} ${byDay(d.name)}.`, "Ångra", undo);
+    await page.push("swap", { a: key, b: to });
   };
   const keepSides = () =>
     T.keep(
@@ -272,7 +425,7 @@ export const mount = (root, page) => {
     );
 
   /* ---- pick up, carry, put down. A tap opens. ---- */
-  const carry = (node, { over, drop, tap }) => {
+  const carry = (node, { over, drop, tap, start, stop }) => {
     node.addEventListener("pointerdown", (e) => {
       if (e.button) return;
       const x0 = e.clientX, y0 = e.clientY;
@@ -285,6 +438,7 @@ export const mount = (root, page) => {
         if (!on && Math.hypot(dx, dy) > 7 && !open) {
           on = true;
           node.classList.add("held");
+          start && start();
         }
         if (!on) return;
         node.style.translate = `${dx}px ${dy}px`;
@@ -306,6 +460,7 @@ export const mount = (root, page) => {
           node.dataset.dragged = "1";
           setTimeout(() => delete node.dataset.dragged, 60);
           if (ev.type === "pointerup" && to) drop(to);
+          stop && stop();
         }
       };
       node.addEventListener("pointermove", move);
@@ -316,32 +471,56 @@ export const mount = (root, page) => {
       if (!node.dataset.dragged) tap();
     });
   };
-  const hit = (nodes, x, y, skip) =>
-    nodes.find((n) => {
-      if (n === skip) return false;
-      const r = n.getBoundingClientRect();
-      return Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) < r.width * .55;
-    }) || null;
+  // The one the finger is over; of a small plate on a big one, the one whose middle is nearest for its size.
+  const hit = (nodes, x, y, skip) => {
+    let best = null, least = .55;
+    for (const n of nodes) {
+      if (n === skip) continue;
+      const r = n.getBoundingClientRect(),
+        d = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) / r.width;
+      if (d < least) [best, least] = [n, d];
+    }
+    return best;
+  };
+  // Where a dish can go: any meal, or for something baked a day.
+  const goals = (bake) =>
+    Object.values(plates).filter((p) => {
+      const { meal } = day(p.dataset.day) || {};
+      return bake ? meal === "dinner" : meal !== "bake";
+    });
   const grab = (p) =>
     carry(p, {
-      over: (x, y) => hit(Object.values(plates), x, y, p),
-      drop: (n) => swap(p.dataset.day, n.dataset.day),
+      over: (x, y) => hit(goals(day(p.dataset.day).meal === "bake"), x, y, p),
+      start: () => {
+        const q = day(p.dataset.day);
+        carrying = q.meal;
+        root.classList.add("carrying");
+        set();
+      },
+      stop: () => {
+        carrying = null;
+        root.classList.remove("carrying");
+        set();
+      },
+      drop: (n) => go(p.dataset.day, n.dataset.day),
       tap: () => {
         const key = p.dataset.day;
         if (placing) return place(key);
         if (moving) {
           const from = moving;
           stopMoving();
-          return from === key ? say("Den står kvar.", null, null, { ms: 2600 }) : swap(from, key);
+          return from === key ? say("Den står kvar.", null, null, { ms: 2600 }) : go(from, key);
         }
         if (open) return home();
         dishes[day(key).dish] ? lean(key) : choose(key);
       },
     });
+  const go = (from, to) => day(from).meal === "bake" ? rebake(from, day(dateOf(to))) : swap(from, to);
   const stopMoving = () => {
     moving && plates[moving] && plates[moving].classList.remove("up");
     moving = null;
     root.classList.remove("moving");
+    set();
   };
 
   /* ---- a dish in the hand, on its way to a day ---- */
@@ -356,12 +535,13 @@ export const mount = (root, page) => {
     at(p, ...P.pan);
     p.style.setProperty("--s", 27);
     carry(p, {
-      over: (x, y) => hit(Object.values(plates), x, y),
+      over: (x, y) => hit(goals(isBake(id)), x, y),
       drop: (n) => place(n.dataset.day),
       tap: () => place(days.find((d) => !d.dish && !d.out)?.key || days[0].key),
     });
     placing = { id, p };
     root.classList.add("moving", "placing");
+    set();
     cam.append(p);
     say(`${dishes[id].name}. Tryck på dagen den ska till.`, "Avbryt", () => {
       drop0();
@@ -372,12 +552,13 @@ export const mount = (root, page) => {
     const { id } = placing;
     drop0();
     emptyPan();
-    serve(key, id);
+    serve(isBake(id) ? standFor(day(dateOf(key))) : key, id);
   };
   const drop0 = () => {
     placing && placing.p.remove();
     placing = null;
     root.classList.remove("moving", "placing");
+    set();
   };
 
   /* ---- leaning in ---- */
@@ -387,11 +568,10 @@ export const mount = (root, page) => {
     page.busy(true);
     near.remove();
   };
-  const home = () => {
+  const home = (keep) => {
     if (root.classList.contains("laying")) {
-      const i = days.findIndex((d) => d.key === open);
-      if (i >= 0) {
-        put(plates[open], i);
+      if (plates[open]) {
+        put(plates[open], day(open));
         plates[open].looks = null;
         plates[open].still = true;
       }
@@ -404,18 +584,19 @@ export const mount = (root, page) => {
     }
     laid = null;
     open = null;
-    stopMoving();
+    asked = typeof keep === "string" ? keep : null;
+    larder.shut();
     root.classList.remove("close", "shop", "laying", "inside", "reading-book");
+    stopMoving();
     Object.values(plates).forEach((p) => p.classList.remove("mine"));
     near.remove();
     look();
     page.busy(!!stove);
-    set();
   };
   const lift = (key) => {
     plates[key].classList.add("mine");
-    const i = days.findIndex((d) => d.key === key), s = SEATS[i], L = P.lean;
-    look(s.x + P.table[0], s.y + P.table[1], L.s / s.s, L.x, L.y);
+    const s = seatOf(day(key)), L = P.lean;
+    look(s.x, s.y, L.s / s.s, L.x, L.y);
   };
   const napkin = (title, line, ...buttons) =>
     el(
@@ -467,14 +648,15 @@ export const mount = (root, page) => {
         ),
       );
     }
-    const unsure = dish.parts.filter((p) => p[3] === "unsure").length;
+    const unsure = dish.parts.filter((p) => p[3] === "unsure").length,
+      bake = d.meal === "bake",
+      on = saved()?.day === key;
     near.replaceChildren(
       ...lay1,
       napkin(
         dish.name,
         [
           `${T.cap(d.name)}, ${T.long(dish.min)}, för ${dish.servings}.`,
-          d.lunch && key === days[0].key && `Lunch: ${low(d.lunch)}.`,
           dish.lacks.length
             ? `${T.cap(list(dish.lacks.slice(0, 3).map(low)))}${
               dish.lacks.length > 3 ? ` och ${dish.lacks.length - 3} till` : ""
@@ -485,13 +667,18 @@ export const mount = (root, page) => {
             ? ""
             : "Allt finns hemma.",
         ].filter(Boolean).join(" "),
-        el("button.main", { onclick: () => lay(key) }, saved()?.day === key ? "Fortsätt laga" : "Laga"),
+        el(
+          "button.main",
+          { onclick: () => lay(key) },
+          T.cap(`${on ? "fortsätt " : ""}${bake ? "baka" : "laga"}`),
+        ),
         dish.lacks.length > 0 && el("button.sun", { onclick: () => fetchAll(key) }, "Lägg på listan"),
         el("button", {
           onclick: () => {
             home();
             moving = key;
             root.classList.add("moving");
+            set();
             plates[key].classList.add("up");
             say("Tryck på dagen den ska till.", "Avbryt", () => {
               stopMoving();
@@ -499,8 +686,11 @@ export const mount = (root, page) => {
             });
           },
         }, "Byt dag"),
-        el("button", { onclick: () => choose(key) }, "Byt rätt"),
+        el("button", { onclick: () => choose(key) }, bake ? "Något annat" : "Byt rätt"),
         el("button", { onclick: () => page.go(`/recipes?id=${dish.recipe}`) }, "Receptet"),
+        d.meal === "dinner" && !lunchOf(key).dish &&
+          el("button", { onclick: () => choose(`${key}-lunch`) }, "Lunch också"),
+        d.meal !== "dinner" && el("button", { onclick: () => clear(key, false) }, "Ta bort"),
         back(),
       ),
     );
@@ -551,19 +741,30 @@ export const mount = (root, page) => {
 
   /* ---- something else for a day ---- */
   const choose = async (key) => {
-    const d = day(key), was = dishes[d.dish];
+    if (open) home();
+    asked = key;
+    set();
+    const d = day(key), was = dishes[d.dish], eats = d.meal === "dinner";
     lean0(key);
     lift(key);
     const row = el("div.picks", { "aria-busy": "true" });
     near.replaceChildren(
       row,
       napkin(
-        was ? `Något annat ${d.name}?` : d.out ? `Ni äter ute ${d.name}` : `Vad blir det ${d.name}?`,
-        d.lunch && key === days[0].key ? `Lunch: ${low(d.lunch)}.` : null,
+        d.meal === "bake"
+          ? was ? "Baka något annat?" : `Vad ska du baka ${d.name}?`
+          : was
+          ? `Något annat ${d.name}?`
+          : d.out
+          ? `Ni äter ute ${d.name}`
+          : `Vad blir det ${d.name}?`,
+        null,
         el("button.main", { onclick: () => book(key) }, "Ur receptboken"),
-        !d.out && el("button", { onclick: () => clear(key, true) }, "Vi äter ute"),
-        (was || d.out) && el("button", { onclick: () => clear(key, false) }, "Ingen middag"),
-        back(was ? () => lean(key) : home),
+        eats && !d.out && el("button", { onclick: () => clear(key, true) }, "Vi äter ute"),
+        eats && (was || d.out) && el("button", { onclick: () => clear(key, false) }, "Ingen middag"),
+        eats && !was && !lunchOf(key).dish &&
+          el("button", { onclick: () => choose(`${key}-lunch`) }, "Lunch"),
+        back(was ? () => (home(), lean(key)) : home),
       ),
     );
     hud.append(near);
@@ -572,7 +773,7 @@ export const mount = (root, page) => {
     learn();
     row.removeAttribute("aria-busy");
     offer(row, ids, (id) => {
-      home();
+      home(key);
       serve(key, id);
     });
   };
@@ -607,8 +808,10 @@ export const mount = (root, page) => {
       cam.append(guest);
     }
     const p = guest || plates[key];
+    const bake = isBake(id), lunch = !other && day(key).meal === "lunch";
     let mine = (extras[key] || []).filter((k) => dishes[k] && !other),
-      eat = 0,
+      // Lunch is at noon, and buns are ready as soon as they can be.
+      eat = bake ? 1 : lunch ? 12 * 60 : 0,
       plan = T.dinner([id, ...mine], eat);
     p.classList.add("mine");
     p.querySelectorAll(".xtra").forEach((n) => n.remove());
@@ -660,7 +863,7 @@ export const mount = (root, page) => {
       eat = m;
       tell1();
     };
-    const row = T.sidesFor(id, mine),
+    const row = bake ? [] : T.sidesFor(id, mine),
       offers = row.map((k, i) => {
         const b = el(
           "button.offer",
@@ -701,7 +904,7 @@ export const mount = (root, page) => {
         {},
         el("h3", {}, dish.name),
         line,
-        el("div.when", {}, el("span", {}, "Ät"), less, time, more),
+        el("div.when", {}, el("span", {}, bake ? "Klart" : "Ät"), less, time, more),
         el(
           "div.btns",
           {},
@@ -719,15 +922,15 @@ export const mount = (root, page) => {
 
   /* ---- the stove, below the table. The plate comes along and goes back full. ---- */
   const cook = (key, plan, from) => {
-    const plate = guest || plates[key], i = Math.max(0, days.findIndex((d) => d.key === key));
+    const plate = guest || plates[key];
     const seat = () => {
       const f = root.getBoundingClientRect(),
         u = parseFloat(getComputedStyle(root).getPropertyValue("--u")),
-        s = SEATS[i],
+        s = seatOf(day(key) || days[0]),
         w = s.s * u;
       return {
-        x: f.x + f.width / 2 + (s.x + P.table[0]) * u - w / 2,
-        y: f.y + f.height / 2 + (s.y + P.table[1]) * u - w / 2,
+        x: f.x + f.width / 2 + s.x * u - w / 2,
+        y: f.y + f.height / 2 + s.y * u - w / 2,
         width: w,
         height: w,
       };
@@ -745,14 +948,14 @@ export const mount = (root, page) => {
       }
       const d = day(key);
       if (d && d.dish === plan.ids[0]) {
-        d.done = d.key === days[0].key;
+        d.done = dateOf(key) === days[0].key;
         plates[key].looks = null;
         set();
       }
       say(
-        `${plan.ids.length > 1 ? "Middagen är serverad" : dishes[plan.ids[0]].name}. Smaklig måltid.${
-          L ? ` ${T.short(dishes[L.id])} kommer ut ${T.clock(L.at)}.` : ""
-        }`,
+        `${plan.ids.length > 1 ? "Middagen är serverad" : dishes[plan.ids[0]].name}. ${
+          isBake(plan.ids[0]) ? "Dags för fika." : "Smaklig måltid."
+        }${L ? ` ${T.short(dishes[L.id])} kommer ut ${T.clock(L.at)}.` : ""}`,
         "Ångra",
         undo,
       );
@@ -813,8 +1016,8 @@ export const mount = (root, page) => {
   };
   const watching = setInterval(watch, 1000);
 
-  /* ---- the shelf, and the cupboard behind it. A thing goes in the pan with a tap or a drag. ---- */
-  const sign = el("button.board", { onclick: () => cupboard() }), items = new Map();
+  /* ---- the shelf, and the fridge and cupboards over it. A thing goes in the pan with a tap or a drag. ---- */
+  const sign = el("button.board", { onclick: () => enter() }), items = new Map();
   const inPan = [],
     pan = el("button.pan", { onclick: () => pan0() }, el("span.iron")),
     make = el("button.make");
@@ -826,7 +1029,7 @@ export const mount = (root, page) => {
       el(
         "i",
         {},
-        more > 0 ? `${more} till i skåpet` : scene.shelf.length ? "Öppna skåpet" : "Skåpet är tomt",
+        more > 0 ? `${more} till i skåpen` : "Öppna skåpen",
       ),
     );
     at(sign, 0, S.board);
@@ -842,13 +1045,14 @@ export const mount = (root, page) => {
         cam.append(b);
       }
       at(b, S.from + i * S.step, S.y);
-      const tag = it.soon || (it.unsure ? "?" : "");
+      const says = it.soon ? tag(it.days) : it.unsure ? "?" : "";
       b.classList.toggle("unsure", !it.soon && it.unsure);
+      b.classList.toggle("mild", !!it.soon && it.days > 1);
       b.setAttribute(
         "aria-label",
         `${it.name}${it.soon ? `, ${it.soon}` : it.unsure ? ", kanske slut" : ""}, lägg i pannan`,
       );
-      b.replaceChildren(food(it.icon), ...(tag ? [el("i", {}, tag)] : []));
+      b.replaceChildren(food(it.icon), ...(says ? [el("i", {}, says)] : []));
       const used = inPan.some((q) => q.id === it.id);
       b.classList.toggle("used", used);
       b.disabled = used;
@@ -862,7 +1066,9 @@ export const mount = (root, page) => {
     fry();
   };
   const toPan = (it) => {
-    if (inPan.length > 2 || inPan.some((q) => q.id === it.id)) return kick(make, "no");
+    if (inPan.length > 2 || inPan.some((q) => q.id === it.id)) {
+      return larder.on ? larder.full() : kick(make, "no");
+    }
     inPan.push(it);
     shelve();
   };
@@ -878,13 +1084,16 @@ export const mount = (root, page) => {
     );
     make.textContent = inPan.length ? "Hitta en rätt" : "Lägg något i pannan";
     make.disabled = !inPan.length;
+    larder.fry();
   };
   const pan0 = () =>
     inPan.length
       ? emptyPan()
       : say("Tryck på det du vill laga av, så hittar jag en rätt.", null, null, { ms: 4000 });
-  make.onclick = async () => {
-    const what = inPan.map((i) => low(i.name));
+  const find0 = make.onclick = async () => {
+    // Found among the shelves: back to the table with it, where the days are.
+    if (larder.on) home();
+    const what = [...new Set(inPan.map((i) => low(i.name)))];
     make.disabled = true;
     make.textContent = "Letar";
     pan.classList.add("fry");
@@ -916,90 +1125,11 @@ export const mount = (root, page) => {
     hud.append(near);
   };
 
-  /* ---- everything at home, on its shelves ---- */
-  const PLACES = [["fridge", "Kylen"], ["produce", "Frukt och grönt"], ["cupboard", "Skafferiet"], [
-    "freezer",
-    "Frysen",
-  ]];
-  let where = "fridge";
-  const cupboard = (focus) => {
-    if (open && open !== "home") home();
+  /* ---- everything at home, up the wall from the table ---- */
+  const enter = () => {
+    if (open) home();
     lean0("home", "inside");
-    const has = PLACES.filter(([p]) => scene.shelf.some((i) => i.place === p));
-    if (has.length && !has.some(([p]) => p === where)) where = has[0][0];
-    const here = scene.shelf.filter((i) => i.place === where);
-    const mine = focus && here.find((i) => i.id === focus);
-    const old = near.querySelector(".shelves")?.scrollTop || 0;
-    const shelves = el(
-      "div.shelves",
-      {},
-      here.map((it, i) =>
-        el(
-          "button.thing",
-          {
-            "aria-pressed": !!mine && mine.id === it.id,
-            style: { "--i": Math.min(i, 14), "--r": tilt(i, 4) + "deg" },
-            onclick: () => cupboard(mine && mine.id === it.id ? null : it.id),
-          },
-          food(it.icon),
-          el("b", {}, T.cap(it.name)),
-          (it.soon || it.unsure) && el("i", {}, it.soon || "kvar?"),
-        )
-      ),
-      !here.length && el("p", {}, "Här är det tomt. Det du handlar hamnar här av sig självt."),
-    );
-    const act = (event, id) => async () => {
-      await page.push(event, { id });
-      if (open === "home") cupboard();
-    };
-    const fresh = !near.isConnected;
-    near.replaceChildren(
-      el(
-        "div.closet" + (fresh ? ".opening" : ""),
-        {},
-        el(
-          "div.doors",
-          { role: "group", "aria-label": "Var" },
-          PLACES.map(([p, name]) =>
-            el("button", {
-              "aria-pressed": p === where,
-              onclick: () => {
-                where = p;
-                cupboard();
-              },
-            }, name)
-          ),
-        ),
-        shelves,
-      ),
-      mine
-        ? napkin(
-          T.cap(mine.name),
-          [
-            mine.amount && `${mine.amount}.`,
-            mine.soon && `${T.cap(mine.soon)}.`,
-            mine.unsure && "Jag är inte säker på att det finns kvar.",
-          ]
-            .filter(Boolean).join(" ") || "Finns hemma.",
-          mine.unsure && el("button.main", { onclick: act("still_there", mine.id) }, "Finns kvar"),
-          el("button" + (mine.unsure ? "" : ".main"), {
-            onclick: () => {
-              home();
-              toPan(mine);
-            },
-          }, "I pannan"),
-          el("button", { onclick: act("gone", mine.id) }, "Slut"),
-          back(() => cupboard()),
-        )
-        : napkin(
-          null,
-          null,
-          el("button", { onclick: () => page.go("/pantry") }, "Alla uppgifter"),
-          back(home, "Stäng skåpet"),
-        ),
-    );
-    hud.append(near);
-    shelves.scrollTop = old;
+    larder.open();
   };
 
   /* ---- the recipe book: every dish as a plate on the rack ---- */
@@ -1015,6 +1145,8 @@ export const mount = (root, page) => {
   const book = async (forDay) => {
     if (open) home();
     lean0("book", "reading-book");
+    // For a meal or for baking, only what belongs there.
+    if (forDay) kind = day(forDay).meal === "bake" ? "baking" : "meal";
     const plates1 = el("div.rack", { "aria-busy": rack ? "false" : "true" }), foot = el("div");
     const input = el("input", {
       type: "search",
@@ -1044,9 +1176,8 @@ export const mount = (root, page) => {
     const fill = () => {
       kinds.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === kind));
       const some = (rack || []).filter((d) =>
-        find
-          ? d.name.toLowerCase().includes(find)
-          : d.type === kind || (kind === "meal" && d.type === "assembly")
+        (!find || d.name.toLowerCase().includes(find)) &&
+        ((find && !forDay) || d.type === kind || (kind === "meal" && d.type === "assembly"))
       );
       plates1.replaceChildren(
         ...some.map((d, i) =>
@@ -1054,7 +1185,7 @@ export const mount = (root, page) => {
             "button.pick",
             {
               style: { "--i": Math.min(i, 11) },
-              onclick: () => forDay ? take(d.id, (id) => (home(), serve(forDay, id))) : page1(d),
+              onclick: () => forDay ? take(d.id, (id) => (home(forDay), serve(forDay, id))) : page1(d),
             },
             el("span.with", {}, art(face0(d)), d.star && el("u", { "aria-label": "favorit" }, "★")),
             el("b", {}, d.name),
@@ -1077,19 +1208,25 @@ export const mount = (root, page) => {
       foot.replaceChildren(napkin(
         d.name,
         d.min > 0 ? `${T.long(d.min)}, för ${d.servings}.` : `För ${d.servings}.`,
-        el("button.main", { onclick: () => take(d.id, hold) }, "Lägg på en dag"),
-        el("button", {
+        // A dinner goes on a day's plate and something baked on the stand. A sauce is only made.
+        d.type === "baking"
+          ? el("button.main", {
+            onclick: () => take(d.id, (id) => (home(), serve(standFor(bakeDay()), id))),
+          }, `Baka ${byDay(bakeDay().name)}`)
+          : d.type !== "component" &&
+            el("button.main", { onclick: () => take(d.id, hold) }, "Lägg på en dag"),
+        el("button" + (d.type === "component" ? ".main" : ""), {
           onclick: () =>
             take(d.id, (id) => {
               home();
               lay(days[0].key, id);
             }),
-        }, "Laga nu"),
+        }, d.type === "baking" ? "Baka nu" : "Laga nu"),
         el("button", { onclick: () => page.go(`/recipes?id=${d.recipe}`) }, "Receptet"),
         back(rest),
       ));
     near.replaceChildren(
-      el("div.closet.opening.shelfed", {}, el("div.find", {}, input), kinds, plates1),
+      el("div.closet.opening.shelfed", {}, el("div.find", {}, input), !forDay && kinds, plates1),
       foot,
     );
     rest();
@@ -1177,9 +1314,9 @@ export const mount = (root, page) => {
     if (!left().length) say("Allt är med. Vi ses hemma.");
   };
   const lastIn = [];
-  const fly = (img) => {
+  const fly = (img, to = bag, end = .4) => {
     if (T.still.matches) return;
-    const a = img.getBoundingClientRect(), z = bag.getBoundingClientRect(), n = img.cloneNode();
+    const a = img.getBoundingClientRect(), z = to.getBoundingClientRect(), n = img.cloneNode();
     Object.assign(n.style, {
       position: "fixed",
       left: a.x + "px",
@@ -1198,7 +1335,7 @@ export const mount = (root, page) => {
         transform: `translate(${dx * .6}px, ${Math.min(dy * .2, -40)}px) scale(1.1) rotate(80deg)`,
         offset: .45,
       },
-      { transform: `translate(${dx}px, ${dy}px) scale(.4) rotate(200deg)`, opacity: .9 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${end}) rotate(200deg)`, opacity: .9 },
     ], { duration: 520, easing: "cubic-bezier(.4,0,.6,1)" }).finished.finally(() => n.remove());
   };
   const bag0 = () => {
@@ -1294,8 +1431,34 @@ export const mount = (root, page) => {
     at(bag, ...P.bag);
     set();
     shelve();
+    larder.set();
   };
+  const larder = pantry({
+    root,
+    cam,
+    hud,
+    near,
+    page,
+    at,
+    look,
+    napkin,
+    back,
+    kick,
+    list,
+    low,
+    inPan,
+    toPan,
+    emptyPan,
+    fly,
+    shop: () => shop(),
+    find: find0,
+    leave: home,
+    scene: () => scene,
+    size: () => ({ W, H, wide }),
+    u: () => parseFloat(getComputedStyle(root).getPropertyValue("--u")),
+  });
   learn();
+  lay0();
   stock();
   const unwatch = T.unit(root, (w, h, isWide) => {
     const turned = isWide !== wide;
@@ -1315,7 +1478,7 @@ export const mount = (root, page) => {
   const first = page.read("lay");
   if (first && dishes[first.dish]) {
     guestFrom = first.from;
-    const on = days.find((d) => d.dish === first.dish);
+    const on = [...spots.values()].find((q) => q.dish === first.dish);
     lay(on ? on.key : days[0].key, on ? null : first.dish);
   }
 
@@ -1324,18 +1487,20 @@ export const mount = (root, page) => {
     home: () => stove || home(),
     update() {
       scene = page.read("scene");
-      const was = JSON.stringify(days.map((d) => [d.key, d.dish]));
+      const was = open && day(open)?.dish;
       days = scene.days;
       learn();
+      lay0();
       stock();
       set();
       shelve();
+      larder.set();
       count();
       shelfGoods();
       heard();
       if (
-        open && day(open) && !root.classList.contains("laying") &&
-        was !== JSON.stringify(days.map((d) => [d.key, d.dish]))
+        open && open !== asked && was !== undefined && !root.classList.contains("laying") &&
+        was !== day(open)?.dish
       ) home();
     },
     destroy() {

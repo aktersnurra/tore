@@ -1,8 +1,8 @@
 defmodule Tore.Kitchen do
   @moduledoc """
   What the kitchen on screen (Bordet, `ToreWeb.KitchenLive`) shows, read from the plan, the pantry,
-  the week's list and the recipes: seven plates on a table, the shelf, the bag and the dishes with
-  how they are cooked. Plain maps for JSON; `assets/js/kitchen/table.js` lays them out.
+  the week's list and the recipes: seven plates on a table, with a smaller one for a lunch, what's
+  baked, the shelf, the bag and the dishes with how they are cooked. Plain maps for JSON; `assets/js/kitchen/table.js` lays them out.
 
   Nothing here is stored. The table is another view of the same plan as Plan, the shelf of the same
   pantry as Hemma, and the bag of the same list as Shop.
@@ -58,8 +58,8 @@ defmodule Tore.Kitchen do
     slots = slots(scope, dates)
 
     recipes =
-      for {_date, %{dinner: slot, lunch: lunch}} <- slots,
-          %{recipe_id: id} when not is_nil(id) <- [slot, lunch],
+      for {_date, on} <- slots,
+          %{recipe_id: id} when not is_nil(id) <- [on.dinner, on.lunch, on.bake],
           uniq: true,
           do: id
 
@@ -69,14 +69,15 @@ defmodule Tore.Kitchen do
     days = Enum.map(dates, &day(&1, slots[&1], recipes))
 
     dishes =
-      for {date, day} <- Enum.zip(dates, days),
-          day.dish,
-          slot = slots[date].dinner,
+      for date <- dates,
+          slot <- [slots[date].dinner, slots[date].lunch, slots[date].bake],
+          recipe = planned(slot, recipes),
           uniq: true,
-          do: dish(scope, recipes[slot.recipe_id], slot.servings, bag: bag)
+          do: dish(scope, recipe, slot.servings, bag: bag)
 
     {%{
        days: days,
+       bakes: for(date <- dates, bake = bake(date, slots[date].bake, recipes), do: bake),
        shelf: shelf(kept),
        bag: bag,
        sides: sides_missing(scope)
@@ -97,7 +98,7 @@ defmodule Tore.Kitchen do
     )
   end
 
-  # The dinner and lunch of each date, from the one or two weeks' plans they're in.
+  # What's planned on each date, from the one or two weeks' plans they're in.
   defp slots(scope, dates) do
     plans =
       for monday <- dates |> Enum.map(&Streams.monday/1) |> Enum.uniq(), into: %{} do
@@ -106,22 +107,29 @@ defmodule Tore.Kitchen do
       end
 
     Map.new(dates, fn date ->
-      slots = plans[Streams.monday(date)].slots
+      plan = plans[Streams.monday(date)]
 
       {date,
        %{
-         dinner: slots[Streams.slot_key(date)],
-         lunch: slots[Streams.slot_key(date, :lunch)]
+         dinner: plan.slots[Streams.slot_key(date)],
+         lunch: plan.slots[Streams.slot_key(date, :lunch)],
+         bake: plan.slots[Streams.slot_key(date, :bake)],
+         lunch_day: State.lunch_day?(plan, date)
        }}
     end)
   end
 
-  defp day(date, %{dinner: slot, lunch: lunch}, recipes) do
-    recipe = slot && !slot.skipped && slot.recipe_id && recipes[slot.recipe_id]
+  # The recipe a slot holds, unless that meal is skipped or there is none.
+  defp planned(nil, _recipes), do: nil
+  defp planned(%{skipped: true}, _recipes), do: nil
+  defp planned(%{recipe_id: id}, recipes), do: id && recipes[id]
+
+  defp day(date, %{dinner: slot} = on, recipes) do
+    recipe = planned(slot, recipes)
     today = Tore.Clock.today()
 
     %{
-      key: Date.to_iso8601(date),
+      key: place_key({date, :dinner}),
       flag: flag(date, today),
       name: name(date, today),
       long: ToreWeb.Dates.long(date),
@@ -129,9 +137,41 @@ defmodule Tore.Kitchen do
       out: State.eating_out?(slot),
       off: !!(slot && slot.skipped && not State.eating_out?(slot)),
       done: !!recipe && date == today && cooked_on?(recipe, today),
-      lunch: lunch && !lunch.skipped && recipes[lunch.recipe_id] && recipes[lunch.recipe_id].title
+      lunch: plate(on.lunch, planned(on.lunch, recipes), date, today),
+      # A plate for lunch is set out on these, empty; any day can have one.
+      lunch_day: on.lunch_day
     }
   end
+
+  defp plate(_slot, nil, _date, _today), do: nil
+
+  defp plate(slot, recipe, date, today),
+    do: %{dish: key(recipe, slot.servings), done: date == today && cooked_on?(recipe, today)}
+
+  # What's baked stands on its own, with the day it's for: buns are nobody's dinner.
+  defp bake(date, slot, recipes) do
+    today = Tore.Clock.today()
+
+    with %{} = plate <- plate(slot, planned(slot, recipes), date, today),
+         do:
+           Map.merge(plate, %{
+             key: place_key({date, :bake}),
+             day: Date.to_iso8601(date),
+             flag: flag(date, today),
+             name: name(date, today)
+           })
+  end
+
+  @doc "A place on the plan as the scene names it: a date, and its lunch or baking after it."
+  @spec place_key(Planning.place()) :: String.t()
+  def place_key({date, :dinner}), do: Date.to_iso8601(date)
+  def place_key({date, meal}), do: "#{Date.to_iso8601(date)}-#{meal}"
+
+  @doc "The place a scene's name stands for."
+  @spec place(String.t()) :: Planning.place()
+  def place(<<date::binary-size(10), "-lunch">>), do: {Date.from_iso8601!(date), :lunch}
+  def place(<<date::binary-size(10), "-bake">>), do: {Date.from_iso8601!(date), :bake}
+  def place(date), do: {Date.from_iso8601!(date), :dinner}
 
   defp cooked_on?(%Recipe{last_used_at: nil}, _date), do: false
   defp cooked_on?(%Recipe{last_used_at: at}, date), do: Tore.Clock.date_of(at) == date
@@ -328,6 +368,7 @@ defmodule Tore.Kitchen do
         amount: Shop.amount_label(item) || "",
         place: PantryItem.kept_in(item),
         soon: soon(item.expires_at, today),
+        days: item.expires_at && Date.diff(item.expires_at, today),
         unsure: belief == :uncertain
       }
     end)
@@ -407,6 +448,7 @@ defmodule Tore.Kitchen do
     wanted =
       for %{id: id, name: name} <- Pantry.list_kept(scope),
           id in item_ids,
+          uniq: true,
           do: Ingredient.to_key(name)
 
     ids = scope |> Recipes.list(sort: :alphabetical, type: :meal) |> Enum.map(& &1.id)

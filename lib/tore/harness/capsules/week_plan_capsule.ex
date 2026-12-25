@@ -21,6 +21,7 @@ defmodule Tore.Harness.Capsules.WeekPlanCapsule do
           servings: integer() | nil,
           pinned: boolean(),
           lunch: String.t() | nil,
+          bake: String.t() | nil,
           lunch_day: boolean(),
           day_off: boolean()
         }
@@ -51,10 +52,11 @@ defmodule Tore.Harness.Capsules.WeekPlanCapsule do
             {status, _} -> Atom.to_string(status)
           end
 
-        lunch = if s.lunch, do: "; lunch (#{lunch_key(s.slot_key)}): #{s.lunch}", else: ""
+        lunch = if s.lunch, do: "; lunch (#{beside(s.slot_key, "lunch")}): #{s.lunch}", else: ""
+        bake = if s.bake, do: "; baking (#{beside(s.slot_key, "bake")}): #{s.bake}", else: ""
         off = if s.day_off, do: " [day off]", else: ""
 
-        "  #{s.day} #{Date.to_iso8601(s.date)} (#{s.slot_key}): #{body}#{lunch}#{off}"
+        "  #{s.day} #{Date.to_iso8601(s.date)} (#{s.slot_key}): #{body}#{lunch}#{bake}#{off}"
       end)
 
     "This week's dinner plan:\n#{lines}"
@@ -77,14 +79,15 @@ defmodule Tore.Harness.Capsules.WeekPlanCapsule do
         recipe_title: slot_recipe_title(slot, title_lookup),
         servings: slot && slot[:servings],
         pinned: Map.has_key?(state.pins, slot_key),
-        lunch: slot_recipe_title(Map.get(state.slots, lunch_key(slot_key)), title_lookup),
+        lunch: slot_recipe_title(state.slots[beside(slot_key, "lunch")], title_lookup),
+        bake: slot_recipe_title(state.slots[beside(slot_key, "bake")], title_lookup),
         lunch_day: State.lunch_day?(state, date),
         day_off: MapSet.member?(state.days_off, date)
       }
     end)
   end
 
-  defp lunch_key(dinner_key), do: String.replace_suffix(dinner_key, "_dinner", "_lunch")
+  defp beside(dinner_key, meal), do: String.replace_suffix(dinner_key, "dinner", meal)
 
   defp recipe_titles(scope, state) do
     ids =

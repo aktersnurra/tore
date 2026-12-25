@@ -291,8 +291,9 @@ defmodule Tore.Capture.Dispatch do
   @doc """
   Puts something in the pantry. `seen` says it was seen at home, as on a photo of a shelf: then
   `quantity` is what's there now rather than what came in, and `seen` may give the date printed
-  on it (`:expires_on`) and how many days this food keeps (`:shelf_life_days`). `pack_size` is
-  how much one pack holds, in `unit`, when what came in is whole packs.
+  on it (`:expires_on`), how many days this food keeps (`:shelf_life_days`) and which of several
+  packages it is (`:item_id`, its pantry row). `pack_size` is how much one pack holds, in `unit`,
+  when it's whole packs.
   """
   @spec add_to_pantry(
           String.t(),
@@ -312,7 +313,7 @@ defmodule Tore.Capture.Dispatch do
           unit: unit,
           pack_size: Tore.Types.decimal(pack_size)
         },
-        Map.take(seen || %{}, [:expires_on, :shelf_life_days])
+        Map.take(seen || %{}, [:expires_on, :shelf_life_days, :item_id])
       )
 
     channel = if seen, do: :seen, else: :manual
@@ -322,7 +323,7 @@ defmodule Tore.Capture.Dispatch do
            Kinds.PantryUpdate,
            as_actor(%{channel: channel, items: [item]}, ctx)
          ) do
-      {:ok, %KitchenRun{status: :applied, id: id, undo: {:steps, [step]}}} ->
+      {:ok, %KitchenRun{status: :applied, id: id, undo: {:steps, [step | _]}}} ->
         text =
           case step do
             {:restore_pantry_item, _id, :absent} ->
@@ -342,16 +343,17 @@ defmodule Tore.Capture.Dispatch do
     end
   end
 
-  @spec remove_from_pantry(String.t(), ctx()) :: bubble()
-  def remove_from_pantry(name, ctx) when is_binary(name) do
-    case Pantry.find_by_name_fuzzy(ctx.scope, name) do
-      {:ok, item} ->
-        removal = %{name: item.name, item_id: item.id}
+  @doc "Takes `name` out of the pantry: every package of it, or only the row `item_id`."
+  @spec remove_from_pantry(String.t(), ctx(), integer() | nil) :: bubble()
+  def remove_from_pantry(name, ctx, item_id \\ nil) when is_binary(name) do
+    case pantry_rows(ctx.scope, name, item_id) do
+      {:ok, [item | _] = items} ->
+        removals = Enum.map(items, &%{name: &1.name, item_id: &1.id})
 
         case Runs.start(
                ctx.scope,
                Kinds.PantryUpdate,
-               as_actor(%{channel: :manual, items: [removal]}, ctx)
+               as_actor(%{channel: :manual, items: removals}, ctx)
              ) do
           {:ok, %KitchenRun{status: :applied, id: id}} ->
             %{
@@ -388,6 +390,12 @@ defmodule Tore.Capture.Dispatch do
             )
         }
     end
+  end
+
+  defp pantry_rows(scope, name, nil), do: Pantry.find_by_name_fuzzy(scope, name)
+
+  defp pantry_rows(scope, _name, item_id) do
+    with {:ok, item} <- Pantry.fetch_item(scope, item_id), do: {:ok, [item]}
   end
 
   # ── plan-slot adjustments ──────────────────────────────────────────────
@@ -618,6 +626,7 @@ defmodule Tore.Capture.Dispatch do
 
   defp day_for(date, :dinner), do: long_day_for(date)
   defp day_for(date, :lunch), do: gettext("%{day} lunch", day: long_day_for(date))
+  defp day_for(date, :bake), do: gettext("baking on %{day}", day: long_day_for(date))
 
   defp long_day_for(%Date{} = date) do
     case Date.day_of_week(date) do

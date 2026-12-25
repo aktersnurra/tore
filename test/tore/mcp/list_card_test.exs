@@ -61,11 +61,11 @@ defmodule Tore.Mcp.ListCardTest do
 
     %{"undo" => undo} = ok(scope, "tick_item", %{"id" => id})
     assert ok(scope, "show_list")["left"] == 0
-    assert Pantry.get_by_name(scope, "mjölk")
+    assert [_] = Pantry.list_by_name(scope, "mjölk")
 
     ok(scope, "untick_item", %{"undo" => undo})
     assert [%{"id" => ^id}] = items(ok(scope, "show_list"))
-    refute Pantry.get_by_name(scope, "mjölk")
+    assert Pantry.list_by_name(scope, "mjölk") == []
   end
 
   test "a row someone else ticked, a bad id and a bad undo are errors, not crashes",

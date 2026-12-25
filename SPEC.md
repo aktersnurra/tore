@@ -39,7 +39,7 @@
 - **2026-12-01:** A receipt ticks off what it bought (§5). pi logs it, then `check_off`s each list item a line is or stands in for, which reverses 2026-11-06's receipts-never-touch-the-list: pi matches against the list, so a misread line ticks nothing. `check_off` by a name on the list ticks that item though another name holds it (mjölk, with kokosmjölk on the list).
 - **2026-12-08:** A week planned by the `plan_week` job says so on Plan, with Ångra. Runs keep the pi session that made them (`runs.session`); `Tore.WeekAhead.planned/3` finds the job's dinners that still stand from today on, and Ångra reverts those runs. A day changed since stays, and so does the list the job made.
 - **2026-12-11:** Tore planning the coming week is a household setting, on by default (`households.plans_week`, a switch in Settings' Tore group). Off, `Tore.WeekAhead` skips the household; Plan's button and the chat still plan when asked.
-- **2026-12-25 (not merged):** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
+- **2026-12-25 (not merged):** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Lunches have plates of their own, what's baked stands on a cake stand (`:bake`, a third place on a day), and above the table is the pantry to look and reach into, where each package is a thing of its own (§4). Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
 
 ---
 
@@ -663,8 +663,13 @@ code is looked up once in Open Food Facts (only the number leaves the server), i
 2026-11-20; the old `image_path` column is left unread). A code nobody knows asks for a name once. A pack still
 unticked on the list is ticked instead.
 
-**One row per ingredient.** A unique index on `(household_id, ingredient_id)` holds it. Undoing a removal yields
-to a row added since. Undoing a check-off unchecks the item and leaves the pantry as it is; if that's wrong, pi
+**One row per package** (2026-12-25, `Tore.Pantry.Packs`). What's bought by weight or volume is a package, and
+each has its own row, amount and date: 600 g and 820 g of chicken are two things. What's counted (eggs, onions)
+and fruit and greens is a pile, one row per ingredient, that grows. 1640 g of a pack known to hold 820 g comes in
+as two. Something seen at home confirms the package with that amount, or is another one. A dinner takes from what
+goes off first, then the oldest, and with no amount to go by uses up one package, not all of them. A used-up
+package's row goes, except the ingredient's last, which stays as `missing` and is taken over by the next one
+bought. Undoing a removal yields to a row added since. Undoing a check-off unchecks the item and leaves the pantry as it is; if that's wrong, pi
 can remove the item.
 
 **Shelf life.** A guess at `shelf_life_days` per ingredient comes from Jev (`Learn`) the first time Tore sees a name, or
@@ -714,11 +719,13 @@ keeps three months, thawed two days (2026-12-01).
 
 **Demotion:**
 
-- There is no pantry screen (2026-11-15). The chat shows and corrects it.
+- The chat shows and corrects it, and so do Hemma (2026-11-19) and the pantry at the table (2026-12-25,
+  `docs/specs/kitchen.md`), which the household asked for. They are for looking and small corrections; nothing
+  in Tore depends on anyone keeping them right.
 - `get_context` gives the pantry as approximate. Items carry `last_seen_at` and `provenance`.
 
-**Hard rule.** Spec or implementation work that adds back a primary
-pantry-management screen is a regression of this requirement.
+**Hard rule.** Spec or implementation work that makes someone manage the pantry by hand for Tore to
+work is a regression of this requirement.
 
 ### 5. Receipts → `:receipt_ingestion_run`
 
@@ -984,6 +991,9 @@ actions behind ⋯ (`<.page_menu>`).
   and changes nothing else. A lunch counts on the list and in the week's expected cost, but the
   typical dinner and open days use dinners only. A leftover's source comes earlier in time
   (`Streams.slot_order/1`: day, then lunch before dinner). The weekly auto-plan plans no lunches.
+- **Baking** (slot key `<day>_bake`, 2026-12-25) is planned beside a dinner, from the baking recipes, and
+  is one line below it. Never offered on its own; any day's sheet adds one. pi plans it with
+  `set_dinner` and `meal: "bake"`. It counts on the list and in the week's cost as a lunch does.
 - "Prep this week" behind ⋯ (§9).
 
 ### Capture (`/capture`)

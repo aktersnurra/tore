@@ -13,7 +13,9 @@ lean back to the table.
 
 ```md
 Wall     — what Tore has to say, in a bubble; the shelf with what's at home
-Table    — seven plates: tonight in the middle, the next six days around it
+Pantry   — above the wall: the fridge, the freezer, the cupboard and the crates, doors open
+Table    — seven plates: tonight in the middle, the next six days around it. A lunch has a small
+           plate beside its day's dinner; what's baked has a cake stand beside the table
 Counter  — the shopping bag, the recipe book and the frying pan
 Stove    — below the table; a dinner is cooked there, one step at a time
 ```
@@ -21,8 +23,9 @@ Stove    — below the table; a dinner is cooked there, one step at a time
 | Thing | Leaning in |
 |---|---|
 | A plate | the dish, what it takes and what isn't at home; Cook, Something else, Eat out, Clear |
-| A plate, dragged | trades places with the day it's dropped on; Ångra in the bubble |
-| The shelf | the cupboard: fridge, greens, pantry, freezer; a thing in it can be put in the pan or said to be finished |
+| A plate, dragged | trades places with the day it's dropped on, or becomes a day's lunch; Ångra in the bubble |
+| The cake stand | what's baked, and the day it's for; Bake, Another day, Something else, Remove |
+| The shelf | the pantry (below); the shelf itself holds what goes off soonest |
 | The bag | the list on the counter; a tap tosses a thing in the bag |
 | The recipe book | every dish as a plate; pick one, then the day it's for |
 | The frying pan | put things from the shelf in it, and it offers dishes that use them. Ranked, no model |
@@ -38,6 +41,39 @@ Rules:
 - **Buttons don't move.** The next step's button takes the last one's place; Ångra is in the bubble.
 - **Food may move, chrome may not.** What simmers turns slowly; nothing else moves on its own.
 - **No emoji and no generated pictures.** Food and dishes are drawn as shapes.
+
+## Dinner, lunch and baking
+
+A place on the plan is a day and what it's for: `:dinner`, `:lunch` or `:bake` (`Planning.place`,
+slot keys `sat_dinner`, `sat_lunch`, `sat_bake`). The scene names them after the date:
+`2026-12-26`, `2026-12-26-lunch`, `2026-12-26-bake`.
+
+- **Lunch** is a small plate with a yellow rim. Weekends, holidays and days off have one set out,
+  empty, while there's still time for it. On any other day it comes with "Lunch också" on the
+  dinner, or when a dish is being carried or moved, since lunch may be where it goes.
+- **Buns are nobody's dinner.** Recipes of the type `:baking` go on the cake stand, never on a plate,
+  and the dinner that day stays. The stand holds the next free day until something is baked. It isn't
+  eaten at a time, so its plan ends when it's ready ("Klart"), as soon as it can be.
+- A dish moves between a dinner and a lunch. Something baked only moves between days.
+- Eating out and skipping are a dinner's alone; a lunch or a bake is removed.
+- A bake counts on the list, last of its day, and in the week's expected cost. The weekly plan and
+  Plan's empty days never suggest one.
+
+## The pantry
+
+You look up from the table and the doors swing open (`assets/js/kitchen/pantry.js`). Everything at
+home is on its shelf at once; as many across as there's room for.
+
+- **Every package is a thing of its own** (SPEC §4): two packs of chicken lie side by side with
+  their weights on the shelf's edge, each with its own date. What's counted, and greens, is one pile.
+- **Dates** are tags: red today and tomorrow, yellow for two and three days. Past its last day food
+  droops, past its date it has flies. "5 att äta först" dims the rest and offers to find a dish of it;
+  what is already past its date is left for you to judge.
+- **Drag** a thing to the pan (find a dish with it), to the bag (buy another) or to another place.
+  What that does is said while it's held: into the freezer it keeps three months, out of it two days
+  (`Tore.Pantry.move/3`). The camera leans back while you carry.
+- **Tap** it for the same as buttons, and Finished. Tap a cabinet to lean in and read the names.
+- Undo takes the greeting's place at the top, for the last thing done.
 
 ## A recipe as moves
 
@@ -93,12 +129,36 @@ fish, onion, potato, dough, cheese, egg, …), and the clock moves it along them
 says where it should be by now and where it's meant to end. When yours looks different, drag the
 plate to where it is: the clock follows, and the phone remembers that the stove is stronger or weaker.
 
+## Small true things
+
+What makes the stove worth watching: food does what it really does, driven by the clock and the heat,
+never by a loop of its own. The user's words about the first one, dough that rises: "More of em!"
+
+| Food | What it does |
+|---|---|
+| Dough | rises under its cloth; poke it and the dent comes back, slower the more it has risen |
+| Butter | slides, melts, foams, then settles and browns |
+| Leaves, mushrooms | slump one by one; let go of water, which boils off before they brown |
+| Shrimp, bacon, meat | curl, ripple, draw together |
+| Rice, lentils, pasta | swell; rice drinks its water, sticks of pasta go soft |
+| Water, sauce | still, small bubbles, a rolling boil; a sauce sinks and leaves a ring |
+| Egg, pancake, cream | sets from the edge in; bubbles open on top before it's turned; ridges, then peaks |
+| Gratin, buns | bubbles at the edges and browns in spots; swell first, then colour |
+| A lid | glass, when the step says so; rattles, and slides off when the clock is done |
+
+Bending is `FORM` in `heat.js`, liquids are `surface()` in `kitchen.js`. A new one must tell the cook
+something (it's boiling, it's done), start from the step's own clock, and land in the right state after a jump
+or a reload. With reduced motion the end states and colours stay and the movement goes.
+
 ## Everything ready at once
 
 `assets/js/kitchen/plan.js`. The dinner and its sides are woven backwards from when you eat: one cook,
 two hands, one oven, as few gaps as possible. The plate says when to start. While something looks after
 itself, the next dish's step comes up and every clock stays in sight. Late, early and paused all move
 the rest along.
+
+A part waits for the gear it uses, and for a part its words name: "Bred på fyllningen" comes after the
+part called Fyllning, though the step doesn't say which bowl it's in (the bowl is then `with`).
 
 The simple sides (`sides.js`) are cooked from the same moves; what they take is in
 `Tore.Kitchen.sides/0`. A dinner on the stove is kept on the phone for six hours, so a locked screen or a
@@ -109,11 +169,11 @@ visit to Shop doesn't lose it.
 `ToreWeb.KitchenLive` renders one element and never touches what's in it (`phx-update="ignore"`). The
 hook (`assets/js/kitchen_hook.js`) loads `assets/js/kitchen/index.js` the first time it's needed.
 
-- **Down**, as JSON in the element's data: `scene` (days, shelf, bag, what the sides lack), `dishes`,
+- **Down**, as JSON in the element's data: `scene` (days, bakes, shelf, bag, what the sides lack), `dishes`,
   `lay` (a dish come to be cooked from its own page) and `said` (pi's words, that it's working, or what
   went wrong). `Tore.Kitchen` makes them; a change anywhere sends new ones.
 - **Up**, as events with a reply: `swap serve clear choices rack take pan tick add_items add_line have
-  still_there gone cooked undo tell`. Each goes through the same commands as the other pages. `undo` takes
+  still_there gone move cooked undo tell`. Each goes through the same commands as the other pages. `undo` takes
   back the last.
 - The scene never decides anything that is kept. It moves the plate at once and puts it back when the
   answer is no.

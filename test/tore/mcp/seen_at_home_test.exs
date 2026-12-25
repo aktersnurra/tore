@@ -46,12 +46,30 @@ defmodule Tore.Mcp.SeenAtHomeTest do
     assert row("mjöl").unit == "kg"
   end
 
-  test "ticks and manual adds still add to the quantity" do
-    attrs = %{name: "mjöl", quantity: Decimal.new(1), unit: "kg", provenance: "grocery_checkoff"}
+  test "ticks and manual adds still add to the quantity of what's counted" do
+    attrs = %{name: "ägg", quantity: Decimal.new(6), unit: "st", provenance: "grocery_checkoff"}
     {:ok, _, :added, _} = Pantry.upsert_belief(home_scope(), attrs)
     {:ok, _, :bumped, _} = Pantry.upsert_belief(home_scope(), attrs)
 
-    assert Decimal.equal?(row("mjöl").quantity, 2)
+    assert Decimal.equal?(row("ägg").quantity, 12)
+  end
+
+  test "with several packages, `id` says which one it's what's left of" do
+    manual("kyckling", %{quantity: Decimal.new(600), unit: "g"})
+    manual("kyckling", %{quantity: Decimal.new(820), unit: "g"})
+    [small, big] = Pantry.list_inventory(home_scope())
+
+    run = run_id(seen("kyckling", %{"id" => small.id, "quantity" => 200, "unit" => "g"}))
+    amounts = fn -> Enum.map(Pantry.list_inventory(home_scope()), &{&1.id, &1.quantity}) end
+
+    assert [{_, left}, {id, untouched}] = amounts.()
+    assert {id, Decimal.equal?(left, 200), Decimal.equal?(untouched, 820)} == {big.id, true, true}
+
+    {:ok, _} = Runs.revert(home_scope(), run)
+    assert [{_, back}, _] = amounts.()
+    assert Decimal.equal?(back, 600)
+
+    assert %{"isError" => true} = seen("kyckling", %{"id" => -1, "quantity" => 1, "unit" => "g"})
   end
 
   test "undo puts back the quantity, also one that was unknown" do

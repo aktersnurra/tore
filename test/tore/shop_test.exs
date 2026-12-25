@@ -106,7 +106,8 @@ defmodule Tore.ShopTest do
 
       {:ok, bought} = Shop.buy(home_scope(), list_id(), "mjöl", 1)
       assert %{belief: "probable", quantity: quantity} = kept("mjöl")
-      assert Decimal.eq?(quantity, 3)
+      # The kilo that was used up isn't counted in what's bought now.
+      assert Decimal.eq?(quantity, 2)
       {:ok, %{items: items}} = Shop.load_list(home_scope(), list_id())
       assert Enum.all?(Map.values(items), & &1.checked)
 
@@ -119,6 +120,25 @@ defmodule Tore.ShopTest do
                {before.belief, before.quantity, before.added_at}
 
       assert [%{basic: %{last_bought: ^last_bought}}] = Tore.Basics.list(home_scope())
+    end
+
+    test "taking back a tick takes away the package it put there, and no other" do
+      for quantity <- [600, 820] do
+        Tore.Pantry.upsert_belief(home_scope(), %{
+          catalogue_name: "kyckling",
+          quantity: Decimal.new(quantity),
+          unit: "g"
+        })
+      end
+
+      before = Tore.Pantry.list_inventory(home_scope())
+      Shop.add_item(home_scope(), list_id(), "kyckling", Decimal.new(820), "g", 1)
+
+      {:ok, bought} = Shop.buy(home_scope(), list_id(), "kyckling", 1)
+      assert length(Tore.Pantry.list_inventory(home_scope())) == 3
+
+      :ok = Shop.take_back(home_scope(), bought, 1)
+      assert Tore.Pantry.list_inventory(home_scope()) == before
     end
 
     test "something not on the list is put away, and taking it back leaves no row" do
@@ -213,6 +233,20 @@ defmodule Tore.ShopTest do
       ])
 
     assert annotated.pantry_belief == :uncertain
+  end
+
+  test "annotate_with_pantry_belief/1 is as sure as the surest of several packages" do
+    for {quantity, provenance} <- [{600, "belief"}, {820, "manual"}] do
+      Tore.Pantry.upsert_belief(home_scope(), %{
+        catalogue_name: "kyckling",
+        quantity: Decimal.new(quantity),
+        unit: "g",
+        provenance: provenance
+      })
+    end
+
+    assert [%{pantry_belief: :confirmed}] =
+             Shop.annotate_with_pantry_belief(home_scope(), [%{name: "kyckling"}])
   end
 
   test "annotate_with_pantry_belief/1 ignores pantry rows that are missing" do
@@ -315,6 +349,18 @@ defmodule Tore.ShopTest do
       key = &Tore.Recipes.Ingredient.to_key/1
       assert for_item[key.("ägg")] == %{date: ~D[2026-11-21], title: "Pannkakor"}
       assert for_item[key.("mjölk")].title == "Pannkakor"
+    end
+
+    test "so does what's planned to be baked" do
+      monday = ~D[2026-11-16]
+      plan = Tore.Streams.plan(home_scope(), monday)
+      buns = dinner("Kanelbullar", ["vetemjöl"])
+      {:ok, _} = Tore.Planning.assign_recipe(home_scope(), plan, "sat_bake", buns.id, 4)
+
+      for_item = Shop.meals_for(home_scope(), monday, monday)
+
+      assert for_item[Tore.Recipes.Ingredient.to_key("vetemjöl")] ==
+               %{date: ~D[2026-11-21], title: "Kanelbullar"}
     end
   end
 

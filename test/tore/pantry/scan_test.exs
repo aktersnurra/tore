@@ -57,13 +57,14 @@ defmodule Tore.Pantry.ScanTest do
     assert {:ok, %Ingredient{id: id}} = Match.ingredient(scope, {:barcode, @milk})
     assert id == milk.id
 
-    # The second pack asks nobody, and adds its pack.
+    # The second pack asks nobody, and is a package of its own.
     assert {:ok, %{name: "Mjölk", change: :added}} =
              Scan.scan(scope, list_id(), @milk, user_id: nil)
 
-    assert pantry() == [{"mjölk", "2", "l"}]
+    assert pantry() == [{"mjölk", "1", "l"}, {"mjölk", "1", "l"}]
 
     {:ok, _} = Runs.revert(scope, run_id)
+    assert pantry() == [{"mjölk", "1", "l"}]
   end
 
   test "without pi, the product's name is kept as written" do
@@ -104,6 +105,18 @@ defmodule Tore.Pantry.ScanTest do
     {:ok, state} = Shop.load_list(scope, list_id())
     assert %{checked: true} = state.items[item_id]
     assert pantry() == [{"mjölk", "1", "l"}]
+  end
+
+  test "a pack on the list with no amount goes in with what the pack holds" do
+    scope = home_scope()
+    milk = ingredient(scope, "Mjölk")
+    pack = %{quantity: Decimal.new("1.5"), unit: "l"}
+    :ok = Match.learn_alias(scope, {:barcode, @milk}, milk.id, pack)
+    {:ok, _} = Pantry.put_away(scope, "mjölk", Decimal.new(1), "l")
+    {:ok, _} = Shop.add_item(scope, list_id(), "mjölk", nil, nil, nil)
+
+    assert {:ok, %{change: :ticked}} = Scan.scan(scope, list_id(), @milk, user_id: nil)
+    assert pantry() == [{"mjölk", "1", "l"}, {"mjölk", "1.5", "l"}]
   end
 
   test "anything but a shop barcode is refused" do

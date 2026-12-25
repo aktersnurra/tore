@@ -69,6 +69,25 @@ defmodule Tore.Harness.Capsules.PantryBeliefsCapsuleTest do
     assert Capsule.to_prompt(capsule) =~ "Use soon: ål, ägg."
   end
 
+  test "several packages of one thing are told apart by amount and date" do
+    today = Tore.Clock.today()
+    best_before = Date.add(today, 30)
+
+    for attrs <- [
+          %{quantity: 600, unit: "g"},
+          %{quantity: 820, unit: "g", expires_at: best_before}
+        ],
+        do: {:ok, _} = Tore.Pantry.add_item(home_scope(), Map.put(attrs, :name, "kyckling"))
+
+    {:ok, _} = Tore.Pantry.add_item(home_scope(), %{name: "mjöl", quantity: 1, unit: "kg"})
+
+    assert Capsule.build(ctx()).names == [
+             "kyckling (600 g, bought #{today})",
+             "kyckling (820 g, best before #{best_before})",
+             "mjöl"
+           ]
+  end
+
   test "items past their date aren't in the pantry" do
     {:ok, _} =
       Tore.Pantry.add_item(home_scope(), %{

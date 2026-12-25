@@ -743,6 +743,10 @@ dinner; any day's sheet has "+ Lunch". A lunch's sheet picks the recipe and serv
 "Ta bort lunch"; no skip or eating out. A day off reads "Fridag" under its date. The month grid
 shows dinners only.
 
+Baking (2026-12-25) is a line under the day's dinner, "Bakning  Kanelbullar", only when some is
+planned. Any day's sheet has "+ Bakning"; its sheet offers the baking recipes and has "Ta bort
+bakningen".
+
 Month: the heading is the month ("November 2026", ‹ › step a month) with how many dinners are
 planned under it; a calendar of seven columns, Monday first, each day its number (today's in
 red) over the dinner's photo or tinted cover, an empty square when nothing is planned. A day

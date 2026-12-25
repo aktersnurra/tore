@@ -198,6 +198,76 @@
   background: var(--sun);
   font-size: calc(var(--u)*3.9);
 }
+
+/* a lunch: a smaller plate with a yellow rim, before its dinner */
+.tb .plate.lunch {
+  background: radial-gradient(circle closest-side,#fff 0 68%,#f3e6bd 70%,#fff 73% 86%,#f2b705 87% 95%,#fff 96%);
+  box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*.9) #14255c66;
+  z-index: 3;
+}
+.tb .plate.lunch.bare {
+  opacity: .82;
+}
+.tb .plate.lunch.bare .out {
+  color: #7a5800;
+  font-size: calc(var(--u)*3);
+  width: 100%;
+  height: 100%;
+}
+.tb .plate.lunch.done::after {
+  font-size: calc(var(--u)*2.8);
+  padding: 0 calc(var(--u)*1.2);
+}
+.tb .daytag:is(.lunch,.bake) {
+  font-size: calc(var(--u)*3);
+  padding: calc(var(--u)*.1) calc(var(--u)*1.4);
+}
+.tb .comes {
+  animation: comes .4s var(--spring) backwards;
+}
+@keyframes comes {
+  from {
+    scale: .2;
+    opacity: 0;
+  }
+}
+.tb .leaves {
+  scale: .2;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* what's baked: a scalloped stand with a doily */
+.tb .plate.stand {
+  background: none;
+  box-shadow: none;
+}
+.tb .plate.stand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle closest-side,#fff 0 57%,#f6cfd9 58% 61%,#fff 62% 66%,#0000 67%),
+    repeating-conic-gradient(#fff 0 6deg,#ffd9e2 0 12deg);
+  mask:
+    radial-gradient(circle closest-side,#000 82%,#0000 83%),
+    radial-gradient(circle,#000 62%,#0000 66%) 50% 50%/11% 11%;
+  border-radius: 50%;
+  filter: drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*.6) #7a2b1a66);
+}
+.tb .plate.stand .out {
+  color: #a8324f;
+}
+.tb .plate.stand.done .art {
+  opacity: 1;
+}
+.tb .plate.stand.done::after {
+  display: none;
+}
+.tb .daytag.bake.pop {
+  animation: k-pop .4s var(--spring);
+}
 .tb .fresh {
   z-index: 12;
   animation: drop .5s var(--spring);
@@ -275,6 +345,10 @@
   padding: calc(var(--u)*.4) calc(var(--u)*1.6);
   border-radius: 99px;
   white-space: nowrap;
+}
+.tb .item.mild i {
+  background: var(--sun);
+  color: var(--ink1);
 }
 .tb .item.unsure i {
   background: #fff;
@@ -652,6 +726,8 @@
 }
 .tb:is(.close,.inside,.reading-book) .talk {
   opacity: 0;
+}
+.tb:is(.close,.inside,.reading-book) :is(.talk,.talk *) {
   pointer-events: none;
 }
 .tb.laying .plate.mine {
@@ -889,7 +965,7 @@
   opacity: .35;
 }
 
-/* the cupboard and the rack */
+/* the rack */
 .tb .closet {
   position: absolute;
   left: calc(var(--w2)*var(--u)*-1);
@@ -940,7 +1016,7 @@
   background: #fff;
   color: var(--ink1);
 }
-.tb :is(.shelves,.rack) {
+.tb .rack {
   flex: 1;
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -950,60 +1026,6 @@
   justify-content: center;
   margin: 0 calc(var(--u)*-1);
   padding-bottom: calc(var(--u)*48 + env(safe-area-inset-bottom));
-}
-.tb .shelves {
-  --row: calc(var(--u)*29);
-  grid-template-columns: repeat(auto-fill,calc(var(--u)*22.5));
-  grid-auto-rows: var(--row);
-  background: repeating-linear-gradient(#0000 0 calc(var(--row) - var(--u)*2.4),#7d4522 0 calc(var(--row) - var(--u)*1.6),#d99a63 0 var(--row)) local;
-  border-radius: calc(var(--u)*2);
-}
-.tb .thing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  height: calc(var(--row) - var(--u)*2.4);
-  position: relative;
-  padding: 0 calc(var(--u)*.8);
-}
-.tb .thing img {
-  width: calc(var(--u)*15);
-  rotate: var(--r);
-  filter: drop-shadow(0 2px 2px #0004);
-  transition: scale .3s var(--spring);
-}
-.tb .thing b {
-  order: -1;
-  font-size: calc(var(--u)*3.3);
-  line-height: 1.1;
-  color: #fff;
-  text-align: center;
-  margin-bottom: calc(var(--u)*.6);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.tb .thing i {
-  position: absolute;
-  bottom: calc(var(--u)*.4);
-  background: #c5281a;
-  color: #fff;
-  border-radius: 99px;
-  padding: 0 calc(var(--u)*1.6);
-  font-size: calc(var(--u)*3);
-  white-space: nowrap;
-}
-.tb .thing[aria-pressed=true] img {
-  scale: 1.25;
-}
-.tb .thing[aria-pressed=true] b {
-  background: var(--sun);
-  color: var(--ink1);
-  border-radius: calc(var(--u)*1.6);
-  padding: 0 calc(var(--u)*1);
 }
 .tb .closet p {
   grid-column: 1/-1;
@@ -1039,6 +1061,627 @@
   background: #fff;
   color: var(--ink1);
   font-size: max(16px,calc(var(--u)*4));
+}
+
+/* everything at home: up the wall from the table, with the doors open */
+.tb .room {
+  width: 0;
+  height: 0;
+}
+.tb .room > * {
+  position: absolute;
+  transform: translate(-50%,-50%) translate(calc(var(--u)*var(--x,0)),calc(var(--u)*var(--y,0)));
+}
+.tb .zone {
+  width: calc(var(--u)*var(--w));
+  height: calc(var(--u)*var(--h));
+  border-radius: calc(var(--u)*2.6);
+  perspective: calc(var(--u)*160);
+  transition: box-shadow .2s,opacity .3s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tb .zone .in {
+  position: absolute;
+  inset: calc(var(--u)*7.5) calc(var(--u)*1.6) calc(var(--u)*1.5);
+  border-radius: calc(var(--u)*1.6);
+  overflow: hidden;
+  transition: filter .5s .15s;
+}
+.tb .zone .in::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--row) - 3.4)),var(--edge0) 0 calc(var(--u)*(var(--row) - 2.9)),var(--edge) 0
+    calc(var(--u)*(var(--row) - var(--lip))),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .zone .sign {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--u)*7.5);
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u)*3.7);
+  line-height: 1;
+}
+.tb .zone.near {
+  box-shadow: 0 0 0 calc(var(--u)*1.2) var(--sun);
+}
+.tb .zone.got {
+  animation: got .45s var(--out);
+}
+@keyframes got {
+  40% {
+    scale: 1.015 .985;
+  }
+}
+.tb .fridge,
+.tb .freezer {
+  --edge0: #ffffffd9;
+  --edge: #8fc6dfb0;
+  --lip: 2.4;
+  background: linear-gradient(90deg,#fff,#eef3f7 70%,#dde6ec);
+  box-shadow: 0 calc(var(--u)*1.4) 0 #cfa294,0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a44;
+}
+.tb .fridge {
+  border-bottom-left-radius: calc(var(--u)*.8);
+  border-bottom-right-radius: calc(var(--u)*.8);
+  box-shadow: 0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a44;
+}
+.tb .freezer {
+  border-top-left-radius: calc(var(--u)*.8);
+  border-top-right-radius: calc(var(--u)*.8);
+}
+.tb .fridge .in {
+  background: radial-gradient(90% 34% at 50% 0,#fffbe2,#fffbe200),linear-gradient(#e2f4fb,#bfe0ef);
+  box-shadow: inset 0 0 calc(var(--u)*4) #6fa9c866;
+}
+/* the lamp comes on when the door opens */
+.tb .room:not(.open) .fridge .in {
+  filter: brightness(.7);
+}
+.tb .freezer .in {
+  --edge0: #0000;
+  --edge: #0000;
+  background:
+    radial-gradient(60% 40% at 0 0,#fff,#fff0),
+    radial-gradient(50% 30% at 100% 8%,#fff,#fff0),
+    linear-gradient(#cfe8f6,#a5cde6);
+}
+.tb .cupboard {
+  --edge0: #7d4522;
+  --edge: #d99a63;
+  --lip: 0;
+  background: #c17f4c;
+  box-shadow: 0 calc(var(--u)*1.4) 0 #8f5229,0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a44;
+}
+.tb .cupboard .in {
+  background: linear-gradient(#0002,#0000 14%),#9a5a30;
+}
+.tb .cupboard .sign {
+  color: #fff;
+}
+.tb .produce {
+  --edge0: #0000;
+  --edge: #0000;
+  --lip: 0;
+}
+.tb .produce .in {
+  inset-inline: 0;
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*var(--row)*.28),#7d4a25 0 calc(var(--u)*(var(--row) - 3.2)),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .front {
+  width: calc(var(--u)*var(--w));
+  height: calc(var(--u)*var(--h));
+  z-index: 4;
+  pointer-events: none;
+}
+.tb .front::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u)*7.5) 0 calc(var(--u)*1.5);
+  border-radius: calc(var(--u)*1.4);
+}
+.tb .front.produce::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u)*7.5) calc(var(--u)*-.5) calc(var(--u)*-1.6);
+  border: solid #c98a55;
+  border-width: 0 calc(var(--u)*2);
+  border-radius: calc(var(--u)*.8);
+}
+/* a slat before each crate, and a clear front on each drawer with frost on it */
+.tb .front.produce {
+  background: none;
+}
+.tb .front.produce::before {
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--row) - 6)),#e2a76f 0 calc(var(--u)*(var(--row) - 3.5)),#8f5229 0 calc(var(--u)*(var(--row)
+    - 3)),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .front.freezer {
+  background: none;
+  box-shadow: none;
+}
+.tb .front.freezer::before {
+  inset-inline: calc(var(--u)*1.6);
+  background: repeating-linear-gradient(#0000 0 calc(var(--u)*(var(--row) - 8.4)),#fff 0 calc(var(--u)*(var(--row) - 7.8)),#e9f6fdb0 0 calc(var(--u)*(var(--row)
+    - 3.6)),#7fb4d4 0 calc(var(--u)*(var(--row) - 3.1)),#0000 0 calc(var(--u)*var(--row)));
+}
+.tb .zone.empty::after {
+  content: 'Tomt';
+  position: absolute;
+  inset: calc(var(--u)*7.5) 0 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u)*3.7);
+  color: #fff;
+}
+.tb :is(.fridge,.freezer).empty::after {
+  color: #235a78;
+}
+
+/* the doors: shut until you're there */
+.tb .leaf {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  transform-origin: 0 50%;
+  transition: transform .75s cubic-bezier(.45,.05,.3,1),opacity .2s .5s;
+  background: linear-gradient(90deg,#fff,#edf2f6 60%,#dbe4ea);
+  box-shadow: inset 0 0 0 calc(var(--u)*.5) #fff;
+}
+.tb .leaf::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--u)*3);
+  bottom: calc(var(--u)*6);
+  width: calc(var(--u)*1.8);
+  height: 26%;
+  border-radius: 99px;
+  background: #9fb0bb;
+}
+.tb .freezer .leaf::after {
+  bottom: auto;
+  top: calc(var(--u)*4);
+}
+.tb .open .leaf {
+  transform: rotateY(-102deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.tb .cupboard .leaf {
+  right: 50%;
+  border-radius: calc(var(--u)*2.6) 0 0 calc(var(--u)*2.6);
+  background: #c17f4c;
+  box-shadow: inset 0 0 0 calc(var(--u)*1.2) #ad6d3c,inset 0 0 0 calc(var(--u)*2) #d4935f;
+}
+.tb .cupboard .leaf.right {
+  left: 50%;
+  right: 0;
+  transform-origin: 100% 50%;
+  border-radius: 0 calc(var(--u)*2.6) calc(var(--u)*2.6) 0;
+}
+.tb .cupboard .leaf::after {
+  top: 46%;
+  bottom: auto;
+  right: calc(var(--u)*2.4);
+  width: calc(var(--u)*2.4);
+  height: calc(var(--u)*2.4);
+  background: #ffd84d;
+}
+.tb .cupboard .leaf.right::after {
+  right: auto;
+  left: calc(var(--u)*2.4);
+}
+.tb .open .leaf.right {
+  transform: rotateY(102deg);
+}
+/* a cloth over the crates, drawn away */
+.tb .produce .leaf {
+  inset: calc(var(--u)*5) 0 0;
+  transform-origin: 100% 0;
+  background: linear-gradient(90deg,#2c5bd08c 50%,#0000 50%) 0 0/calc(var(--u)*5) calc(var(--u)*5),linear-gradient(#2c5bd08c 50%,#0000 50%) 0 0/calc(var(--u)*5)
+    calc(var(--u)*5),#fff;
+}
+.tb .produce .leaf::after {
+  display: none;
+}
+.tb .open .produce .leaf {
+  transform: translateY(-14%) skewX(14deg) scale(1,.04);
+}
+
+/* a thing at home */
+.tb .kept {
+  width: calc(var(--u)*var(--s));
+  height: calc(var(--u)*var(--s));
+  z-index: 3;
+  touch-action: none;
+  transition: transform .55s var(--spring),opacity .3s,scale .3s var(--spring),filter .3s;
+}
+.tb .kept::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u)*-.8) calc((var(--c) - var(--s))*var(--u)*-.5) calc(var(--u)*-3.4);
+}
+.tb .kept img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  rotate: var(--r);
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 2px 1.5px #14255c44);
+  transition: scale .3s var(--spring),opacity .3s;
+}
+.tb .kept.pile img {
+  top: calc(var(--u)*-1.3);
+  position: relative;
+}
+.tb .kept:active img {
+  scale: .92;
+}
+.tb .kept b {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--u)*.2);
+  translate: -50% 0;
+  z-index: 5;
+  width: max-content;
+  max-width: calc(var(--u)*(var(--c) - .4));
+  display: none;
+  background: #fff;
+  border-radius: calc(var(--u)*.7);
+  padding: 0 calc(var(--u)*.7);
+  font-size: calc(var(--u)*2.8);
+  line-height: 1.12;
+  text-align: center;
+  box-shadow: 0 1px 2px #14255c44;
+}
+.tb .kept b > * {
+  display: block;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tb.wide.reading-labels .kept b {
+  font-size: calc(var(--u)*2.3*var(--f,1));
+}
+.tb.leaning .roomhead h2 {
+  visibility: hidden;
+}
+/* two packages of the same are told apart by what they hold */
+.tb .kept.twin b {
+  display: block;
+}
+.tb .kept.twin b span {
+  display: none;
+}
+.tb.reading-labels .kept b {
+  display: block;
+  font-size: calc(var(--u)*3.3*var(--f,1)/var(--z));
+  animation: k-pop .3s .25s var(--out) backwards;
+}
+.tb.reading-labels .kept b span {
+  display: block;
+}
+.tb.reading-labels .kept b u {
+  font-weight: 600;
+  color: #5b4a75;
+}
+.tb .kept i {
+  position: absolute;
+  right: calc(var(--u)*-.6);
+  top: calc(var(--u)*-1);
+  z-index: 5;
+  background: #c5281a;
+  color: #fff;
+  border-radius: 99px;
+  padding: calc(var(--u)*.1) calc(var(--u)*1.2);
+  font-size: calc(var(--u)*2.9);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+/* on the crate's front board, not over the greens; where the names are read, just above them */
+.tb:not(.reading-labels) .kept.pile i {
+  top: calc(100% - var(--u)*.4);
+  right: 50%;
+  translate: 50% 0;
+}
+.tb.reading-labels .kept.pile i {
+  top: calc(var(--u)*-2.6);
+}
+.tb.leaning .kept i {
+  font-size: calc(var(--u)*3.4/var(--z));
+}
+.tb .kept i.mild {
+  background: var(--sun);
+  color: var(--ink1);
+}
+.tb .kept i.ask {
+  background: #fff;
+  color: var(--ink1);
+}
+.tb .kept.used img {
+  opacity: .25;
+}
+.tb .kept.unsure:not(.used) img {
+  opacity: .65;
+}
+.tb .kept.lifted {
+  opacity: .25;
+}
+.tb .kept.jump {
+  transition: none;
+}
+.tb .kept.gone {
+  scale: .2;
+  opacity: 0;
+}
+.tb .kept.picked {
+  z-index: 8;
+}
+.tb .kept.picked img {
+  scale: 1.22;
+}
+.tb .frozen img {
+  filter: saturate(.62) brightness(1.12) drop-shadow(0 0 1px #fff);
+}
+/* past its best it droops, and past its date somebody has found it */
+.tb .tired img {
+  filter: saturate(.7) sepia(.22);
+  scale: 1 .93;
+}
+.tb .old::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  width: calc(var(--u)*.9);
+  height: calc(var(--u)*.9);
+  border-radius: 50%;
+  background: #27183f;
+  box-shadow: calc(var(--u)*3.4) calc(var(--u)*1.6) 0 calc(var(--u)*-.1) #27183f;
+  z-index: 5;
+  animation: flies 2.6s linear infinite;
+}
+@keyframes flies {
+  0% {
+    translate: calc(var(--u)*-4) calc(var(--u)*-1);
+  }
+  30% {
+    translate: calc(var(--u)*1) calc(var(--u)*-3.4);
+  }
+  55% {
+    translate: calc(var(--u)*2.4) calc(var(--u)*1);
+  }
+  80% {
+    translate: calc(var(--u)*-2) calc(var(--u)*2.2);
+  }
+  100% {
+    translate: calc(var(--u)*-4) calc(var(--u)*-1);
+  }
+}
+.tb .freezing img {
+  animation: shiver .09s linear 9 alternate;
+}
+@keyframes shiver {
+  from {
+    translate: -4% 0;
+  }
+  to {
+    translate: 4% 0;
+  }
+}
+.tb :is(.flakes,.drips) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tb :is(.flakes,.drips)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: calc(var(--u)*1.5);
+  height: calc(var(--u)*1.5);
+  border-radius: 50%;
+  background: #fff;
+  --a: calc(var(--u)*7);
+  --b: calc(var(--u)*4.6);
+  box-shadow: var(--a) 0 #fff,calc(var(--a)*-1) 0 #fff,0 var(--a) #fff,0 calc(var(--a)*-1) #fff,var(--b) var(--b) #dff1fb,calc(var(--b)*-1) var(--b)
+    #dff1fb,var(--b)
+    calc(var(--b)*-1) #dff1fb,calc(var(--b)*-1) calc(var(--b)*-1) #dff1fb;
+  animation: flakes 1.1s var(--out) forwards;
+}
+@keyframes flakes {
+  from {
+    scale: .1;
+    rotate: 0deg;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    scale: 1.2;
+    rotate: 70deg;
+    opacity: 0;
+  }
+}
+.tb .drips::before {
+  top: 74%;
+  background: #7cc4ea;
+  box-shadow: calc(var(--u)*3) calc(var(--u)*-1) #7cc4ea,calc(var(--u)*-3) calc(var(--u)*-.6) #7cc4ea;
+  animation: drips .7s ease-in 2 forwards;
+}
+@keyframes drips {
+  from {
+    scale: 1 .4;
+  }
+  to {
+    translate: 0 calc(var(--u)*5);
+    opacity: 0;
+  }
+}
+/* what should be eaten first, in the light */
+.tb.first .kept:not(.soon) {
+  opacity: .16;
+}
+.tb.first .kept.soon {
+  z-index: 7;
+}
+.tb.first .kept.soon img {
+  scale: 1.18;
+}
+
+/* above the shelves: where you are, and what just happened */
+.tb .roomhead {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(env(safe-area-inset-top)*.8 + var(--u)*2.5);
+  width: min(calc(100% - var(--u)*8),calc(var(--u)*120));
+  min-height: calc(var(--u)*13);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u)*3);
+  animation: k-pop .4s .2s var(--out) backwards;
+}
+.tb .roomhead h2 {
+  margin: 0;
+  font-size: calc(var(--u)*7.4);
+  line-height: 1;
+  white-space: nowrap;
+}
+.tb .roomhead p {
+  font-size: calc(var(--u)*3.7);
+  text-align: right;
+  text-wrap: balance;
+}
+.tb .roomhead .said {
+  font-size: calc(var(--u)*4.2);
+  text-align: left;
+}
+.tb .roomhead button {
+  flex: none;
+  min-height: max(calc(var(--u)*10),40px);
+  padding: 0 calc(var(--u)*4);
+  border-radius: 99px;
+  background: var(--sun);
+  font-size: calc(var(--u)*4);
+}
+.tb .roomhead [aria-pressed=true] {
+  background: var(--ink1);
+  color: #fff;
+}
+
+/* and below them the counter: the pan, the way back, and the bag */
+.tb .strip {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--u)*39 + env(safe-area-inset-bottom)*.6);
+  padding: 0 calc(var(--u)*3) calc(env(safe-area-inset-bottom)*.6);
+  background: #17644d;
+  box-shadow: inset 0 calc(var(--u)*1.5) 0 #2b8568;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u)*3);
+  animation: k-rise .5s var(--out);
+}
+.tb .strip .pan {
+  position: relative;
+  flex: none;
+}
+.tb .strip .pan::before {
+  rotate: 142deg;
+  left: 12%;
+}
+.tb .strip .bag {
+  position: relative;
+  flex: none;
+  transform: none;
+  width: calc(var(--u)*22);
+  height: calc(var(--u)*22);
+}
+.tb .strip .bag.near {
+  scale: 1.1;
+}
+.tb .two {
+  flex: 1;
+  display: grid;
+  gap: calc(var(--u)*2);
+  max-width: calc(var(--u)*50);
+}
+.tb .two button {
+  min-height: max(calc(var(--u)*11),42px);
+  padding: 0 calc(var(--u)*2);
+  border-radius: 99px;
+  background: #fff;
+  font-size: calc(var(--u)*3.9);
+  line-height: 1.05;
+  transition: scale .2s var(--spring);
+}
+.tb .two button:active {
+  scale: .95;
+}
+.tb .two .sun {
+  background: var(--sun);
+}
+.tb .two .sun:disabled {
+  background: #ffffff24;
+  color: #fff;
+  font-size: calc(var(--u)*3.6);
+}
+.tb .two .no {
+  animation: shake .35s;
+}
+
+.tb.wide .roomhead {
+  width: min(calc(100% - var(--u)*8),calc(var(--u)*188));
+}
+.tb.wide .strip {
+  height: calc(var(--u)*32);
+  padding-inline: calc(max(var(--w2) - 94,3)*var(--u));
+}
+.tb.wide.inside .napkin {
+  left: calc(var(--u)*-42);
+  width: calc(var(--u)*84);
+  top: auto;
+  translate: none;
+  bottom: calc(var(--u)*(3 - var(--bot)));
+}
+
+/* carried between them */
+.tb .ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none !important;
+}
+.tb .ghost img {
+  width: 100%;
+  filter: drop-shadow(0 calc(var(--u)*2.4) calc(var(--u)*1.6) #14255c55);
+  animation: k-pop .2s var(--out);
+}
+.tb .ghost b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--u)*.6);
+  translate: -50% 0;
+  background: var(--ink1);
+  color: #fff;
+  border-radius: 99px;
+  padding: calc(var(--u)*.6) calc(var(--u)*2.6);
+  font-size: calc(var(--u)*3.9);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb .old::after {
+    animation: none;
+  }
 }
 
 /* shopping: what to buy lies on the counter */
@@ -1153,13 +1796,13 @@
   width: calc(var(--w2)*var(--u)*8);
   height: calc(var(--bot)*var(--u)*4);
   background: linear-gradient(
-      90deg,
-      #17644d calc(50% - var(--u)*54),
-      #2b8568 0 calc(50% - var(--u)*52.6),
-      #0000 0 calc(50% + var(--u)*52.6),
-      #2b8568 0 calc(50% + var(--u)*54),
-      #17644d 0
-    ) 0 calc((var(--bot) + 24)*var(--u)) no-repeat;
+    90deg,
+    #17644d calc(50% - var(--u)*54),
+    #2b8568 0 calc(50% - var(--u)*52.6),
+    #0000 0 calc(50% + var(--u)*52.6),
+    #2b8568 0 calc(50% + var(--u)*54),
+    #17644d 0
+  ) 0 calc((var(--bot) + 24)*var(--u)) no-repeat;
   box-shadow: none;
 }
 .tb.wide.shop .counter {
@@ -1375,7 +2018,7 @@
   transition: margin .5s var(--out),height .5s var(--out),translate .6s cubic-bezier(.4,0,.1,1);
 }
 .kk:not(.stove) .hob {
-  translate: calc(var(--u)*-130) 0;
+  translate: min(var(--u)*-130,-50vw - var(--u)*50) 0;
 }
 .kk .knob {
   left: 50%;
@@ -1632,8 +2275,13 @@
   inset: 7% 5%;
   border-radius: inherit;
   background: radial-gradient(circle at 30% 40%,#8f4f22 0 3%,#0000 4%),radial-gradient(circle at 62% 64%,#8f4f22 0 3%,#0000 4%),radial-gradient(circle at 74%
-    30%,#8f4f22 0 2.4%,#0000 3.4%),radial-gradient(circle at 44% 76%,#8f4f22 0 2.4%,#0000 3.4%),#c98a4d;
-  animation: k-pop .6s .5s backwards;
+    30%,#8f4f22 0 2.4%,#0000 3.4%),radial-gradient(circle at 44% 76%,#8f4f22 0 2.4%,#0000 3.4%),var(--fill,#c98a4d);
+  transition: clip-path .9s ease-out;
+  clip-path: circle(75%);
+}
+.kk .dough.empty::before {
+  clip-path: circle(0% at 58% 40%);
+  transition: none;
 }
 .kk .ball {
   position: absolute;
@@ -1811,7 +2459,8 @@
   top: calc(50% + var(--u)*(var(--y,43) - var(--h,64)/2));
   height: calc(var(--u)*var(--h,64));
   border-radius: calc(var(--u)*5);
-  translate: 0 calc(var(--u)*150);
+  /* parked just below the edge, however tall it is */
+  translate: 0 calc(max(50vh,var(--u)*110) + var(--u)*(var(--h,64)/2 - var(--y,43) + 4));
   transition: translate .6s cubic-bezier(.3,.85,.3,1);
 }
 .kk.bake :is(.oven,.glass) {
@@ -1834,7 +2483,10 @@
 .kk .oven i + i {
   top: 78%;
 }
+/* daisyUI has a class called glass too, which would blur what is baking */
 .kk .glass {
+  backdrop-filter: none;
+  box-shadow: none;
   pointer-events: none;
   background: linear-gradient(115deg,#fff0 30%,#ffffff2e 31% 40%,#fff0 41% 47%,#ffffff1f 48% 52%,#fff0 53%);
 }
@@ -1958,26 +2610,16 @@
   box-shadow: 0 calc(var(--u)*.4) 0 #4a16262e;
 }
 .kk .grain {
-  width: calc(var(--u)*2.7);
-  height: calc(var(--u)*1.5);
   border-radius: 99px;
   box-shadow: 0 0 0 .5px #0003;
-}
-.kk .grain:is(.flour,.sugar,.salt) {
-  width: calc(var(--u)*1.7);
-  height: calc(var(--u)*1.7);
-}
-.kk .grain.cheese {
-  width: calc(var(--u)*5);
-  height: calc(var(--u)*1.1);
 }
 .kk .yolk {
   width: calc(var(--u)*11);
   height: calc(var(--u)*10);
   border-radius: 54% 46% 50% 50%;
-  background: #fffbe966;
-  box-shadow: inset 0 0 calc(var(--u)*1.4) #fff,0 calc(var(--u)*.3) calc(var(--u)*.6) #4a162622;
-  transition: background-color 5s linear;
+  background: #fffbe94d;
+  box-shadow: inset 0 0 calc(var(--u)*1.1) calc(var(--u)*(.1 + 4.6*var(--heat,0))) #fffdf6,0 calc(var(--u)*.3) calc(var(--u)*.6) #4a162622;
+  transition: box-shadow .9s linear;
 }
 .kk .yolk::after {
   content: '';
@@ -1985,9 +2627,6 @@
   inset: 23% 25% 25% 23%;
   border-radius: 50%;
   background: radial-gradient(circle at 36% 32%,#ffe28a 0 12%,#ffb81f 30%,#f59d10);
-}
-.kk .hot .yolk {
-  background-color: #fff;
 }
 .kk .inside .fade,
 .kk .fx .fade {
@@ -2070,8 +2709,7 @@
   inset: 0;
   opacity: var(--bk,0);
   transition: opacity .4s linear;
-  background: radial-gradient(circle at 24% 30%,#a8541888 0 8%,#0000 16%),radial-gradient(circle at 70% 24%,#a8541877 0 9%,#0000 18%),radial-gradient(circle at
-    52% 70%,#a8541888 0 10%,#0000 20%),radial-gradient(circle at 86% 74%,#a8541877 0 7%,#0000 15%),#e3953a55;
+  background: var(--spots),#e3953a55;
 }
 /* what heat does to the things that aren't pieces */
 .kk .sauce {
@@ -2090,7 +2728,7 @@
   scale: 0;
   opacity: 0;
 }
-.kk :is(.hot,.inoven) .sauce.wet i {
+.kk :is(.hot,.inoven) .sauce:is(.edge,.simmer,.roll) i {
   animation: bub 1.7s calc(var(--i)*-.61s) ease-in infinite;
 }
 @keyframes bub {
@@ -2109,27 +2747,6 @@
     scale: 1.5;
     opacity: 0;
   }
-}
-.kk .grain {
-  transition: width 5s,height 5s,background-color 5s,border-radius 5s;
-}
-.kk :is(.hot,.inoven) .grain.cheese {
-  width: calc(var(--u)*7);
-  height: calc(var(--u)*4.6);
-  border-radius: 46% 54% 50% 50%;
-  background-color: #ffcf4a!important;
-  box-shadow: none;
-}
-.kk .inoven .grain.cheese {
-  background-color: #eda63e!important;
-}
-.kk .hot .grain.rice {
-  width: calc(var(--u)*3.6);
-  height: calc(var(--u)*2);
-}
-.kk .hot .grain.lentil {
-  width: calc(var(--u)*3.3);
-  height: calc(var(--u)*2.5);
 }
 /* the rail */
 .kk .scale {
@@ -2394,7 +3011,7 @@
   transition: opacity 1s;
 }
 .kk .hot .steam {
-  opacity: 1;
+  opacity: var(--steam,1);
 }
 .steam i {
   position: absolute;
@@ -2817,6 +3434,331 @@
   line-height: 1.16;
 }
 
+/* Small true things: what heat, water and time do to food. kitchen.js sets them from the clock, so they are right after a jump
+   and stop where they should. Only what boils keeps moving, and only while it does. */
+/* grains: --heat is how far each has come. They grow by width, since their place is a transform of their own */
+.kk .grain {
+  --long: calc(1 + var(--swell,0)*var(--heat,0));
+  width: calc(var(--u)*2.7*var(--long));
+  height: calc(var(--u)*1.5*var(--long));
+  transition: width .9s linear,height .9s linear,opacity .9s linear;
+}
+.kk .grain:is(.rice,.quinoa) {
+  --swell: .8;
+}
+.kk .grain.lentil {
+  --swell: .5;
+  height: calc(var(--u)*2*var(--long));
+}
+.kk .grain:is(.flour,.sugar,.salt) {
+  width: calc(var(--u)*1.7);
+  height: calc(var(--u)*1.7);
+}
+.kk .grain:is(.sugar,.salt):not(.fade) {
+  opacity: calc(1 - var(--heat,0));
+}
+.kk .grain.cheese {
+  width: calc(var(--u)*(5 + 3*var(--heat,0)));
+  height: calc(var(--u)*(1.1 + 4.6*var(--heat,0)));
+  border-radius: 46% 54% 50% 50%;
+  box-shadow: 0 0 0 .5px rgb(0 0 0/calc(20% - 20%*var(--heat,0)));
+}
+.kk .v-dish .grain.cheese {
+  background: color-mix(in oklab,#d9882a calc(75%*clamp(0,(var(--bk,0) - .25)*1.4,1)),#ffcf4a)!important;
+}
+/* what is baked browns in spots, one after the other, and the cheese has them on top */
+.kk .v-dish {
+  --s1: rgb(142 62 14/calc(72%*clamp(0,(var(--bk,0) - .3)*2.4,1)));
+  --s2: rgb(142 62 14/calc(66%*clamp(0,(var(--bk,0) - .5)*2.4,1)));
+  --s3: rgb(142 62 14/calc(60%*clamp(0,(var(--bk,0) - .68)*3,1)));
+  --spots: radial-gradient(circle at 24% 30%,var(--s1) 0 5%,#0000 12%),radial-gradient(circle at 68% 24%,var(--s2) 0 6%,#0000 14%),radial-gradient(circle at 50% 66%,var(--s1) 0 6%,#0000 15%),radial-gradient(circle at 82% 72%,var(--s3) 0 6%,#0000 13%),radial-gradient(circle at 16% 72%,var(--s2) 0 5%,#0000 12%),radial-gradient(circle at 44% 20%,var(--s3) 0 4%,#0000 11%),radial-gradient(circle at 34% 50%,var(--s3) 0 3%,#0000 9%),radial-gradient(circle at 66% 50%,var(--s2) 0 3%,#0000 10%);
+}
+.kk .v-dish:has(.cheese) .inside::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--u)*-21);
+  top: calc(var(--u)*-13.5);
+  width: calc(var(--u)*42);
+  height: calc(var(--u)*27);
+  border-radius: calc(var(--u)*5);
+  background: var(--spots);
+}
+.kk .yolk.white::after {
+  content: none;
+}
+/* butter glides on what has melted under it, foams, and is quiet again */
+.kk .melts img {
+  translate: calc((1 - var(--k,1))*62%) calc((1 - var(--k,1))*38%);
+  transition: opacity .5s linear,scale .9s linear,translate .9s linear;
+}
+.kk .sauce::after {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  opacity: var(--foam,0);
+  transition: opacity .9s linear;
+  background: var(--froth) center/100% 100%;
+}
+/* meat draws itself together when it touches the pan */
+.kk .seize img {
+  animation: seize .7s ease-out;
+}
+@keyframes seize {
+  30% {
+    scale: calc(var(--k,1)*.84) calc(var(--k,1)*.92);
+  }
+}
+/* mushrooms lie in the water they let go of, until it has boiled away */
+.kk .inside::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--u)*-13.5);
+  top: calc(var(--u)*-13);
+  width: calc(var(--u)*27);
+  height: calc(var(--u)*26);
+  border-radius: 52% 48% 45% 55%/48% 54% 46% 52%;
+  background: radial-gradient(circle at 38% 32%,#e9cfa273,#b68a5480 72%);
+  box-shadow: inset 0 0 0 calc(var(--u)*.4) #fff3;
+  opacity: var(--juice,0);
+  scale: calc(.5 + .5*var(--juice,0));
+  transition: opacity .9s linear,scale .9s linear;
+}
+/* water: still, small bubbles along the edge, a rolling boil */
+.kk .sauce.edge i {
+  left: calc(50% + 44%*cos(var(--i)*60deg + 20deg));
+  top: calc(50% + 44%*sin(var(--i)*60deg + 20deg));
+  width: calc(var(--u)*1.5);
+  height: calc(var(--u)*1.5);
+  margin: calc(var(--u)*-.75);
+  animation-duration: 2.6s;
+}
+.kk .sauce.roll i {
+  width: calc(var(--u)*5.6);
+  height: calc(var(--u)*5.6);
+  background: #ffffff80;
+  box-shadow: inset 0 0 0 calc(var(--u)*.45) #ffffffd9,0 0 0 calc(var(--u)*.3) #7fb9dc66;
+  animation-duration: 1.05s;
+}
+.kk .hot .sauce.roll::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 34%,#ffffff8c 0 6%,#0000 13%),radial-gradient(circle at 66% 26%,#ffffff73 0 5%,#0000 12%),radial-gradient(circle at
+    52% 62%,#ffffff8c 0 8%,#0000 16%),radial-gradient(circle at 24% 70%,#ffffff73 0 5%,#0000 12%),radial-gradient(circle at 78% 66%,#ffffff8c 0 6%,#0000 14%);
+  animation: churn .9s ease-in-out infinite alternate;
+}
+@keyframes churn {
+  from {
+    rotate: 0deg;
+    scale: .9;
+    opacity: .5;
+  }
+  to {
+    rotate: 24deg;
+    scale: 1.12;
+    opacity: 1;
+  }
+}
+.kk .hot.lively .inside:not(.stir) {
+  animation: bob 1.1s ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from {
+    transform: translate(calc(var(--u)*-.25),calc(var(--u)*.2)) rotate(-.8deg);
+  }
+  to {
+    transform: translate(calc(var(--u)*.25),calc(var(--u)*-.2)) rotate(.8deg);
+  }
+}
+/* a sauce sinks as it boils down, and leaves a ring where it stood */
+.kk :is(.v-pan,.v-pot,.v-saucepan) .well::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: var(--tide,#0000);
+  scale: var(--full,0);
+  opacity: calc(var(--ring,0)*.55);
+}
+/* the lid is glass, so the food is still there to look at. It rattles now and then, and lets out steam when it does */
+.kk .lid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u)*34);
+  height: calc(var(--u)*34);
+  border-radius: 50%;
+  translate: calc(-50% + var(--u)*46) calc(-50% - var(--u)*30);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 26%,#ffffffb3 0 5%,#ffffff38 17%,#e4eef81f 58%,#b9c9da5c);
+  box-shadow: inset 0 0 0 calc(var(--u)*1.1) #c3cad8,inset 0 0 0 calc(var(--u)*1.5) #8f97a8,0 calc(var(--u)*.9) calc(var(--u)*1.5) #0004;
+  transition: translate .55s var(--out),opacity .3s,visibility 0s .55s;
+}
+.kk .v-saucepan .lid {
+  width: calc(var(--u)*26.5);
+  height: calc(var(--u)*26.5);
+}
+.kk .v-pan .lid {
+  width: calc(var(--u)*36);
+  height: calc(var(--u)*36);
+}
+.kk .lid::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - var(--u)*2.9);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%,#6a5a86 0 14%,#27183f 46%);
+  box-shadow: 0 calc(var(--u)*.6) calc(var(--u)*.8) #0005;
+}
+.kk .lidded .lid {
+  translate: -50% -50%;
+  opacity: 1;
+  visibility: visible;
+  transition: translate .55s var(--out),opacity .2s;
+}
+.kk .lidded.lively .lid {
+  animation: rattle 3.2s linear infinite;
+}
+@keyframes rattle {
+  0%,
+  60%,
+  86%,
+  100% {
+    transform: none;
+  }
+  65% {
+    transform: translate(calc(var(--u)*-.5),calc(var(--u)*-.7)) rotate(-2deg);
+  }
+  71% {
+    transform: translate(calc(var(--u)*.3),0) rotate(1.4deg);
+  }
+  78% {
+    transform: translate(calc(var(--u)*-.2),calc(var(--u)*-.4)) rotate(-.8deg);
+  }
+}
+.kk .lidded .steam {
+  left: calc(var(--u)*4);
+  top: calc(var(--u)*-26);
+}
+.kk .lidded .steam i {
+  animation: puff 3.2s linear infinite;
+}
+@keyframes puff {
+  0%,
+  62% {
+    translate: 0 30%;
+    scale: .3;
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    translate: 40% -150%;
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+/* cream and egg whites grow under the whisk. The track comes first, then the peaks, and they stay */
+.kk .whip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u)*31);
+  height: calc(var(--u)*31);
+  pointer-events: none;
+}
+.kk .whip svg {
+  display: block;
+  overflow: visible;
+  scale: calc(.7 + .3*var(--rise,0));
+  opacity: clamp(0,var(--rise,0)*6,1);
+  filter: drop-shadow(0 calc(var(--u)*.7) calc(var(--u)*.7) #7a4b1e40);
+  transition: scale .9s linear,opacity .9s linear;
+}
+.kk .whip .soft {
+  fill: var(--c,#fff4da);
+}
+.kk .whip .track {
+  opacity: clamp(0,(var(--rise,0) - .15)*2.4,1);
+}
+.kk .whip .peak {
+  scale: clamp(0,(var(--rise,0) - .5 - .05*var(--i))*5,1);
+  transition: scale .6s var(--spring);
+}
+/* bread springs up in the first third of its time in the oven, and then takes colour */
+.kk .bun {
+  --big: calc((.74 + .26*var(--rise,1))*(1 + .16*min(1,3*var(--bk,0))));
+  width: calc(var(--u)*9*var(--big));
+  height: calc(var(--u)*8.6*var(--big));
+  transition: width .9s linear,height .9s linear;
+}
+.kk .bun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 42% 36%,#dc9440 10%,#a9581c);
+  opacity: calc(.9*clamp(0,(var(--bk,0) - .3)*1.4,1));
+  transition: opacity .9s linear;
+}
+/* nothing browns on the tray but what lies on it */
+.kk .v-dish:has(.bun,.riser) .well::after {
+  content: none;
+}
+/* what is baked in a dish seethes along its edge */
+.kk .v-dish .lays::before,
+.kk .v-dish .lays::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  --ring: #0000 0 calc(var(--u)*.5),#ffffffb0 calc(var(--u)*.6) calc(var(--u)*.9),#0000 calc(var(--u)*1);
+  --big: #ffffff30 0 calc(var(--u)*.8),#ffffffb0 calc(var(--u)*.9) calc(var(--u)*1.2),#0000 calc(var(--u)*1.3);
+}
+.kk .v-dish.inoven.going .lays:not(:empty)::before,
+.kk .v-dish.inoven.going .lays:not(:empty)::after {
+  content: '';
+  animation: seethe 1.5s ease-in-out infinite;
+}
+.kk .v-dish .lays::before {
+  background: radial-gradient(circle at 5% 24%,var(--big)),radial-gradient(circle at 34% 5%,var(--ring)),radial-gradient(circle at 78%
+    6%,var(--big)),radial-gradient(circle at 96% 52%,var(--ring)),radial-gradient(circle at 60% 95%,var(--big)),radial-gradient(circle at 16% 94%,var(--ring));
+}
+.kk .v-dish .lays::after {
+  background: radial-gradient(circle at 4% 62%,var(--ring)),radial-gradient(circle at 18% 6%,var(--big)),radial-gradient(circle at 56%
+    5%,var(--ring)),radial-gradient(circle at 95% 22%,var(--big)),radial-gradient(circle at 96% 82%,var(--big)),radial-gradient(circle at 38% 95%,var(--ring));
+  animation-delay: -.75s!important;
+}
+@keyframes seethe {
+  0%,
+  100% {
+    opacity: 0;
+    scale: .985;
+  }
+  50% {
+    opacity: calc(1*clamp(0,(var(--bk,0) - .12)*5,1));
+    scale: 1;
+  }
+}
+/* a finger in the dough */
+.kk :is(.ball,.dough) {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.kk .dent {
+  position: absolute;
+  width: calc(var(--u)*9);
+  height: calc(var(--u)*8.4);
+  margin: calc(var(--u)*-4.2) 0 0 calc(var(--u)*-4.5);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 44% 38%,#a8783a99,#cf9f5c80 40%,#fff8e480 60%,#0000 71%);
+}
+
 /* ── The bar at the foot of every page: the counter, with the table, a line to Tore and the drawer ── */
 .kitchen-bar {
   position: fixed;
@@ -2858,7 +3800,8 @@ html[data-kitchen-busy] .kitchen-bar {
 .bar-thing svg {
   transition: transform .35s cubic-bezier(.34,1.56,.64,1);
 }
-.bar-thing[aria-current] svg, .bar-thing[aria-expanded="true"] svg {
+.bar-thing[aria-current] svg,
+.bar-thing[aria-expanded="true"] svg {
   transform: scale(1.08) translateY(-2px);
 }
 .bar-tell {
@@ -3016,7 +3959,9 @@ html[data-kitchen-busy] .kitchen-bar {
   padding-inline: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .kitchen-bar, .kitchen-drawer nav, .kitchen-drawer[data-open] nav {
+  .kitchen-bar,
+  .kitchen-drawer nav,
+  .kitchen-drawer[data-open] nav {
     transition-duration: .01ms;
   }
 }

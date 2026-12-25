@@ -86,7 +86,7 @@ defmodule ToreWeb.KitchenLiveTest do
   test "a plate moved elsewhere moves here too", %{conn: conn} do
     soup = plan(dish("Soppa"), day(0))
     {:ok, view, _html} = live(conn, ~p"/today")
-    :ok = Planning.swap_days(home_scope(), day(0), day(1))
+    :ok = Planning.swap(home_scope(), {day(0), :dinner}, {day(1), :dinner})
     assert [nil, "r#{soup.id}x4", nil, nil, nil, nil, nil] == plates(view)
   end
 
@@ -102,6 +102,59 @@ defmodule ToreWeb.KitchenLiveTest do
 
     send_event(view, "undo", %{})
     assert Enum.at(plates(view), 2) == "r#{soup.id}x6"
+  end
+
+  test "a dish goes on a day's lunch, and off again without a word about dinner", %{conn: conn} do
+    soup = dish("Soppa")
+    {:ok, view, _html} = live(conn, ~p"/today")
+    lunch = fn -> data(view, "scene")["days"] |> Enum.at(1) |> Map.fetch!("lunch") end
+
+    send_event(view, "serve", %{day: iso(1) <> "-lunch", dish: "r#{soup.id}x2"})
+    assert %{"dish" => key} = lunch.()
+    assert key == "r#{soup.id}x2"
+    assert Enum.at(plates(view), 1) == nil
+
+    # Carried down to dinner, and back with Ångra.
+    send_event(view, "swap", %{a: iso(1) <> "-lunch", b: iso(1)})
+    assert {lunch.(), Enum.at(plates(view), 1)} == {nil, key}
+    send_event(view, "undo", %{})
+    assert %{"dish" => ^key} = lunch.()
+
+    send_event(view, "clear", %{day: iso(1) <> "-lunch", out: false})
+    assert lunch.() == nil
+    assert %{"off" => false} = data(view, "scene")["days"] |> Enum.at(1)
+  end
+
+  test "buns are offered for baking, and never for dinner", %{conn: conn} do
+    dish("Soppa")
+    buns = dish("Kanelbullar", [], %{recipe_type: :baking})
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    send_event(view, "choices", %{day: iso(1) <> "-bake"})
+    assert_reply(view, %{dishes: [key]})
+    assert key == "r#{buns.id}x4"
+
+    send_event(view, "serve", %{day: iso(1) <> "-bake", dish: key})
+    assert [%{"dish" => ^key, "day" => day}] = data(view, "scene")["bakes"]
+    assert day == iso(1)
+    assert Enum.all?(plates(view), &is_nil/1)
+  end
+
+  test "something at home is carried to the freezer, and back with Ångra", %{conn: conn} do
+    soon = Date.add(Tore.Clock.today(), 1)
+
+    {:ok, item} =
+      Pantry.add_item(home_scope(), %{name: "kyckling", provenance: "manual", expires_at: soon})
+
+    {:ok, view, _html} = live(conn, ~p"/today")
+    shelf = fn -> hd(data(view, "scene")["shelf"]) |> Map.take(["place", "days"]) end
+    before = shelf.()
+
+    send_event(view, "move", %{id: item.id, place: "freezer"})
+    assert %{"place" => "freezer", "days" => 90} = shelf.()
+
+    send_event(view, "undo", %{})
+    assert shelf.() == before
   end
 
   test "offers other dishes for a day, without the ones on the table", %{conn: conn} do
