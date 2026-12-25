@@ -84,6 +84,36 @@
   pointer-events: auto;
 }
 
+/* the light: a patch of sun on the table by day, the lamp over it by night (light.js) */
+.tb .sunlight {
+  --gold: color-mix(in srgb,#ffb04a calc(var(--low)*100%),#ffeeb8);
+  width: calc(var(--u)*78);
+  height: calc(var(--u)*80);
+  color: var(--gold);
+  opacity: calc(var(--lit)*.52);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transition: opacity 4s;
+}
+.tb .sunlight svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: skewX(var(--slant));
+  filter: blur(calc(var(--u)*.5));
+}
+.tb .dusk {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 46%,#ffd98a24 0 18%,#0000 46%,#1b1650 135%);
+}
+.tb:is(.inside,.reading-book) .sunlight,
+.tb:is(.inside,.reading-book) .dusk {
+  opacity: 0 !important;
+}
+
 /* the table and its plates */
 .tb .cloth {
   width: calc(var(--u)*92);
@@ -137,21 +167,23 @@
   font-size: calc(var(--u)*5);
   color: var(--blue);
 }
-.tb .plate.done .art {
-  opacity: .35;
-}
-.tb .plate.done::after {
-  content: 'Lagad';
+/* cooked: it's on the table, steaming. Eaten: a smear and the cutlery, laid side by side */
+.tb .plate .steam {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  rotate: -8deg;
-  background: #17644d;
-  color: #fff;
-  border-radius: 99px;
-  padding: 0 calc(var(--u)*2.4);
-  font-size: calc(var(--u)*4);
+  inset: 0 22% 45%;
+  pointer-events: none;
+  z-index: 4;
+}
+.tb .plate .steam i {
+  width: 46%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.tb .plate .eaten {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .tb .art {
   position: absolute;
@@ -214,10 +246,6 @@
   width: 100%;
   height: 100%;
 }
-.tb .plate.lunch.done::after {
-  font-size: calc(var(--u)*2.8);
-  padding: 0 calc(var(--u)*1.2);
-}
 .tb .daytag:is(.lunch,.bake) {
   font-size: calc(var(--u)*3);
   padding: calc(var(--u)*.1) calc(var(--u)*1.4);
@@ -258,12 +286,6 @@
 }
 .tb .plate.stand .out {
   color: #a8324f;
-}
-.tb .plate.stand.done .art {
-  opacity: 1;
-}
-.tb .plate.stand.done::after {
-  display: none;
 }
 .tb .daytag.bake.pop {
   animation: k-pop .4s var(--spring);

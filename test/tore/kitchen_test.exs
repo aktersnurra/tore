@@ -103,10 +103,23 @@ defmodule Tore.KitchenTest do
       plan(soup, first, 2, :lunch)
 
       {%{days: [day, next | _]}, dishes} = Kitchen.scene(home_scope())
-      assert %{dish: dinner, lunch: %{dish: lunch, done: false}} = day
+      assert %{dish: dinner, lunch: %{dish: lunch, done: nil}} = day
       assert {dinner, lunch} == {"r#{stew.id}x4", "r#{soup.id}x2"}
       assert next.lunch == nil
       assert Enum.map(dishes, & &1.id) == [dinner, lunch]
+    end
+
+    test "tonight's dinner says when it was cooked; another day's dish does not" do
+      today = Kitchen.first_day()
+      stew = dish("Gryta", [])
+      plan(stew, today)
+      plan(stew, Date.add(today, 1))
+      at = DateTime.utc_now(:second)
+      :ok = Tore.Recipes.record_used(home_scope(), stew.id, at)
+
+      {%{days: [tonight, tomorrow | _]}, _} = Kitchen.scene(home_scope())
+      assert tonight.done == DateTime.to_unix(at, :millisecond)
+      assert tomorrow.done == nil
     end
 
     test "weekends set out an empty plate for lunch" do
@@ -124,7 +137,7 @@ defmodule Tore.KitchenTest do
 
       {%{days: days, bakes: [bake]}, [%{type: :baking}]} = Kitchen.scene(home_scope())
       assert Enum.all?(days, &(&1.dish == nil and &1.lunch == nil))
-      assert %{dish: key, done: false} = bake
+      assert %{dish: key, done: nil} = bake
       assert key == "r#{buns.id}x4"
       assert Kitchen.place(bake.key) == {day, :bake}
       assert bake.day == Date.to_iso8601(day)

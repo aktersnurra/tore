@@ -110,6 +110,21 @@ import { FOOD, T } from "./core";
 
   T.drawings = T.drawings || {}; // dish → { parts of its own, layers }
   T.dishSrc = (d) => pic(d.layers.join(""), d.parts);
+  // What's left on the plate when it has been eaten: a smear in the dish's own colours, crumbs, and the fork and knife
+  // laid side by side to say so.
+  T.eaten = (dish) => {
+    const seen = {};
+    for (const [c] of (dish.draw || T.sketch(dish)).layers.join("").matchAll(/#[0-9a-f]{6}/gi)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 60) {
+        seen[c.toLowerCase()] = (seen[c.toLowerCase()] || 0) + 1;
+      }
+    }
+    const [sauce = "#d98a35", bit = "#8a4d28"] = Object.entries(seen).sort((a, b) => b[1] - a[1]).map(([c]) =>
+      c
+    );
+    return `<svg class="eaten" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="${sauce}" stroke-linecap="round" opacity=".75"><path d="M27 47c3-12 14-21 27-19" stroke-width="5"/><path d="M34 59c-3-5-3-10-1-15" stroke-width="3.500"/><path d="M59 31c4 1 7 3 9 6" stroke-width="2.500"/></g><g fill="${bit}"><circle cx="41" cy="41" r="1.500"/><circle cx="47" cy="36" r="1"/><circle cx="38" cy="50" r="1.100"/><path d="m62 39 3-1 1 2-3 1z"/></g><g transform="rotate(-38 50 50)"><g transform="translate(0 2)" opacity=".22" fill="#14255c"><path d="M42 30h7v18l-1.500 32h-4L42 48zM55 28c5 4 5 16 3 24l1 28h-4z"/></g><path d="M42 28c0 9 1 12 2.500 14L43.500 78c0 3 4 3 4 0l-1-36c1.500-2 2.500-5 2.500-14h-1.500v9h-1.200v-9h-1.600v9h-1.200v-9z" fill="#aab4cc"/><path d="M55 26c5 4 6 16 3.500 25H55z" fill="#c9d0e2"/><path d="M55 51h3.500l.5 27c0 3-4 3-4 0z" fill="#8a93ab"/></g></svg>`;
+  };
   // In a handful of layers, back to front, for a plate that is laid in front of you.
   T.dishLayers = (d, most = 9) => {
     const n = Math.min(most, d.layers.length), out = [];

@@ -186,6 +186,15 @@ Bending is `FORM` in `heat.js`, liquids are `surface()` in `kitchen.js`. A new o
 something (it's boiling, it's done), start from the step's own clock, and land in the right state after a jump
 or a reload. With reduced motion the end states and colours stay and the movement goes.
 
+The rest of the kitchen follows the day too:
+
+- **The light is the light outside** (`light.js`). The sun comes in through the window, under the plates and never
+  over the food, moves across the table with the hours, and is low and golden at the ends of the day. When it has
+  set, the lamp over the table is on. It's reckoned from the date and the phone's clock at Stockholm's latitude, so
+  an afternoon in December is dark.
+- **A cooked dinner steams on the table** for as long as it takes to eat it (40 minutes). After that its plate holds a
+  smear in the dish's own colours, crumbs, and the fork and knife side by side.
+
 ## Everything ready at once
 
 `assets/js/kitchen/plan.js`. The dinner and its sides are woven backwards from when you eat: one cook,

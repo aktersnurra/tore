@@ -1,4 +1,5 @@
 import { T } from "./core";
+import { light } from "./light";
 import { pantry, tag } from "./pantry";
 import { shop as stalls } from "./shop";
 
@@ -96,7 +97,7 @@ export const mount = (root, page) => {
         name: `till lunch ${byDay(d.name)}`,
         flag: "Lunch",
         dish: d.lunch?.dish || null,
-        done: !!d.lunch?.done,
+        done: d.lunch?.done || null,
         // On a free day an empty plate is set out, while there's still time for lunch.
         offered: d.lunch_day && !(today && T.today > 14 * 60),
       });
@@ -117,7 +118,7 @@ export const mount = (root, page) => {
         name: byDay(d.name),
         flag: byDay(d.flag),
         dish: null,
-        done: false,
+        done: null,
       });
     }
     return key;
@@ -239,6 +240,7 @@ export const mount = (root, page) => {
   /* ---- the table ---- */
   const cloth = el("div.cloth");
   cam.append(cloth);
+  const daylight = light(root, cam);
   const flags = {};
   const put = (p, q) => {
     const s = seatOf(q);
@@ -247,14 +249,29 @@ export const mount = (root, page) => {
     p.classList.toggle("lunch", q.meal === "lunch");
     p.classList.toggle("stand", q.meal === "bake");
   };
+  // Dinner is on the table for as long as it takes to eat it.
+  const eaten = (d) => d.done && d.meal !== "bake" && Date.now() - d.done > 40 * 6e4;
   const face = (p, d) => {
-    const dish = dishes[d.dish], beside = dish ? (extras[d.key] || []).filter((k) => dishes[k]) : [];
+    const dish = dishes[d.dish],
+      over = dish && eaten(d),
+      beside = dish ? (extras[d.key] || []).filter((k) => dishes[k]) : [];
     p.replaceChildren(
-      ...beside.map((k, i) => el("span.xtra", { style: { "--a": `${besides(d)[i]}deg` } }, art(dishes[k]))),
-      dish ? art(dish) : el("span.out", {}, d.out ? "Ute" : d.off ? "–" : d.meal === "lunch" ? "Lunch" : "+"),
+      ...over
+        ? []
+        : beside.map((k, i) => el("span.xtra", { style: { "--a": `${besides(d)[i]}deg` } }, art(dishes[k]))),
+      over
+        ? ""
+        : dish
+        ? art(dish)
+        : el("span.out", {}, d.out ? "Ute" : d.off ? "–" : d.meal === "lunch" ? "Lunch" : "+"),
     );
     p.classList.toggle("bare", !dish);
-    p.classList.toggle("done", d.done);
+    p.classList.toggle("done", !!d.done);
+    p.classList.toggle("over", !!over);
+    if (over) p.insertAdjacentHTML("afterbegin", T.eaten(dish));
+    if (dish && d.done && !over && d.meal !== "bake") {
+      p.append(el("span.steam", {}, el("i"), el("i"), el("i")));
+    }
     p.setAttribute(
       "aria-label",
       `${
@@ -267,7 +284,7 @@ export const mount = (root, page) => {
           : "Kakfatet"
       }: ${
         dish
-          ? dish.name + (d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
+          ? dish.name + (over ? ", uppäten" : d.done ? (d.meal === "bake" ? ", bakat" : ", lagad") : "")
           : d.out
           ? "ni äter ute"
           : d.off
@@ -321,7 +338,8 @@ export const mount = (root, page) => {
         d.dish,
         d.out,
         d.off,
-        d.done,
+        !!d.done,
+        eaten(d),
         dishes[d.dish] && dishes[d.dish].raw.length,
         extras[d.key],
         extras[d.key] && besides(d),
@@ -352,7 +370,7 @@ export const mount = (root, page) => {
         dish: null,
         out: to.meal === "dinner" && !!s.out,
         off: to.meal === "dinner" && !!s.off,
-        done: false,
+        done: null,
       };
     const [ha, hb] = [held(A, B), held(B, A)];
     Object.assign(A, hb);
@@ -387,7 +405,7 @@ export const mount = (root, page) => {
     asked = null;
     delete extras[key];
     keepSides();
-    Object.assign(d, { dish: id, out: false, off: false, done: false });
+    Object.assign(d, { dish: id, out: false, off: false, done: null });
     set();
     say(`${T.short(dishes[id])} ${d.name}.`, "Ångra", undo);
     await page.push("serve", { day: key, dish: id });
@@ -397,7 +415,7 @@ export const mount = (root, page) => {
     const text = `${none} ${d.name.replace("till lunch ", "")}.`;
     if (!out && !d.dish && !d.out) return say(text);
     delete extras[key];
-    Object.assign(d, { dish: null, out, off: !out && d.meal === "dinner", done: false });
+    Object.assign(d, { dish: null, out, off: !out && d.meal === "dinner", done: null });
     home();
     say(out ? `Ni äter ute ${d.name}.` : text, "Ångra", undo);
     await page.push("clear", { day: key, out });
@@ -951,7 +969,7 @@ export const mount = (root, page) => {
       }
       const d = day(key);
       if (d && d.dish === plan.ids[0]) {
-        d.done = dateOf(key) === days[0].key;
+        d.done = dateOf(key) === days[0].key ? Date.now() : null;
         plates[key].looks = null;
         set();
       }
@@ -1019,6 +1037,11 @@ export const mount = (root, page) => {
     }
   };
   const watching = setInterval(watch, 1000);
+  // Once a minute: the sun moves on, and a dinner that was served has been eaten.
+  const passing = setInterval(() => {
+    daylight();
+    if (!root.classList.contains("laying")) set();
+  }, 6e4);
 
   /* ---- the shelf, and the fridge and cupboards over it. A thing goes in the pan with a tap or a drag. ---- */
   const sign = el("button.board", { onclick: () => enter() }), items = new Map();
@@ -1428,6 +1451,7 @@ export const mount = (root, page) => {
     },
     destroy() {
       clearInterval(watching);
+      clearInterval(passing);
       clearTimeout(quiet);
       stove && stove.stop();
       unwatch();

@@ -151,7 +151,7 @@ defmodule Tore.Kitchen do
       dish: if(recipe, do: key(recipe, slot.servings)),
       out: State.eating_out?(slot),
       off: !!(slot && slot.skipped && not State.eating_out?(slot)),
-      done: !!recipe && date == today && cooked_on?(recipe, today),
+      done: cooked(recipe, date, today),
       lunch: plate(on.lunch, planned(on.lunch, recipes), date, today),
       # A plate for lunch is set out on these, empty; any day can have one.
       lunch_day: on.lunch_day
@@ -161,7 +161,7 @@ defmodule Tore.Kitchen do
   defp plate(_slot, nil, _date, _today), do: nil
 
   defp plate(slot, recipe, date, today),
-    do: %{dish: key(recipe, slot.servings), done: date == today && cooked_on?(recipe, today)}
+    do: %{dish: key(recipe, slot.servings), done: cooked(recipe, date, today)}
 
   # What's baked stands on its own, with the day it's for: buns are nobody's dinner.
   defp bake(date, slot, recipes) do
@@ -188,8 +188,12 @@ defmodule Tore.Kitchen do
   def place(<<date::binary-size(10), "-bake">>), do: {Date.from_iso8601!(date), :bake}
   def place(date), do: {Date.from_iso8601!(date), :dinner}
 
-  defp cooked_on?(%Recipe{last_used_at: nil}, _date), do: false
-  defp cooked_on?(%Recipe{last_used_at: at}, date), do: Tore.Clock.date_of(at) == date
+  # When today's dish was cooked, in milliseconds as JavaScript counts them: the table serves it, and
+  # clears it once it has been eaten.
+  defp cooked(%Recipe{last_used_at: %DateTime{} = at}, today, today),
+    do: if(Tore.Clock.date_of(at) == today, do: DateTime.to_unix(at, :millisecond))
+
+  defp cooked(_recipe, _date, _today), do: nil
 
   defp flag(date, today) do
     case Date.diff(date, today) do
