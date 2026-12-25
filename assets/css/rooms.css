@@ -519,9 +519,8 @@ html:has(.aisles) {
 }
 /* In the bag: its place is empty, and its label crossed out */
 .ware.is-in .ware-food {
-  opacity: 0;
-  translate: 0 2rem;
-  scale: .4;
+  filter: brightness(0);
+  opacity: .13;
 }
 .ware.is-in .shelf-price {
   background: #fffaf0;
@@ -1659,7 +1658,7 @@ body:has(.place-plan) {
   top: .1rem;
   z-index: 1;
   translate: -50% 0;
-  max-width: 7.4rem;
+  max-width: none;
   height: auto;
   min-height: 1.7rem;
   padding: .2rem .55rem .25rem;

@@ -457,8 +457,8 @@ defmodule ToreWeb.DealsLive do
   attr :icon, :string, default: nil
   attr :put?, :boolean, required: true
 
-  # What it is, with its price on a sign and its name on the shelf's edge. In the bag, its place on
-  # the shelf is empty and its label crossed out.
+  # What it is, with its price on a sign and its name on the shelf's edge. In the bag, only the shape
+  # of it is left on the shelf and its label is crossed out.
   defp deal(assigns) do
     # A store's "Präst®, Herrgård®" is a mouthful.
     assigns = assign(assigns, says: String.replace(assigns.entry.deal.product_name, "®", ""))

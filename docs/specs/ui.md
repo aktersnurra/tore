@@ -1245,7 +1245,7 @@ page asks to be done.
 ### What a row says
 
 - **Går ut fre** (red): a date from the label or the household, two days off or less.
-- **Håller nog till fre** (red): the same, when Tore estimated the date from shelf life.
+- **Nog till fre** (red): the same, when Tore estimated the date from shelf life.
 - **Gick ut igår** (red): a date it has outlived. Tapping asks.
 - **Finns kvar?** (grey): Tore isn't sure any more. Tapping asks.
 - Asking puts **Finns** and **Slut** where the tag was. Finns makes it sure (and drops a
@@ -1338,7 +1338,7 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   week, and the store's town only when another store of the chain hasn't got the offer; the same
   offer at two stores is one. What nothing is known of is a box.
 - A tap puts it on this week's list, under its ingredient's name when it's matched to one: it flies
-  into the nearest bag in sight, and its place says "I kassen". A tap on that takes it out. The
+  into the nearest bag in sight, its shape stays on the shelf, and its place says "I kassen". A tap on that takes it out. The
   item remembers its offer: if the store withdraws it before the item is ticked, Shop asks under
   the item, "Erbjudandet är borta. Behålla?", with Behåll and Ta bort. An offer that simply runs
   to its end date asks nothing.

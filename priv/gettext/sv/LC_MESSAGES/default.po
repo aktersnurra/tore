@@ -2399,7 +2399,7 @@ msgstr "Slut"
 #: lib/tore_web/live/pantry_live.ex:517
 #, elixir-autogen, elixir-format
 msgid "Keeps till %{when}"
-msgstr "Håller nog till %{when}"
+msgstr "Nog till %{when}"
 
 #: lib/tore_web/live/pantry_live.ex:300
 #, elixir-autogen, elixir-format

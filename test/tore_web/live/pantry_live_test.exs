@@ -77,7 +77,7 @@ defmodule ToreWeb.PantryLiveTest do
     assert has_element?(view, ~s([data-group="produce"]), "gul lök")
     assert has_element?(view, ~s([data-group="freezer"]), "laxfilé")
     # A guessed date is said as a guess.
-    assert view |> element(~s([data-group="cupboard"])) |> render() =~ "Håller nog till idag"
+    assert view |> element(~s([data-group="cupboard"])) |> render() =~ "Nog till idag"
   end
 
   test "an unsure thing asks; Slut moves it to Gone, and Finns there brings it back, sure", %{
