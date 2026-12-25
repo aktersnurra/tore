@@ -421,12 +421,6 @@ defmodule ToreWeb.CoreComponents do
     """
   end
 
-  def icon(%{name: "custom-prep"} = assigns) do
-    ~H"""
-    <img src="/images/prep_icon.svg" class={@class} aria-hidden="true" />
-    """
-  end
-
   def icon(%{name: "custom-pantry"} = assigns) do
     ~H"""
     <img src="/images/pantry_icon.svg" class={@class} aria-hidden="true" />

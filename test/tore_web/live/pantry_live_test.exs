@@ -88,7 +88,7 @@ defmodule ToreWeb.PantryLiveTest do
     row = ~s([data-item="#{butter.id}"])
 
     {:ok, view, _html} = live(conn, ~p"/pantry")
-    assert view |> element(row <> ~s( [data-role="ask"])) |> render() =~ "Finns kvar?"
+    assert view |> element(row <> ~s( [data-role="ask"])) |> render() =~ "Slut?"
 
     view |> element(row <> ~s( [data-role="ask"])) |> render_click()
     view |> element(row <> ~s( [data-role="gone"])) |> render_click()

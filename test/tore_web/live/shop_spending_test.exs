@@ -41,7 +41,7 @@ defmodule ToreWeb.ShopSpendingTest do
     {:ok, lv, html} = live(conn, "/shop")
 
     assert lv |> element("#month-total") |> render() =~ "1 500 kr"
-    assert html =~ "+50%"
+    assert html =~ "+50 %"
   end
 
   test "lists eating out from the plan, with and without an amount", %{conn: conn} do

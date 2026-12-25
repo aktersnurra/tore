@@ -2594,6 +2594,7 @@
   }
   .none {
     color: #6b6257;
+    font-size: calc(var(--u)*2.8);
   }
 }
 .tb .list .line input {

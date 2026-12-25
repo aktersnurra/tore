@@ -174,7 +174,9 @@ defmodule ToreWeb.PrepLive do
             </div>
           <% true -> %>
             <div class="chopping-board is-waiting">
-              <.icon name="custom-prep" class="size-24" />
+              <span class="on-the-board" aria-hidden="true">
+                <.food :for={name <- ~w(carrot onion tomato broccoli)} name={name} class="size-16" />
+              </span>
               <p class="t-head">{gettext("No guide yet")}</p>
               <p>{gettext("Assign recipes in the planner, then generate your prep guide.")}</p>
               <button type="button" phx-click="generate_guide" class="pill pill-lamp press">

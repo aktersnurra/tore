@@ -47,6 +47,10 @@ defmodule ToreWeb.Dates do
   @spec day(Date.t()) :: String.t()
   def day(%Date{} = date), do: "#{date.day} #{month(date)}"
 
+  @doc "The same where there's only room for a tag: \"3/11\"."
+  @spec short(Date.t()) :: String.t()
+  def short(%Date{} = date), do: "#{date.day}/#{date.month}"
+
   @doc "A week as \"9–15 November\", or \"30 November – 6 December\" across two months."
   @spec range(Date.t(), Date.t()) :: String.t()
   def range(%Date{month: m} = from, %Date{month: m} = to),

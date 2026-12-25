@@ -1355,7 +1355,8 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   Tore has no parser for gets "Tore kan inte läsa den butiken än". A store just added is read at
   once, in the background, and a toast says how many offers Tore found, or that it couldn't
   read the store now (it tries again every morning).
-- Without stores: "Erbjudanden från butikerna ni handlar i" and where to add one. With stores but
+- Without stores: "Erbjudanden från butikerna ni handlar i", and an empty stall with the link field
+  on a sign that hangs from the awning. With stores but
   nothing in yet: that Tore reads them every morning.
 - Shop links here from a row of pills under its "kvar · vecka" line, beside Hemma (2026-12-01):
   "Erbjudanden", with how many offers on what the meals call for or is usually bought aren't on

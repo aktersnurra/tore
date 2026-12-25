@@ -209,7 +209,7 @@ defmodule ToreWeb.PantryLive do
       1 -> gettext("tomorrow")
       -1 -> gettext("yesterday")
       n when n in 2..6 -> ToreWeb.Dates.weekday_in_sentence(date)
-      _ -> ToreWeb.Dates.day(date)
+      _ -> ToreWeb.Dates.short(date)
     end
   end
 
@@ -223,7 +223,7 @@ defmodule ToreWeb.PantryLive do
   defp sub_line(%PantryItem{quantity: %Decimal{}} = item), do: in_packs(item)
 
   defp sub_line(%PantryItem{added_at: %Date{} = added}),
-    do: gettext("bought %{day}", day: ToreWeb.Dates.day(added))
+    do: gettext("bought %{day}", day: ToreWeb.Dates.short(added))
 
   defp sub_line(_item), do: nil
 
@@ -529,7 +529,7 @@ defmodule ToreWeb.PantryLive do
       data-role="ask"
       class="ware-says tag tag-grey press"
     >
-      {gettext("Still there?")}
+      {gettext("Gone?")}
     </button>
     """
   end

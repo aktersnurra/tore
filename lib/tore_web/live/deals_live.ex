@@ -250,7 +250,7 @@ defmodule ToreWeb.DealsLive do
             put={@put}
           />
         </Rooms.stall>
-        <div class="stall-foot">
+        <Rooms.stall :if={@groups == []} class="is-red is-bare">
           <.stores
             stores={@page.stores}
             url={@store_url}
@@ -258,7 +258,16 @@ defmodule ToreWeb.DealsLive do
             adding={@adding_store}
             reading={@reading_stores}
           />
-          <.link :if={@groups != []} navigate={~p"/shop"} data-role="to-shop" class="foot-bag press">
+        </Rooms.stall>
+        <div :if={@groups != []} class="stall-foot">
+          <.stores
+            stores={@page.stores}
+            url={@store_url}
+            error={@store_error}
+            adding={@adding_store}
+            reading={@reading_stores}
+          />
+          <.link navigate={~p"/shop"} data-role="to-shop" class="foot-bag press">
             <.thing name={:shop} />
             <span id={"to-buy-#{@to_buy}"} class="bag-label settle">
               {gettext("%{count} to buy", count: @to_buy)}
@@ -281,7 +290,7 @@ defmodule ToreWeb.DealsLive do
   defp stores(assigns) do
     ~H"""
     <section id="stores" data-role="stores" class="store-signs">
-      <header>
+      <header :if={@stores != []}>
         <h2 class="t-head">{gettext("Stores")}</h2>
         <p>{gettext("Tore reads their offers every morning.")}</p>
       </header>

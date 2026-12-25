@@ -267,6 +267,34 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   mask-size: 100% calc(100% - .97rem),4rem 1rem,4rem 1rem;
   mask-repeat: no-repeat,round no-repeat,round no-repeat;
 }
+/* Nothing in yet: the stall stands with its shelves empty, and the stores' signs hang from the awning */
+.market.is-bare {
+  min-height: 34rem;
+  align-content: start;
+  background: linear-gradient(90deg,#e2a76f,#c98a55 .9rem,#0000 0 calc(100% - .9rem),#c98a55 0,#a86a38),linear-gradient(#0000 calc(100% - 1.5rem),#f3c791 0
+    calc(100% - 1.3rem),#d99a5e 0 calc(100% - .3rem),#c58548 0) 0 100%/100%
+    11rem,#fff0d4;
+}
+.is-bare .store-signs {
+  flex-basis: 100%;
+  padding: .4rem 1.1rem 2rem;
+  color: #27183f;
+}
+.is-bare .store-signs header p {
+  color: #5c4a6b;
+}
+/* the first sign hangs in the middle of it */
+.is-bare .signs:not(:has([data-role=store])) {
+  grid-template-columns: min(100%,24rem);
+  justify-content: center;
+}
+.is-bare .signs .store-sign.is-form:first-child {
+  grid-column: auto;
+}
+.is-bare .store-sign.is-form:first-child::before {
+  top: -2.4rem;
+  height: 2.45rem;
+}
 /* The signs of the departments, hung from the awning; they come along down the shelves */
 .aisles {
   position: relative;
@@ -2284,6 +2312,11 @@ button.ware-says::after {
   gap: 1rem .8rem;
   margin-top: 1.8rem;
   padding: 1.3rem 4rem 1.4rem 1.1rem;
+}
+.on-the-board {
+  display: flex;
+  gap: .4rem;
+  filter: drop-shadow(0 .3rem .25rem #6e3b1c40);
 }
 .chopping-board.is-waiting {
   grid-template-columns: 1fr;

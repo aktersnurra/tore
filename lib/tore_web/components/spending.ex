@@ -28,7 +28,8 @@ defmodule ToreWeb.Spending do
   end
 
   defp change(total, last) do
-    if Decimal.gt?(last, 0) do
+    # Before anything is bought there's nothing to compare.
+    if Decimal.gt?(last, 0) and Decimal.gt?(total, 0) do
       total
       |> Decimal.sub(last)
       |> Decimal.mult(100)
@@ -146,8 +147,8 @@ defmodule ToreWeb.Spending do
     """
   end
 
-  defp signed_percent(n) when n > 0, do: "+#{n}%"
-  defp signed_percent(n), do: "#{n}%"
+  defp signed_percent(n) when n < 0, do: "−#{-n} %"
+  defp signed_percent(n), do: "+#{n} %"
 
   defp money(%Decimal{} = amount), do: Tore.Money.format(amount)
 end
