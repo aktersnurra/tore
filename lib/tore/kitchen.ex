@@ -47,10 +47,6 @@ defmodule Tore.Kitchen do
     "smulpaj" => ["äpple", "havregryn", "vetemjöl", "socker", "smör"]
   }
 
-  @doc "The simple side dishes, each with what it takes."
-  @spec sides() :: %{String.t() => [String.t()]}
-  def sides, do: @sides
-
   @doc """
   The first plate's day: today, and tomorrow once the evening is over (`:evening_over`, 21:00),
   since that is what can still be sorted out.

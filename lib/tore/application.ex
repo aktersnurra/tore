@@ -9,7 +9,6 @@ defmodule Tore.Application do
   def start(_type, _args) do
     children =
       [
-        ToreWeb.Telemetry,
         Tore.Repo,
         {Ecto.Migrator,
          repos: Application.fetch_env!(:tore, :ecto_repos), skip: skip_migrations?()},
@@ -17,7 +16,6 @@ defmodule Tore.Application do
         # Swept once here, before anything can open a run; off in test, where the sandbox owns
         # the connection.
         Tore.Harness.Runs,
-        {DNSCluster, query: Application.get_env(:tore, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Tore.PubSub},
         # Each household's pi sessions (Tore.Pi), by {household_id, session}.
         {Registry, keys: :unique, name: Tore.Pi.Registry},

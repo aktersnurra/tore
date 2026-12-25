@@ -98,7 +98,7 @@ defmodule Tore.Budget.ForecastTest do
       )
 
     status = Budget.status(home_scope(), @week)
-    prediction = Forecast.predict(home_scope(), @week, NaiveDateTime.utc_now())
+    prediction = OpenDays.predict(Facts.load(home_scope(), @week, NaiveDateTime.utc_now()))
 
     assert %{expected: expected, low: nil, high: nil} = prediction
     assert Decimal.eq?(expected, status.expected)

@@ -51,10 +51,13 @@ defmodule Tore.Recipes.PicturesTest do
     :ok = Pictures.warm(@key)
     assert {:ok, "kept"} = Mock.get_object(Buckets.recipes(), @key <> ".w720.webp")
     assert {:ok, "RIFF" <> _} = Mock.get_object(Buckets.recipes(), @key <> ".w1440.webp")
+  end
 
-    # Every width kept: the original isn't needed, so a missing one is no error.
-    :ok = Mock.delete_object(Buckets.recipes(), @key)
-    assert :ok = Pictures.warm(@key)
+  test "warm doesn't need the original when every width is kept" do
+    for width <- [256, 720, 1440],
+        do: Mock.put_object(Buckets.recipes(), "kept.jpg.w#{width}.webp", "kept")
+
+    assert :ok = Pictures.warm("kept.jpg")
   end
 
   test "warm of a picture storage no longer has is an error warm_all skips" do

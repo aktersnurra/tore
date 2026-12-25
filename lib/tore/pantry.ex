@@ -874,24 +874,4 @@ defmodule Tore.Pantry do
       end
     end
   end
-
-  # Confidence order: most-certain bucket first, missing items last.
-  # docs/specs/ui.md §16.5 — pantry rows render as belief, not category.
-  @belief_order ~w[confirmed probable uncertain missing]a
-
-  @spec list_inventory_by_belief(Scope.t()) :: [{atom(), [PantryItem.t()]}]
-  def list_inventory_by_belief(%Scope{} = scope) do
-    now = DateTime.utc_now()
-    today = Tore.Clock.today()
-    items = list_inventory(scope)
-    grouped = Enum.group_by(items, &PantryItem.effective_belief(&1, now, today))
-
-    @belief_order
-    |> Enum.flat_map(fn key ->
-      case Map.get(grouped, key) do
-        nil -> []
-        bucket -> [{key, bucket}]
-      end
-    end)
-  end
 end

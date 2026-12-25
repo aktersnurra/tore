@@ -33,13 +33,6 @@ defmodule ToreWeb.RecipeImage do
   def path(%{image_path: key}, width),
     do: ~p"/images/pictures/#{sign(key)}/#{Base.url_encode64(key, padding: false)}?#{[w: width]}"
 
-  @doc "A `srcset` of the card and big widths, for a picture whose shown size varies with the screen."
-  @spec srcset(recipe()) :: String.t() | nil
-  def srcset(%{image_path: nil}), do: nil
-
-  def srcset(recipe),
-    do: Enum.map_join([720, 1440], ", ", &"#{__MODULE__.path(recipe, &1)} #{&1}w")
-
   @doc """
   Where the recipe's drawing is served (`Tore.Recipes.Drawing`), nil without one. The version in
   the link is the drawing's own, so a new drawing is a new URL.

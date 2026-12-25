@@ -537,6 +537,7 @@
   width: 44%;
   animation: drop .4s var(--spring);
 }
+/* The class is put together in table.js and pantry.js: `p${i + 1}` */
 .tb .p1 {
   left: 14%;
   top: 22%;
@@ -3450,10 +3451,7 @@
 .kk .oven i + i {
   top: 78%;
 }
-/* daisyUI has a class called glass too, which would blur what is baking */
 .kk .glass {
-  backdrop-filter: none;
-  box-shadow: none;
   pointer-events: none;
   background: linear-gradient(115deg,#fff0 30%,#ffffff2e 31% 40%,#fff0 41% 47%,#ffffff1f 48% 52%,#fff0 53%);
 }
@@ -3888,26 +3886,6 @@
   line-height: 1.2;
   text-align: center;
   min-height: calc(var(--u)*6);
-}
-.rail .camera {
-  flex: none;
-}
-.tb .rail .peep {
-  min-height: calc(var(--u)*11);
-  padding: 0 calc(var(--u)*4);
-  border-radius: 99px;
-  background: #fff;
-  color: #27183f;
-  font-size: calc(var(--u)*3.9);
-  white-space: nowrap;
-}
-.rail .peep:disabled {
-  opacity: .7;
-}
-.rail.sees .hint {
-  justify-content: space-between;
-  text-align: left;
-  bottom: calc(var(--u)*1);
 }
 
 .kk .spoon {

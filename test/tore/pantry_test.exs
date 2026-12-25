@@ -83,19 +83,6 @@ defmodule Tore.PantryTest do
     assert errors[:category]
   end
 
-  test "PantryItem.categories/0 returns ordered list of atoms" do
-    cats = Tore.Pantry.PantryItem.categories()
-    assert is_list(cats)
-    assert Enum.all?(cats, &is_atom/1)
-    assert :dairy in cats
-    assert :meat in cats
-    assert :other in cats
-  end
-
-  test "PantryItem.beliefs/0 returns the four belief values as strings" do
-    assert Tore.Pantry.PantryItem.beliefs() == ~w[confirmed probable uncertain missing]
-  end
-
   test "add_item/1 defaults belief to confirmed for manual provenance" do
     {:ok, item} = Pantry.add_item(home_scope(), %{name: "Salt"})
     assert item.provenance == "manual"
@@ -388,40 +375,6 @@ defmodule Tore.PantryTest do
 
     assert Tore.Pantry.PantryItem.effective_belief(item, ~U[2026-06-29 12:00:00Z], ~D[2026-06-29]) ==
              :confirmed
-  end
-
-  test "list_inventory_by_belief/0 groups by *effective* belief, not stored" do
-    :ok = Tore.Basics.ask(home_scope(), [%{name: "Old milk"}])
-
-    {:ok, item, _, _} =
-      Pantry.upsert_belief(home_scope(), %{catalogue_name: "Old milk", provenance: "vision"})
-
-    # A week and a half ago: past one rhythm of a weekly basic, not two, so unsure.
-    backdated = DateTime.utc_now() |> DateTime.add(-10, :day) |> DateTime.truncate(:second)
-
-    item
-    |> Ecto.Changeset.change(last_seen_at: backdated)
-    |> Tore.Repo.update!()
-
-    groups = Pantry.list_inventory_by_belief(home_scope())
-    assert {:uncertain, [decayed]} = Enum.find(groups, fn {b, _} -> b == :uncertain end)
-    assert decayed.name == "old milk"
-  end
-
-  test "list_inventory_by_belief/0 groups items by belief in confidence order" do
-    {:ok, _, _, _} =
-      Pantry.upsert_belief(home_scope(), %{catalogue_name: "Mjölk", provenance: "receipt"})
-
-    {:ok, _, _, _} =
-      Pantry.upsert_belief(home_scope(), %{catalogue_name: "Salt", provenance: "manual"})
-
-    {:ok, _, _, _} =
-      Pantry.upsert_belief(home_scope(), %{catalogue_name: "Mjöl", provenance: "belief"})
-
-    groups = Pantry.list_inventory_by_belief(home_scope())
-    keys = Enum.map(groups, &elem(&1, 0))
-
-    assert keys == [:confirmed, :probable, :uncertain]
   end
 
   describe "shelf life" do

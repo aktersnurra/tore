@@ -493,8 +493,7 @@ defmodule ToreWeb.RecipeLiveTest do
 
   describe "the recipe's menu" do
     test "stars the recipe, and takes the star away", %{conn: conn, user: user, recipe: recipe} do
-      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
-      render_click(lv, "select_recipe", %{"id" => to_string(recipe.id)})
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
       render_click(lv, "toggle_recipe_menu")
 
       lv |> element(~s([data-role="toggle-favorite"])) |> render_click()
@@ -571,8 +570,7 @@ defmodule ToreWeb.RecipeLiveTest do
           ingredients: [%{name: "Spaghetti", quantity: "200", unit: "g"}]
         })
 
-      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
-      render_click(lv, "select_recipe", %{"id" => to_string(recipe.id)})
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
       html = render_click(lv, "edit_recipe")
       assert html =~ ~s(value="Spaghetti")
       assert html =~ ~s(value="200")
@@ -693,8 +691,7 @@ defmodule ToreWeb.RecipeLiveTest do
           ingredients: [%{name: "Spaghetti", quantity: "200", unit: "g"}]
         })
 
-      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
-      render_click(lv, "select_recipe", %{"id" => to_string(recipe.id)})
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
       render_click(lv, "edit_recipe")
       html = render_click(lv, "remove_ingredient_row", %{"index" => "0"})
       refute html =~ ~s(value="Spaghetti")
@@ -702,8 +699,7 @@ defmodule ToreWeb.RecipeLiveTest do
 
     test "saving recipe persists ingredient rows", %{conn: conn, user: user} do
       {:ok, recipe} = Recipes.create(home_scope(), %{title: "Pasta", recipe_type: :meal})
-      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
-      render_click(lv, "select_recipe", %{"id" => to_string(recipe.id)})
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
       render_click(lv, "edit_recipe")
 
       html =

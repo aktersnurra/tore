@@ -34,17 +34,6 @@ defmodule Tore.Harness.Capsules.PantryBeliefsCapsule do
   defp date(%{expires_at: %Date{} = expires_at}), do: "best before #{expires_at}"
   defp date(%{added_at: added_at}), do: "bought #{added_at}"
 
-  @impl true
-  def to_prompt(%__MODULE__{names: []}), do: nil
-
-  def to_prompt(%__MODULE__{names: names, use_soon: use_soon, total: total}) do
-    overflow = if total > 20, do: " and #{total - 20} more", else: ""
-    "Pantry has: #{Enum.join(names, ", ")}#{overflow}." <> use_soon_clause(use_soon)
-  end
-
-  defp use_soon_clause([]), do: ""
-  defp use_soon_clause(names), do: " Use soon: #{Enum.join(names, ", ")}."
-
   defp use_soon?(%{expires_at: %Date{} = expires_at}),
     do: Date.diff(expires_at, Tore.Clock.today()) <= @use_soon_days
 

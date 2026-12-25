@@ -35,17 +35,6 @@ defmodule Tore.Storage.S3 do
   end
 
   @impl true
-  def delete_object(bucket, key) do
-    bucket
-    |> ExAws.S3.delete_object(key)
-    |> ExAws.request()
-    |> case do
-      {:ok, _} -> :ok
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  @impl true
   def list_object_keys(bucket, prefix \\ "") do
     bucket
     |> ExAws.S3.list_objects(prefix: prefix)

@@ -12,8 +12,6 @@ defmodule Tore.Storage do
 
   @callback get_object_url(bucket :: String.t(), key :: String.t()) :: String.t()
 
-  @callback delete_object(bucket :: String.t(), key :: String.t()) :: :ok | {:error, term()}
-
   @callback list_object_keys(bucket :: String.t(), prefix :: String.t()) ::
               {:ok, [String.t()]} | {:error, term()}
 

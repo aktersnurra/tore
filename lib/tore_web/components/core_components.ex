@@ -1,30 +1,7 @@
 defmodule ToreWeb.CoreComponents do
   @moduledoc """
-  Provides core UI components.
-
-  At first glance, this module may seem daunting, but its goal is to provide
-  core building blocks for your application, such as tables, forms, and
-  inputs. The components consist mostly of markup and are well-documented
-  with doc strings and declarative assigns. You may customize and style
-  them in any way you want, based on your application growth and needs.
-
-  The foundation for styling is Tailwind CSS, a utility-first CSS framework,
-  augmented with daisyUI, a Tailwind CSS plugin that provides UI components
-  and themes. Here are useful references:
-
-    * [daisyUI](https://daisyui.com/docs/intro/) - a good place to get
-      started and see the available components.
-
-    * [Tailwind CSS](https://tailwindcss.com) - the foundational framework
-      we build on. You will use it for layout, sizing, flexbox, grid, and
-      spacing.
-
-    * [Heroicons](https://heroicons.com) - see `icon/1` for usage.
-
-    * [Phoenix.Component](https://hexdocs.pm/phoenix_live_view/Phoenix.Component.html) -
-      the component system used by Phoenix. Some components, such as `<.link>`
-      and `<.form>`, are defined there.
-
+  What every page is made of: notices, icons, buttons, fields, sheets and tabs. The things in the
+  kitchen are in `ToreWeb.Things` and `ToreWeb.Look`.
   """
   use Phoenix.Component
   use Gettext, backend: ToreWeb.Gettext
@@ -121,285 +98,6 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc """
-  Renders an input with label and error messages.
-
-  A `Phoenix.HTML.FormField` may be passed as argument,
-  which is used to retrieve the input name, id, and values.
-  Otherwise all attributes may be passed explicitly.
-
-  ## Types
-
-  This function accepts all HTML input types, considering that:
-
-    * You may also set `type="select"` to render a `<select>` tag
-
-    * `type="checkbox"` is used exclusively to render boolean values
-
-    * For live file uploads, see `Phoenix.Component.live_file_input/1`
-
-  See https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input
-  for more information. Unsupported types, such as radio, are best
-  written directly in your templates.
-
-  ## Examples
-
-  ```heex
-  <.input field={@form[:email]} type="email" />
-  <.input name="my-input" errors={["oh no!"]} />
-  ```
-
-  ## Select type
-
-  When using `type="select"`, you must pass the `options` and optionally
-  a `value` to mark which option should be preselected.
-
-  ```heex
-  <.input field={@form[:user_type]} type="select" options={["Admin": "admin", "User": "user"]} />
-  ```
-
-  For more information on what kind of data can be passed to `options` see
-  [`options_for_select`](https://hexdocs.pm/phoenix_html/Phoenix.HTML.Form.html#options_for_select/2).
-  """
-  attr :id, :any, default: nil
-  attr :name, :any
-  attr :label, :string, default: nil
-  attr :value, :any
-
-  attr :type, :string,
-    default: "text",
-    values: ~w(checkbox color date datetime-local email file month number password
-               search select tel text textarea time url week hidden)
-
-  attr :field, Phoenix.HTML.FormField,
-    doc: "a form field struct retrieved from the form, for example: @form[:email]"
-
-  attr :errors, :list, default: []
-  attr :checked, :boolean, doc: "the checked flag for checkbox inputs"
-  attr :prompt, :string, default: nil, doc: "the prompt for select inputs"
-  attr :options, :list, doc: "the options to pass to Phoenix.HTML.Form.options_for_select/2"
-  attr :multiple, :boolean, default: false, doc: "the multiple flag for select inputs"
-  attr :class, :any, default: nil, doc: "the input class to use over defaults"
-  attr :error_class, :any, default: nil, doc: "the input error class to use over defaults"
-
-  attr :rest, :global,
-    include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
-                multiple pattern placeholder readonly required rows size step)
-
-  def input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(field: nil, id: assigns.id || field.id)
-    |> assign(:errors, Enum.map(errors, &translate_error(&1)))
-    |> assign_new(:name, fn -> if assigns.multiple, do: field.name <> "[]", else: field.name end)
-    |> assign_new(:value, fn -> field.value end)
-    |> input()
-  end
-
-  def input(%{type: "hidden"} = assigns) do
-    ~H"""
-    <input type="hidden" id={@id} name={@name} value={@value} {@rest} />
-    """
-  end
-
-  def input(%{type: "checkbox"} = assigns) do
-    assigns =
-      assign_new(assigns, :checked, fn ->
-        Phoenix.HTML.Form.normalize_value("checkbox", assigns[:value])
-      end)
-
-    ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <input
-          type="hidden"
-          name={@name}
-          value="false"
-          disabled={@rest[:disabled]}
-          form={@rest[:form]}
-        />
-        <span class="label">
-          <input
-            type="checkbox"
-            id={@id}
-            name={@name}
-            value="true"
-            checked={@checked}
-            class={@class || "checkbox checkbox-sm"}
-            {@rest}
-          />{@label}
-        </span>
-      </label>
-      <.error :for={msg <- @errors}>{msg}</.error>
-    </div>
-    """
-  end
-
-  def input(%{type: "select"} = assigns) do
-    ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
-        <select
-          id={@id}
-          name={@name}
-          class={[@class || "w-full select", @errors != [] && (@error_class || "select-error")]}
-          multiple={@multiple}
-          {@rest}
-        >
-          <option :if={@prompt} value="">{@prompt}</option>
-          {Phoenix.HTML.Form.options_for_select(@options, @value)}
-        </select>
-      </label>
-      <.error :for={msg <- @errors}>{msg}</.error>
-    </div>
-    """
-  end
-
-  def input(%{type: "textarea"} = assigns) do
-    ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
-        <textarea
-          id={@id}
-          name={@name}
-          class={[
-            @class || "w-full textarea",
-            @errors != [] && (@error_class || "textarea-error")
-          ]}
-          {@rest}
-        >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
-      </label>
-      <.error :for={msg <- @errors}>{msg}</.error>
-    </div>
-    """
-  end
-
-  # All other inputs text, datetime-local, url, password, etc. are handled here...
-  def input(assigns) do
-    ~H"""
-    <div class="fieldset mb-2">
-      <label for={@id}>
-        <span :if={@label} class="label mb-1">{@label}</span>
-        <input
-          type={@type}
-          name={@name}
-          id={@id}
-          value={Phoenix.HTML.Form.normalize_value(@type, @value)}
-          class={[
-            @class || "w-full input",
-            @errors != [] && (@error_class || "input-error")
-          ]}
-          {@rest}
-        />
-      </label>
-      <.error :for={msg <- @errors}>{msg}</.error>
-    </div>
-    """
-  end
-
-  # Helper used by inputs to generate form errors
-  defp error(assigns) do
-    ~H"""
-    <p class="mt-1.5 flex gap-2 items-center text-sm text-error">
-      <.icon name="ph-warning-circle" class="size-5" />
-      {render_slot(@inner_block)}
-    </p>
-    """
-  end
-
-  @doc """
-  Renders a table with generic styling.
-
-  ## Examples
-
-      <.table id="users" rows={@users}>
-        <:col :let={user} label="id">{user.id}</:col>
-        <:col :let={user} label="username">{user.username}</:col>
-      </.table>
-  """
-  attr :id, :string, required: true
-  attr :rows, :list, required: true
-  attr :row_id, :any, default: nil, doc: "the function for generating the row id"
-  attr :row_click, :any, default: nil, doc: "the function for handling phx-click on each row"
-
-  attr :row_item, :any,
-    default: &Function.identity/1,
-    doc: "the function for mapping each row before calling the :col and :action slots"
-
-  slot :col, required: true do
-    attr :label, :string
-  end
-
-  slot :action, doc: "the slot for showing user actions in the last table column"
-
-  def table(assigns) do
-    assigns =
-      with %{rows: %Phoenix.LiveView.LiveStream{}} <- assigns do
-        assign(assigns, row_id: assigns.row_id || fn {id, _item} -> id end)
-      end
-
-    ~H"""
-    <table class="table table-zebra">
-      <thead>
-        <tr>
-          <th :for={col <- @col}>{col[:label]}</th>
-          <th :if={@action != []}>
-            <span class="sr-only">{gettext("Actions")}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody id={@id} phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}>
-        <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
-          <td
-            :for={col <- @col}
-            phx-click={@row_click && @row_click.(row)}
-            class={@row_click && "hover:cursor-pointer"}
-          >
-            {render_slot(col, @row_item.(row))}
-          </td>
-          <td :if={@action != []} class="w-0 font-semibold">
-            <div class="flex gap-4">
-              <%= for action <- @action do %>
-                {render_slot(action, @row_item.(row))}
-              <% end %>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    """
-  end
-
-  @doc """
-  Renders a data list.
-
-  ## Examples
-
-      <.list>
-        <:item title="Title">{@post.title}</:item>
-        <:item title="Views">{@post.views}</:item>
-      </.list>
-  """
-  slot :item, required: true do
-    attr :title, :string, required: true
-  end
-
-  def list(assigns) do
-    ~H"""
-    <ul class="list">
-      <li :for={item <- @item} class="list-row">
-        <div class="list-col-grow">
-          <div class="font-bold">{item.title}</div>
-          <div>{render_slot(item)}</div>
-        </div>
-      </li>
-    </ul>
-    """
-  end
-
-  @doc """
   Renders a [Phosphor icon](https://phosphoricons.com): `ph-NAME` (regular), `ph-NAME-fill` or
   `ph-NAME-duotone`. The icon takes the text colour; size it with width and height classes.
 
@@ -415,15 +113,9 @@ defmodule ToreWeb.CoreComponents do
   attr :name, :string, required: true
   attr :class, :any, default: "size-4"
 
-  def icon(%{name: "ph-" <> _} = assigns) do
+  def icon(assigns) do
     ~H"""
     <span class={[@name, @class]} />
-    """
-  end
-
-  def icon(%{name: "custom-pantry"} = assigns) do
-    ~H"""
-    <img src="/images/pantry_icon.svg" class={@class} aria-hidden="true" />
     """
   end
 
@@ -450,27 +142,6 @@ defmodule ToreWeb.CoreComponents do
     )
   end
 
-  @doc """
-  Translates an error message using gettext.
-  """
-  def translate_error({msg, opts}) do
-    # When using gettext, we typically pass the strings we want
-    # to translate as a static argument:
-    #
-    #     # Translate the number of files with plural rules
-    #     dngettext("errors", "1 file", "%{count} files", count)
-    #
-    # However the error messages in our forms and APIs are generated
-    # dynamically, so we need to translate them by calling Gettext
-    # with our gettext backend as first argument. Translations are
-    # available in the errors.po file (as we use the "errors" domain).
-    if count = opts[:count] do
-      Gettext.dngettext(ToreWeb.Gettext, "errors", msg, msg, count, opts)
-    else
-      Gettext.dgettext(ToreWeb.Gettext, "errors", msg, opts)
-    end
-  end
-
   # ----------------------------------------------------------------------
   # Design system primitives — see SPEC_FEAT_ui-redesign.md
   # ----------------------------------------------------------------------
@@ -480,152 +151,24 @@ defmodule ToreWeb.CoreComponents do
 
       <.page>...</.page>
   """
-  attr :max_width, :atom, values: [:sm, :md, :lg, :xl], default: :lg
   slot :inner_block, required: true
 
   def page(assigns) do
     ~H"""
-    <div class={["mx-auto w-full", page_max_class(@max_width)]}>
+    <div class="mx-auto w-full max-w-6xl">
       {render_slot(@inner_block)}
     </div>
     """
   end
-
-  @doc ~S"""
-  The bar at the top of a page without a wall of its own (`ToreWeb.Things.place/1`): its name on
-  the left, its actions on the right. Over a photograph its buttons are frosted (`on_photo`);
-  `class` places a bar that floats.
-
-      <.top_bar>
-        <:actions><button class="icon-btn">…</button></:actions>
-      </.top_bar>
-  """
-  attr :on_photo, :boolean, default: false
-  attr :class, :any, default: nil
-
-  attr :title, :string,
-    default: nil,
-    doc: "the page's name, for a page whose heading says something else"
-
-  slot :actions
-
-  def top_bar(assigns) do
-    ~H"""
-    <div data-role="top-bar" class={["flex h-14 items-center justify-between", @class]}>
-      <span
-        :if={@title}
-        class="truncate font-medium text-[color:var(--text)]"
-        style="font-size: 0.9375rem;"
-      >
-        {@title}
-      </span>
-      <div class={["ml-auto flex items-center gap-1", !@on_photo && "-mr-2"]}>
-        {render_slot(@actions)}
-      </div>
-    </div>
-    """
-  end
-
-  @doc ~S"""
-  A page's own actions behind ⋯, for the right of `<.top_bar>`. It opens and closes in the
-  browser; each `<.menu_item>` closes it as it acts.
-
-      <.page_menu id="today-menu">
-        <.menu_item menu="today-menu" icon="ph-book-open" navigate={~p"/recipes"}>Recipe</.menu_item>
-        <.menu_item menu="today-menu" icon="ph-chat-circle" event="ask">Ask</.menu_item>
-      </.page_menu>
-  """
-  attr :id, :string, required: true
-  attr :on_photo, :boolean, default: false
-  slot :inner_block, required: true
-
-  def page_menu(assigns) do
-    ~H"""
-    <div class="relative" id={@id}>
-      <button
-        type="button"
-        phx-click={toggle_menu(@id)}
-        aria-label={gettext("More")}
-        aria-haspopup="menu"
-        data-role="page-menu"
-        class={["press", if(@on_photo, do: "on-photo", else: "icon-btn")]}
-      >
-        <.icon name="ph-dots-three" class="size-5" />
-      </button>
-      <div
-        id={"#{@id}-pop"}
-        role="menu"
-        phx-click-away={JS.hide(to: "##{@id}-pop")}
-        phx-window-keydown={JS.hide(to: "##{@id}-pop")}
-        phx-key="Escape"
-        class="menu absolute top-11 right-0 z-30 hidden w-60 origin-top-right"
-      >
-        {render_slot(@inner_block)}
-      </div>
-    </div>
-    """
-  end
-
-  defp toggle_menu(id) do
-    JS.toggle(
-      to: "##{id}-pop",
-      in: {"ease-out duration-150", "opacity-0 scale-95", "opacity-100 scale-100"},
-      out: {"ease-in duration-100", "opacity-100 scale-100", "opacity-0 scale-95"}
-    )
-  end
-
-  @doc "One action in a `<.page_menu>`: a link (`navigate`) or an event sent to the page."
-  attr :menu, :string, required: true, doc: "the page menu's id, so it closes"
-  attr :icon, :string, required: true
-  attr :navigate, :string, default: nil
-  attr :event, :string, default: nil
-  attr :danger, :boolean, default: false
-  attr :rest, :global
-  slot :inner_block, required: true
-
-  def menu_item(assigns) do
-    ~H"""
-    <.link
-      :if={@navigate}
-      navigate={@navigate}
-      role="menuitem"
-      class="menu-row"
-      {@rest}
-    >
-      <.icon name={@icon} class="size-[1.125rem] text-[color:var(--muted)]" />
-      {render_slot(@inner_block)}
-    </.link>
-    <button
-      :if={!@navigate}
-      type="button"
-      role="menuitem"
-      phx-click={JS.push(@event) |> JS.hide(to: "##{@menu}-pop")}
-      class={["menu-row", @danger && "text-[color:var(--danger)]!"]}
-      {@rest}
-    >
-      <.icon
-        name={@icon}
-        class={["size-[1.125rem]", !@danger && "text-[color:var(--muted)]"]}
-      />
-      {render_slot(@inner_block)}
-    </button>
-    """
-  end
-
-  defp page_max_class(:sm), do: "max-w-md"
-  defp page_max_class(:md), do: "max-w-2xl"
-  defp page_max_class(:lg), do: "max-w-4xl"
-  defp page_max_class(:xl), do: "max-w-6xl"
 
   @doc ~S"""
   Button: a pill, written by hand. Variant: :primary (the page's one main action, default),
-  :secondary, :ghost, :danger. Size: :md (44 px), :lg.
+  :secondary, :ghost.
 
       <.button>Save</.button>
-      <.button variant={:ghost} size={:lg} phx-click="cancel">Cancel</.button>
+      <.button variant={:ghost} phx-click="cancel">Cancel</.button>
   """
-  attr :variant, :atom, values: [:primary, :secondary, :ghost, :danger], default: :primary
-  attr :size, :atom, values: [:md, :lg], default: :md
+  attr :variant, :atom, values: [:primary, :secondary, :ghost], default: :primary
   attr :type, :string, default: "button"
   attr :full, :boolean, default: false
 
@@ -640,10 +183,8 @@ defmodule ToreWeb.CoreComponents do
       type={@type}
       class={[
         "pill press disabled:pointer-events-none disabled:opacity-40",
-        @size == :lg && "pill-lg",
         @variant == :primary && "pill-lamp",
         @variant == :ghost && "pill-quiet",
-        @variant == :danger && "pill-danger",
         @full && "w-full"
       ]}
       {@rest}
@@ -654,16 +195,13 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc ~S"""
-  Square 2.75rem icon button. Variant: :ghost (default), :filled for a header action that
-  stands on its own, or :danger for removing something (quiet until hovered).
+  Square 2.75rem icon button.
 
       <.icon_button icon="ph-x" label="Close" phx-click="close" />
-      <.icon_button icon="ph-file-text" label="Show as text" variant={:filled} />
       <.icon_button icon="ph-plus" label="Add" type="submit" />
   """
   attr :icon, :string, required: true
   attr :label, :string, required: true
-  attr :variant, :atom, values: [:ghost, :filled, :danger], default: :ghost
   attr :type, :string, values: ~w(button submit), default: "button"
   attr :rest, :global, include: ~w(phx-click phx-value-id href)
 
@@ -671,13 +209,7 @@ defmodule ToreWeb.CoreComponents do
     ~H"""
     <button
       type={@type}
-      class={[
-        "press inline-flex items-center justify-center size-11 shrink-0 rounded-[var(--r-pill)] hover:text-[var(--text)]",
-        @variant == :ghost && "text-[color:var(--muted)] hover:bg-[var(--sunken)]",
-        @variant == :filled && "bg-[var(--sunken)] text-[color:var(--text)] hover:bg-[var(--border)]",
-        @variant == :danger &&
-          "text-[color:var(--muted)] hover:!text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
-      ]}
+      class="press inline-flex items-center justify-center size-11 shrink-0 rounded-[var(--r-pill)] text-[color:var(--muted)] hover:bg-[var(--sunken)] hover:text-[var(--text)]"
       {@rest}
     >
       <.icon name={@icon} class="size-5" />
@@ -847,65 +379,6 @@ defmodule ToreWeb.CoreComponents do
   end
 
   @doc ~S"""
-  Square 1.5rem checkbox. Use as a button (not a real form input).
-
-      <.checkbox checked={item.checked} phx-click="toggle" phx-value-id={item.id} />
-  """
-  attr :checked, :boolean, default: false
-  attr :rest, :global, include: ~w(phx-click phx-value-id phx-value-item_id)
-
-  def checkbox(assigns) do
-    ~H"""
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={to_string(@checked)}
-      class={[
-        "inline-flex items-center justify-center size-6 rounded-[var(--r-pill)] border-[1.5px] transition-colors",
-        @checked &&
-          "bg-[color:var(--done)] border-[color:var(--done)] text-[color:var(--bg)]",
-        !@checked && "bg-transparent border-[color:var(--subtle)] hover:border-[color:var(--done)]"
-      ]}
-      {@rest}
-    >
-      <.icon :if={@checked} name="ph-check" class="size-4" />
-    </button>
-    """
-  end
-
-  @doc ~S"""
-  Pill chip. Tone: :neutral (default), :accent, :muted.
-
-      <.chip tone={:accent}>Today</.chip>
-  """
-  attr :tone, :atom, values: [:neutral, :accent, :muted, :warn], default: :accent
-  attr :icon, :string, default: nil
-  slot :inner_block, required: true
-
-  def chip(assigns) do
-    ~H"""
-    <span
-      class={[
-        "inline-flex items-center gap-1.5 px-2.5 h-7 rounded-[var(--r-pill)]",
-        chip_tone_class(@tone)
-      ]}
-      style="font-size: var(--t-meta); font-weight: 500;"
-    >
-      <.icon :if={@icon} name={@icon} class="size-3.5" />
-      {render_slot(@inner_block)}
-    </span>
-    """
-  end
-
-  defp chip_tone_class(:neutral), do: "bg-[color:var(--hairline)] text-[var(--text)]"
-
-  defp chip_tone_class(:accent),
-    do: "bg-[color:var(--accent-soft)] text-[color:var(--accent-ink)]"
-
-  defp chip_tone_class(:warn), do: "bg-[color:var(--warn-soft)] text-[color:var(--warn)]"
-  defp chip_tone_class(:muted), do: "bg-transparent text-[color:var(--muted)]"
-
-  @doc ~S"""
   One thing seen several ways (week or month, gallery or list): a track of words, or of icons with
   the word in a tooltip, and the open one lies on top. The caller handles `event` and says which is
   `active`.
@@ -941,21 +414,6 @@ defmodule ToreWeb.CoreComponents do
         <% end %>
       </button>
     </div>
-    """
-  end
-
-  @doc ~S"""
-  Empty-state line.
-
-      <.empty message="No items" />
-  """
-  attr :message, :string, required: true
-
-  def empty(assigns) do
-    ~H"""
-    <p class="text-center py-8 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-      {@message}
-    </p>
     """
   end
 end

@@ -12,11 +12,10 @@ defmodule Tore.Harness.Kind do
   | `after_commit`   | best-effort effects, such as making a recipe's picture | |
 
   A proposal is a registered artifact or a list of them (`Tore.Harness.Artifact.Registry`),
-  because a proposal that waits for review is stored on the run until it is confirmed.
+  because a run that fails its check keeps the proposal.
 
-  `ctx` always holds `:scope`, and from `resolve` on also `:run`, the row as it stands. The
-  caller's own keys, such as a photo's bytes, are there on the run that started it and not on a
-  later `confirm`, so anything `apply_proposal` needs must be in the run's `input` or the proposal.
+  `ctx` always holds `:scope`, and from `resolve` on also `:run`, the row as it stands, beside the
+  caller's own keys.
   """
 
   alias Tore.Harness.{KitchenRun, Undo}
@@ -29,12 +28,9 @@ defmodule Tore.Harness.Kind do
   @callback open(ctx()) :: %{input: map(), actor: :user | :system | :mcp}
 
   @callback propose(KitchenRun.t(), ctx()) ::
-              {:ok, proposal()} | {:ask, question :: String.t()} | {:error, term()}
+              {:ok, proposal()} | {:error, term()}
   @callback resolve(proposal(), ctx()) :: {:ok, proposal()} | {:error, term()}
   @callback verify(proposal(), ctx()) :: :ok | {:fail, code :: atom(), repair :: term()}
-
-  @doc "Why someone must look at this first, or nil to apply it straight away."
-  @callback review_question(proposal()) :: String.t() | nil
 
   @doc """
   Database writes only. Runs inside the run's transaction. A check that no longer holds once

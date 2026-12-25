@@ -25,8 +25,8 @@ defmodule ToreWeb.PlannerLive do
 
     {:ok, plan_state} = Planning.load_plan(scope, plan_id)
     recipes = Recipes.list(scope, sort: :alphabetical)
-    # Only a run still working is picked up on opening; one that finished, or a question left
-    # waiting from another day, isn't news here. A result still shows if it lands while open.
+    # Only a run still working is picked up on opening; one that finished isn't news here. A
+    # result still shows if it lands while open.
     current_run =
       case Runs.latest_on_surface(scope, :plan) do
         %{status: :running} = run -> run
@@ -271,10 +271,6 @@ defmodule ToreWeb.PlannerLive do
     {:noreply, update_slot(socket, fn s -> %{s | pinned: !was_pinned} end)}
   end
 
-  def handle_event("save_slot", _, socket) do
-    {:noreply, assign(socket, slot_action: nil)}
-  end
-
   def handle_event("remove_meal", %{"slot_key" => sk}, socket),
     do: {:noreply, clear_day(socket, sk)}
 
@@ -490,7 +486,7 @@ defmodule ToreWeb.PlannerLive do
       socket={@socket}
       current_user={@current_user}
     >
-      <.page max_width={:xl}>
+      <.page>
         <%!-- The page: the week, the way to the next one, and one line with the dates and the money --%>
         <.place
           thing={:plan}

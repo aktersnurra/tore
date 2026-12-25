@@ -34,24 +34,6 @@ defmodule ToreWeb.Components.ReceiptLiveTest do
     assert html =~ "Föreslår"
   end
 
-  test "renders question for NeedsUser" do
-    needs = %KitchenRun{
-      status: :needs_user,
-      id: "run-x",
-      household_id: 1,
-      kind: "plan_edit_run",
-      surface: :plan,
-      user_id: 1,
-      input: %{},
-      opened_at: ~U[2026-06-02 12:00:00Z],
-      question: "Which Monday?",
-      artifacts: []
-    }
-
-    html = render_component(ReceiptLive, id: "r", run: needs)
-    assert html =~ "Which Monday?"
-  end
-
   test "renders summary for Applied with header text" do
     diff = %PlanDiff{
       plan_stream_id: "plan-1",

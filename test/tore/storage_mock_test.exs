@@ -21,13 +21,6 @@ defmodule Tore.StorageMockTest do
     assert url == "http://mock-storage/tore-recipes/recipes/1/abc.jpg"
   end
 
-  test "delete_object removes stored entry" do
-    Mock.put_object(Buckets.recipes(), "recipes/5/img.jpg", "data")
-    assert Mock.get(Buckets.recipes(), "recipes/5/img.jpg") == "data"
-    :ok = Mock.delete_object(Buckets.recipes(), "recipes/5/img.jpg")
-    assert Mock.get(Buckets.recipes(), "recipes/5/img.jpg") == nil
-  end
-
   test "reset clears all entries" do
     Mock.put_object(Buckets.recipes(), "x/y.jpg", "z")
     Mock.reset()

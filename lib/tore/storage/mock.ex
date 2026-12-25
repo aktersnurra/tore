@@ -27,12 +27,6 @@ defmodule Tore.Storage.Mock do
   end
 
   @impl true
-  def delete_object(bucket, key) do
-    Agent.update(__MODULE__, &Map.delete(&1, {bucket, key}))
-    :ok
-  end
-
-  @impl true
   def list_object_keys(bucket, prefix \\ "") do
     keys =
       Agent.get(__MODULE__, fn store ->

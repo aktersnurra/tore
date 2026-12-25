@@ -41,28 +41,6 @@ defmodule Tore.Harness.Capsules.WeekPlanCapsule do
     end
   end
 
-  @impl true
-  def to_prompt(%__MODULE__{slots: nil}), do: nil
-
-  def to_prompt(%__MODULE__{slots: slots}) do
-    lines =
-      Enum.map_join(slots, "\n", fn s ->
-        body =
-          case {s.status, s.recipe_title} do
-            {:assigned, title} when is_binary(title) -> title
-            {status, _} -> Atom.to_string(status)
-          end
-
-        lunch = if s.lunch, do: "; lunch (#{beside(s.slot_key, "lunch")}): #{s.lunch}", else: ""
-        bake = if s.bake, do: "; baking (#{beside(s.slot_key, "bake")}): #{s.bake}", else: ""
-        off = if s.day_off, do: " [day off]", else: ""
-
-        "  #{s.day} #{Date.to_iso8601(s.date)} (#{s.slot_key}): #{body}#{lunch}#{bake}#{off}"
-      end)
-
-    "This week's dinner plan:\n#{lines}"
-  end
-
   defp build_slots(scope, state, week_start) do
     title_lookup = recipe_titles(scope, state)
 

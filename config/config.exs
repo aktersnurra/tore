@@ -76,7 +76,6 @@ config :tore, Tore.Scheduler,
     {"0 3 * * *", {Tore.Deals, :clear_expired, []}},
     # What a household keeps and nobody has drawn: drawn once, for all of them.
     {"30 3 * * *", {Tore.PictureBank, :draw_undrawn, []}},
-    {"0 4 * * 0", {Tore.Harness.InboxSweeper, :sweep_weekly, []}},
     {"0 6 * * 6", {Tore.Agent, :run_weekly, ["weekly_reflection"]}},
     # New dinners from the web, saved before the coming week is planned.
     {"0 7 * * 4", {Tore.Agent, :run_weekly, ["find_recipes"]}},

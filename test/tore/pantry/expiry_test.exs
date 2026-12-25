@@ -89,10 +89,4 @@ defmodule Tore.Pantry.ExpiryTest do
     assert Expiry.parse_shelf_life("7") == nil
     assert Expiry.parse_shelf_life(nil) == nil
   end
-
-  test "a date that can't be read is dropped" do
-    assert Expiry.parse_date("2026-12-01") == ~D[2026-12-01]
-    assert Expiry.parse_date("12/01") == nil
-    assert Expiry.parse_date(nil) == nil
-  end
 end

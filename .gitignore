@@ -41,8 +41,6 @@ npm-debug.log
 *.sqlite3
 *.sqlite3-*
 
-/priv/static/uploads/
-
 .claude/
 .superpowers/
 .DS_Store

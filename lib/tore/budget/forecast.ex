@@ -16,7 +16,6 @@ defmodule Tore.Budget.Forecast do
     Facts,
     OpenDays,
     PerLine,
-    Rung,
     ScaleOffset,
     Simulation
   }
@@ -42,18 +41,6 @@ defmodule Tore.Budget.Forecast do
           mae: Decimal.t() | nil,
           coverage: float() | nil
         }
-
-  @doc "The rungs, lowest first."
-  @spec rungs() :: [module()]
-  def rungs, do: @rungs
-
-  @doc """
-  The week starting `week_start` as `rung` predicts it from what was known at `as_of`: the
-  open-days rung unless told.
-  """
-  @spec predict(Scope.t(), Date.t(), NaiveDateTime.t(), module()) :: Rung.prediction()
-  def predict(%Scope{} = scope, %Date{} = week_start, %NaiveDateTime{} = as_of, rung \\ @floor),
-    do: rung.predict(Facts.load(scope, week_start, as_of))
 
   @doc """
   The rung the budget page goes by: from the open-days rung up the ladder, each next rung for as

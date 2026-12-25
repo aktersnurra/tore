@@ -367,7 +367,7 @@ defmodule ToreWeb.ShopLive do
       socket={@socket}
       current_user={@current_user}
     >
-      <.page max_width={:xl}>
+      <.page>
         <.place thing={:shop} title={gettext("Shop")} back={[navigate: ~p"/today?at=shop"]}>
           <p class="num">
             {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}

@@ -88,12 +88,6 @@ defmodule Tore.Harness.KitchenRunTest do
       run |> Ecto.Changeset.change(changes) |> Repo.update!()
     end
 
-    test "needs_user without a question" do
-      assert_raise Ecto.ConstraintError, ~r/check_constraint/, fn ->
-        force!(open!(), %{status: :needs_user})
-      end
-    end
-
     test "applied without an undo" do
       assert_raise Ecto.ConstraintError, ~r/check_constraint/, fn ->
         force!(open!(), %{status: :applied, applied_at: @now})
@@ -109,12 +103,6 @@ defmodule Tore.Harness.KitchenRunTest do
     test "reverted that was never applied" do
       assert_raise Ecto.ConstraintError, ~r/check_constraint/, fn ->
         force!(open!(), %{status: :reverted, reverted_at: @now})
-      end
-    end
-
-    test "discarded without a reason" do
-      assert_raise Ecto.ConstraintError, ~r/check_constraint/, fn ->
-        force!(open!(), %{status: :discarded, closed_at: @now})
       end
     end
   end

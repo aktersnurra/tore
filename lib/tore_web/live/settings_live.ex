@@ -316,7 +316,7 @@ defmodule ToreWeb.SettingsLive do
 
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <.page max_width={:xl}>
+      <.page>
         <.place
           thing={:settings}
           title={if @section, do: section_title(@section), else: gettext("Settings")}

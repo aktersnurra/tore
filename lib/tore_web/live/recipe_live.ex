@@ -228,10 +228,6 @@ defmodule ToreWeb.RecipeLive do
     end
   end
 
-  def handle_event("select_recipe", %{"id" => id}, socket) do
-    {:noreply, push_patch(socket, to: ~p"/recipes?#{[id: id]}")}
-  end
-
   def handle_event("edit_recipe", _, socket) do
     recipe = socket.assigns.selected
 
@@ -539,7 +535,7 @@ defmodule ToreWeb.RecipeLive do
       socket={@socket}
       current_user={@current_user}
     >
-      <.page max_width={:xl}>
+      <.page>
         <div class="mb-5" inert={@selected != nil}>
           <.place thing={:recipes} title={gettext("Recipes")}>
             <p class="num">{recipe_count_label(of_type(@recipes, @filter_type))}</p>
@@ -1347,7 +1343,7 @@ defmodule ToreWeb.RecipeLive do
                 </ol>
               </div>
             <% else %>
-              <div class="prose prose-sm max-w-none text-[color:var(--text)]">
+              <div class="max-w-none text-[color:var(--text)]">
                 {raw(MDEx.to_html!(@selected.instructions || ""))}
               </div>
             <% end %>

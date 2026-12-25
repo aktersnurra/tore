@@ -1,7 +1,7 @@
 defmodule ToreWeb do
   @moduledoc """
   The entrypoint for defining your web interface, such
-  as controllers, components, channels, and so on.
+  as controllers, components, and so on.
 
   This can be used in your application as:
 
@@ -19,7 +19,7 @@ defmodule ToreWeb do
 
   def static_paths,
     do:
-      ~w(assets fonts images uploads favicon.ico favicon-32.png apple-touch-icon.png robots.txt manifest.webmanifest)
+      ~w(assets fonts images favicon.ico favicon-32.png apple-touch-icon.png robots.txt manifest.webmanifest)
 
   def router do
     quote do
@@ -29,12 +29,6 @@ defmodule ToreWeb do
       import Plug.Conn
       import Phoenix.Controller
       import Phoenix.LiveView.Router
-    end
-  end
-
-  def channel do
-    quote do
-      use Phoenix.Channel
     end
   end
 
@@ -88,7 +82,7 @@ defmodule ToreWeb do
       import Phoenix.HTML
       # Core UI components
       import ToreWeb.CoreComponents
-      import ToreWeb.Look, only: [box: 1, dome: 1, food: 1, page_icon: 1, plate: 1]
+      import ToreWeb.Look, only: [box: 1, dome: 1, food: 1, plate: 1]
       import ToreWeb.Things, only: [place: 1, thing: 1, tore: 1, tore_hands: 1]
 
       # Common modules used in templates

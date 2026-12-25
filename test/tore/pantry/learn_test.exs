@@ -169,7 +169,7 @@ defmodule Tore.Pantry.LearnTest do
       assert {:ok, %Ingredient{category: "dairy", shelf_life_days: 7}} =
                Match.ingredient(home_scope(), {:name, "Gräddfil"})
 
-      assert Tore.Costs.last_llm_call(home_scope(), "learn")
+      assert [{"learn", 1, _cost}] = Tore.Costs.llm_calls_this_month_by_feature(home_scope())
     end
 
     test "a kind of one the household has is merged into it when Jev is sure" do

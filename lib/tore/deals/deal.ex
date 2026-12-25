@@ -8,8 +8,6 @@ defmodule Tore.Deals.Deal do
   use Ecto.Schema
   use Gettext, backend: ToreWeb.Gettext
 
-  import Ecto.Changeset
-
   alias Tore.Money
 
   schema "deals" do
@@ -38,31 +36,6 @@ defmodule Tore.Deals.Deal do
   end
 
   @type t :: %__MODULE__{}
-
-  def changeset(deal, attrs) do
-    deal
-    |> cast(attrs, [
-      :chain,
-      :store,
-      :store_location,
-      :product_name,
-      :brand,
-      :size,
-      :price,
-      :quantity,
-      :price_unit,
-      :regular_price,
-      :comparison_price,
-      :comparison_unit,
-      :offer_condition,
-      :valid_from,
-      :valid_until,
-      :section,
-      :source
-    ])
-    |> validate_required([:chain, :store, :product_name, :valid_until, :source])
-    |> validate_number(:quantity, greater_than: 0)
-  end
 
   @doc "The offer's price for one item (or one kg or litre), or nil when the offer has no price."
   @spec unit_price(t()) :: Decimal.t() | nil

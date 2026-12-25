@@ -74,7 +74,7 @@ defmodule ToreWeb.Look do
   def collection_icon(:component), do: "ph-jar-label-duotone"
   def collection_icon(:assembly), do: "ph-bowl-food-duotone"
 
-  @doc "A collection's tag colour: the `.tag-…` and `.tint-…` suffix."
+  @doc "A collection's tag colour: the `.tag-…` suffix."
   @spec tint(atom() | String.t()) :: String.t()
   def tint(type) when is_binary(type), do: tint(String.to_existing_atom(type))
   def tint(:meal), do: "orange"
@@ -179,22 +179,6 @@ defmodule ToreWeb.Look do
       decoding="async"
       {@rest}
     />
-    """
-  end
-
-  @doc "A page's icon: a duotone icon on a soft tinted square, above the page's title."
-  attr :icon, :string, required: true
-  attr :tint, :string, default: "grey"
-  attr :class, :any, default: "size-14 rounded-[var(--r-xl)]"
-
-  def page_icon(assigns) do
-    ~H"""
-    <span
-      class={["inline-flex items-center justify-center", "tint-#{@tint}", @class]}
-      aria-hidden="true"
-    >
-      <span class={[@icon, "size-[58%]"]}></span>
-    </span>
     """
   end
 

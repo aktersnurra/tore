@@ -57,9 +57,6 @@ defmodule Tore.Harness.Kinds.ShopEdit do
   def verify(%ShopChange{}, _ctx), do: :ok
 
   @impl true
-  def review_question(_change), do: nil
-
-  @impl true
   def apply_proposal(%ShopChange{list_id: list_id} = change, %{scope: scope}) do
     with {:ok, _events} <- Shop.append(scope, list_id, command(change, scope)),
          do: {:ok, undo(change), [change]}

@@ -16,7 +16,6 @@ defmodule Tore.Recipes.Recipe do
     field :prep_time_minutes, :integer
     field :cook_time_minutes, :integer
     field :source_url, :string
-    field :video_url, :string
     field :image_path, :string
     field :last_used_at, :utc_datetime
     field :favorite, :boolean, default: false
@@ -48,7 +47,6 @@ defmodule Tore.Recipes.Recipe do
       :prep_time_minutes,
       :cook_time_minutes,
       :source_url,
-      :video_url,
       :image_path,
       :last_used_at,
       :created_by

@@ -233,7 +233,7 @@ defmodule ToreWeb.DealsLive do
 
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <.page max_width={:xl}>
+      <.page>
         <.place thing={:deals} title={gettext("Offers")}>
           <p>{week_line(@week)}</p>
           <p data-role="headline" class="place-says">{headline(@page)}</p>

@@ -1,7 +1,6 @@
 defmodule Tore.Harness.Artifact.RecipeProposal do
   @moduledoc """
-  A recipe that does not exist in the catalog yet, awaiting user confirmation
-  on a `:needs_user` card. Three sources:
+  A recipe that does not exist in the catalog yet. Three sources:
 
     * `:web_import` — parsed from a page the user chose out of web search
       results or pasted into Capture. `source_url` carries the page, and
@@ -11,8 +10,7 @@ defmodule Tore.Harness.Artifact.RecipeProposal do
       `source_recipe_id` and `instruction` carry the provenance ("recipe 7,
       made simpler").
 
-  Nothing here is persisted until someone confirms the run, which turns it into
-  a real `Tore.Recipes.Recipe`.
+  Applying the run turns it into a real `Tore.Recipes.Recipe`.
   """
 
   @behaviour Tore.Harness.Artifact

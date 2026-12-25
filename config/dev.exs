@@ -54,8 +54,8 @@ config :tore, ToreWeb.Endpoint,
   live_reload: [
     web_console_logger: true,
     patterns: [
-      # Static assets, except user uploads
-      ~r"priv/static/(?!uploads/).*\.(js|css|png|jpeg|jpg|gif|svg)$"E,
+      # Static assets
+      ~r"priv/static/.*\.(js|css|png|jpeg|jpg|gif|svg)$"E,
       # Gettext translations
       ~r"priv/gettext/.*\.po$"E,
       # Router, Controllers, LiveViews and LiveComponents
@@ -63,8 +63,6 @@ config :tore, ToreWeb.Endpoint,
       ~r"lib/tore_web/(controllers|live|components)/.*\.(ex|heex)$"E
     ]
   ]
-
-config :tore, :uploads_dir, Path.expand("../priv/static/uploads", __DIR__)
 
 config :tore, :http_client, Tore.Adapters.ReqHTTP
 config :tore, :jev_api_key, System.get_env("OPENROUTER_API_KEY")

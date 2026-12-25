@@ -39,7 +39,8 @@
 - **2026-12-01:** A receipt ticks off what it bought (§5). pi logs it, then `check_off`s each list item a line is or stands in for, which reverses 2026-11-06's receipts-never-touch-the-list: pi matches against the list, so a misread line ticks nothing. `check_off` by a name on the list ticks that item though another name holds it (mjölk, with kokosmjölk on the list).
 - **2026-12-08:** A week planned by the `plan_week` job says so on Plan, with Ångra. Runs keep the pi session that made them (`runs.session`); `Tore.WeekAhead.planned/3` finds the job's dinners that still stand from today on, and Ångra reverts those runs. A day changed since stays, and so does the list the job made.
 - **2026-12-11:** Tore planning the coming week is a household setting, on by default (`households.plans_week`, a switch in Settings' Tore group). Off, `Tore.WeekAhead` skips the household; Plan's button and the chat still plan when asked.
-- **2026-12-25 (not merged):** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Lunches have plates of their own, what's baked stands on a cake stand (`:bake`, a third place on a day), and above the table is the pantry to look and reach into, where each package is a thing of its own (§4). Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
+- **2026-12-25:** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Lunches have plates of their own, what's baked stands on a cake stand (`:bake`, a third place on a day), and above the table is the pantry to look and reach into, where each package is a thing of its own (§4). Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
+- **2026-12-25:** What nothing used is gone. Tore makes no pictures with an image model any more: dishes are drawn by `finish_recipe`, and a photo is the page's own or one the household took. Runs no longer wait for someone (`review_question/1`, `Runs.confirm/3`, the weekly sweep): no kind had asked since 2026-11-15. daisyUI, `Tore.PlanHealth`, the unread metrics and the node clustering went too.
 
 ---
 
@@ -149,18 +150,16 @@ is a module implementing the `Tore.Harness.Kind` behaviour.
 - `kind`: the kind's name, such as `"plan_edit_run"` (see §Features)
 - `actor`: `:user | :system | :mcp`
 - `surface`: `:today | :plan | :shop | nil`, declared by the kind
-- `status`: `:running | :needs_user | :applied | :failed | :reverted | :discarded`
+- `status`: `:running | :applied | :failed | :reverted` (`:needs_user` and `:discarded` are only on rows from before 2026-12-25, when a run could wait for someone)
 - `phase`: while `:running`, one of `:gathering_context | :proposing | :verifying`. Drives the UI's thinking-state strip (docs/specs/ui.md §7.2): *"Checking the week…", "Verifying changes…"*
 - `input`: the JSON the run started with, string keys only
-- `artifacts`: the typed `RunArtifact`s (see §A.3). A run waiting for review stores its proposal here
-- `question`: what a `:needs_user` run asks
+- `artifacts`: the typed `RunArtifact`s (see §A.3). A run that fails its check keeps its proposal here
 - `failure_code`, `repair_action`: why a run failed and what the person can do (§A.5). A `failure_message` column exists, but nothing writes it yet
-- `discard_reason`: `:user_discarded | :ttl_expired`
 - `undo`: set when the run applies, either `{:steps, [step]}` or `{:irreversible, reason}`
 - `opened_at`, `applied_at`, `reverted_at`, `closed_at`
 
 CHECK constraints tie the columns to the status: an applied run has `applied_at` and
-`undo`, a failed one a `failure_code`, a `:needs_user` one a `question`. A run holds no
+`undo`, a failed one a `failure_code`. A run holds no
 LLM usage: each call's cost is in `llm_usage`, under its feature (§LLM Surface).
 
 **Steps.** A kind says what each step means for it:
@@ -175,9 +174,8 @@ LLM usage: each call's cost is in `llm_usage`, under its feature (§LLM Surface)
 
 `Runs.start/3` runs every step. `Runs.submit/4` takes a ready proposal and skips
 `propose`: every MCP write uses it, pi's and someone's own Claude's. `ctx[:actor]`, when given, overrides the
-kind's actor, so an MCP write is marked `:mcp`. A kind's `review_question/1`
-says whether a person must look first. If so, the run waits in `:needs_user` with its
-proposal, and `Runs.confirm/3` verifies the edited proposal again before applying it.
+kind's actor, so an MCP write is marked `:mcp`. No run waits for a person: it applies, with
+undo, or fails.
 `apply_proposal` may return `{:fail, code, repair}` when a check no longer holds inside
 the transaction, which fails the run as a verifier would.
 
@@ -186,20 +184,14 @@ the transaction, which fails the run as a verifier would.
 | From | Action | To |
 |---|---|---|
 | `running` | `phase` | `running` |
-| `running` | `ask`, `review` | `needs_user` |
 | `running` | `apply` | `applied` |
 | `running` | `fail` | `failed` |
-| `needs_user` | `confirm` | `applied` |
-| `needs_user` | `discard` | `discarded` |
 | `applied` | `revert` | `reverted` |
 
-Anything else is an error. `failed`, `reverted` and `discarded` are terminal. A failed
-`confirm` leaves the run in `needs_user`, so the person can correct the card. An
-irreversible run refuses `revert`.
+Anything else is an error. `failed` and `reverted` are terminal. An irreversible run refuses
+`revert`.
 
-A `:needs_user` run nobody answers is discarded by the person or by the weekly sweep
-(`Tore.Harness.InboxSweeper`). Nothing was applied, so there is nothing to revert. Tore
-runs on one BEAM node, so at boot every `running` row is dead, and
+Tore runs on one BEAM node, so at boot every `running` row is dead, and
 `Runs.fail_interrupted/0` fails it with `:interrupted`.
 
 **Undo.** `apply_proposal` captures the before-image of what it touches, so the undo is
@@ -305,11 +297,10 @@ Kinds with no LLM step check less. `:plan_edit_run` refuses a change to a pinned
 and `:shop_edit_run` accepts every change, since what it writes is what the person said.
 
 **Verifier lifecycle.** After `propose` and `resolve`, `Runs` calls the kind's
-`verify`, and one of three things happens:
+`verify`, and one of two things happens:
 
 - **Pass.** `apply_proposal` writes, and the run becomes `:applied` in the same transaction.
 - **Fail.** Nothing is written. The run becomes `:failed` with a structured `failure_code` (e.g. `:slot_pinned`, `:near_duplicate`, `:dietary_violation`) and a `repair_action`. Screens turn the code into a sentence. The surface shows a compact repair state with a dismiss option. *Example: "Tuesday dinner is pinned, so nothing was changed."* (An ambiguous reference like "the salmon" matching two recipes is **not** a verifier failure: pi asks the person, §A.6.2. Verifiers catch proposals that cannot land.)
-- **Review.** When the kind's `review_question/1` asks, the run waits in `:needs_user` with its proposal, and `verify` runs again on the edited proposal when the person confirms.
 
 **No partial applies.** A verifier failure is atomic — nothing commits. This
 is the load-bearing rule. The run is either fully applied or not applied;
@@ -342,18 +333,16 @@ is about wording the model can fix, not about state the household owns (§1).
 #### A.6.1 — Risk tiers
 
 Every `KitchenRun` kind is classified into one of four tiers. The tier
-determines whether the harness auto-applies, surfaces for inspection, or
-requires explicit confirmation before anything is written.
+determines whether the harness applies it, or leaves it to a person.
 
 | Tier | Examples | Apply policy |
 |---|---|---|
 | **Tier 0 — Surface only** | `:home_pick_run`; what pi suggests in words | They write no domain state. The home pick is a run only so its pick is stored, and its undo is empty. Acting on a suggestion is a separate request. |
 | **Tier 1 — Reversible domain edits** | `:set_plan_slot_run`, `:plan_edit_run`, `:shop_edit_run`, `:pantry_belief_update_run`, `:memory_update_run` | Auto-apply after verifier passes. The run receipt is visible. Undo is one tap. |
 | **Tier 2 — Reversible ingestion** | `:receipt_ingestion_run`, `:recipe_ingestion_run` | Applies straight away with undo. The chat shows what was saved, with Undo. |
-| **Tier 3 — Destructive or sensitive** | Bulk operations like *clear the week*; any change touching dietary constraints or allergens | Never auto-applies. Proposal is produced; commit requires explicit user confirmation. |
+| **Tier 3 — Destructive or sensitive** | Any change touching dietary constraints or allergens | There is no run for these. A person changes them in Settings. |
 
-A kind decides whether to ask for review from its proposal alone, in
-`review_question/1`:
+No kind waits for review:
 
 - **Recipes** never wait (since 2026-11-15, when the review screen was removed). A recipe from a link, or one pi saves, is saved once `RecipeProposalVerifier` passes, and undo deletes it.
 - **Receipts** never wait. A readable receipt applies straight away with undo, and one without a store, date or total fails.
@@ -362,9 +351,8 @@ What pi sees on a shelf or fridge photo is Tier 1 and applies straight away, sin
 
 **Hard rules.**
 
-- Review is decided by the kind's code from the proposal, never by the model. The model cannot escalate or de-escalate.
-- Tier 3 is the only tier with a confirm modal. Tiers 0, 1 and 2 use act-then-undo. The UI never asks "are you sure?" for Tier 1 or 2.
-- A run that touches household preferences (diet, allergies) is Tier 3 regardless of its declared kind.
+- Tiers 0, 1 and 2 use act-then-undo. The UI never asks "are you sure?" for them.
+- No run and no MCP tool changes diet or allergies: a person does, in Settings.
 
 #### A.6.2 — References
 
@@ -773,7 +761,7 @@ Eating out is a state of a day in the plan, not a cost form. "Eating out" on the
 - Place and amount are optional, and can be added later from the sheet or the chat. They ride on the `MealSkipped` event and live on the day in the plan state; there is no separate table.
 - "Not eating out", or picking a recipe for the day, clears them with the day.
 - Undoing an earlier change to that day puts it back as it was, eating out or not. The chat can mark it again.
-- It isn't a gap in the plan: `PlanHealth` doesn't count it, and pi is told to leave it alone when planning (§2).
+- It isn't a gap in the plan: pi is told to leave it alone when planning (§2).
 - Today says so instead of showing a dinner. The cost page reads the amounts from the plans.
 
 ### 8. Stores and Deals
@@ -839,7 +827,7 @@ lines reach ingredients through `Tore.Prices.Products` (§8). The `plan_week` jo
 ingredients without one (`list_ingredients`, `set_price_guesses`, `Tore.Prices.Estimate`). Only the first three count as priced:
 every estimate carries its coverage, "14 of 18 ingredients priced".
 
-**The week's estimate** (`Tore.Budget.estimate/3`) adds up the dinners the plan cooks at their servings; leftovers
+**The week's estimate** (`Tore.Budget.costs/3`) adds up the dinners the plan cooks at their servings; leftovers
 and skipped days cost nothing. An open day (no dinner, not eating out, leftovers or skipped) costs a typical dinner:
 the median of the dinners cooked that week and the four before it, priced the same way (2026-11-19). Because it never reads that week's own receipts, it can be worked out again later and
 compared with what was paid.
@@ -944,7 +932,7 @@ From 1024 px every place stands on the counter itself, and there is no drawer. G
 there with its thing in hand, drawn with view transitions (`assets/js/walk.js`).
 
 A page starts with its wall (`<.place>`, `ToreWeb.Things`), which holds the title and the page's own
-actions behind ⋯ (`<.page_menu>`).
+actions behind ⋯.
 
 ### Bordet (`/today`)
 
@@ -1090,7 +1078,7 @@ lib/tore/
   accounts/                  # user, membership, pending_member
   auth/
     oidc.ex                  # Pocket ID: authorization code flow with PKCE, over oidcc
-  recipes.ex                 # catalog; finish (the finish_recipe job), draw_picture, cook_steps
+  recipes.ex                 # catalog; finish (the finish_recipe job), cook_steps
   recipes/moves.ex           # a recipe as moves for the stove: pi's, checked, or read from its steps
   recipes/drawing.ex         # checks the SVG pi draws of a dish
   kitchen.ex                 # what Bordet shows, as plain maps
@@ -1116,7 +1104,6 @@ lib/tore/
     events.ex                # MealSkipped, RecipeRemoved, RecipeSwapped, ...
     decider.ex
     state.ex
-  plan_health.ex             # ready | flexible | fragile | unplanned
   week_mode.ex
   shop.ex                    # imperative shell over the pure Shop aggregate
   shop/                      # Decider aggregate
@@ -1127,14 +1114,13 @@ lib/tore/
   week_ahead.ex              # Fri–Sun: the plan_week job, once the coming week's offers are in
   harness/                   # the Agent Harness Layer
     kitchen_run.ex           # the runs row; kitchen_run/transition.ex (pure), kitchen_run/types.ex
-    kind.ex                  # the Kind behaviour: propose, resolve, verify, review_question, apply_proposal, after_commit
+    kind.ex                  # the Kind behaviour: propose, resolve, verify, apply_proposal, after_commit
     kinds.ex                 # kind name → module
     kinds/                   # set_plan_slot, plan_edit (sharing planner.ex), shop_edit,
                              # pantry_update, receipt, recipe_ingestion, recipe_edit,
                              # memory_update, home_pick
-    runs.ex                  # start, submit, confirm, discard, revert, queries, fail_interrupted
+    runs.ex                  # start, submit, revert, queries, fail_interrupted
     undo.ex                  # {:steps, [step]} | {:irreversible, reason}
-    inbox_sweeper.ex         # weekly TTL sweep: stale :needs_user → :discarded
     receipt_ingestion.ex     # saves a CostEntry for Kinds.Receipt
     artifact.ex              # RunArtifact behaviour + artifact/registry.ex
     artifact/                # plan_diff, recipe_proposal, pantry_belief_update, cost_entry,
@@ -1276,7 +1262,6 @@ One pattern: **pi, with tools.**
 config :tore, Tore.Scheduler,
   jobs: [
     {"0 3 * * *",  {Tore.Deals,                          :clear_expired,      []}},
-    {"0 4 * * 0",  {Tore.Harness.InboxSweeper,           :sweep_weekly,       []}},
     {"0 6 * * 6",  {Tore.Agent,                          :run_weekly,         ["weekly_reflection"]}},
     {"0 7 * * 4",  {Tore.Agent,                          :run_weekly,         ["find_recipes"]}},
     {"0 7 * * *",  {Tore.Deals,                          :scrape_all,         []}},  # every store's offers, daily

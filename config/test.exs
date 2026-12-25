@@ -40,8 +40,6 @@ config :phoenix,
 
 config :tore, Tore.Mailer, adapter: Swoosh.Adapters.Test
 
-config :tore, :uploads_dir, Path.expand("../tmp/uploads", __DIR__)
-
 config :tore, :image_resizer, Tore.Adapters.StubImageResize
 config :tore, :warm_pictures_at_boot, false
 config :tore, :image_resize_concurrency, 2

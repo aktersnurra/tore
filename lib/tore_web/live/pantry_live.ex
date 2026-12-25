@@ -254,7 +254,7 @@ defmodule ToreWeb.PantryLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <.page max_width={:xl}>
+      <.page>
         <.place thing={:home} title={gettext("At home")} back={[navigate: ~p"/today?at=home"]}>
           <p class="num">{count_line(@kept, @soon)}</p>
         </.place>

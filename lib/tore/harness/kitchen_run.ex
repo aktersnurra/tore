@@ -34,17 +34,16 @@ defmodule Tore.Harness.KitchenRun do
     # The pi session that made it, when pi did (`Tore.Scope.pi_session`).
     field :session, :string
 
+    # No run waits for someone any more; `needs_user` and `discarded` are only on old rows.
     field :status, Ecto.Enum,
       values: [:running, :needs_user, :applied, :failed, :reverted, :discarded]
 
     field :phase, Ecto.Enum, values: [:gathering_context, :proposing, :verifying]
     field :input, Types.JsonMap
     field :artifacts, Types.Artifacts, default: []
-    field :question, :string
     field :failure_code, Ecto.Enum, values: @failure_codes
     field :failure_message, :string
     field :repair_action, Types.RepairAction
-    field :discard_reason, Ecto.Enum, values: [:user_discarded, :ttl_expired]
     field :undo, Types.Undo
     field :opened_at, :utc_datetime_usec
     field :applied_at, :utc_datetime_usec
@@ -83,11 +82,9 @@ defmodule Tore.Harness.KitchenRun do
       :status,
       :phase,
       :artifacts,
-      :question,
       :failure_code,
       :failure_message,
       :repair_action,
-      :discard_reason,
       :undo,
       :applied_at,
       :reverted_at,

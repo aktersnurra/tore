@@ -390,11 +390,8 @@ defmodule ToreWeb.BudgetLiveTest do
       render_async(view, 5_000)
 
       %{low: low, high: high} =
-        Tore.Budget.Forecast.predict(
-          home_scope(),
-          week_start(),
-          NaiveDateTime.utc_now(),
-          Tore.Budget.Forecast.live(home_scope())
+        Tore.Budget.Forecast.live(home_scope()).predict(
+          Tore.Budget.Forecast.Facts.load(home_scope(), week_start(), NaiveDateTime.utc_now())
         )
 
       floor = low |> Decimal.div(10) |> Decimal.round(0, :floor) |> Decimal.mult(10)

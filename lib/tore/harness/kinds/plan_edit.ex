@@ -60,9 +60,6 @@ defmodule Tore.Harness.Kinds.PlanEdit do
   end
 
   @impl true
-  def review_question(_diff), do: nil
-
-  @impl true
   def apply_proposal(%PlanDiff{} = diff, %{scope: scope}) do
     with {:ok, undo} <- Planner.change_plan(scope, diff.plan_stream_id, diff.plan_events),
          do: {:ok, {:steps, undo}, [diff]}

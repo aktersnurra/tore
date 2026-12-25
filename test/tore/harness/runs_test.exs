@@ -36,21 +36,6 @@ defmodule Tore.Harness.RunsTest do
       assert id == run.id
     end
 
-    test "a question leaves the run waiting with it" do
-      assert {:ok, %KitchenRun{status: :needs_user, question: "Which store?"}} =
-               start(%{mode: "ask"})
-    end
-
-    test "a proposal to review waits on the run, and nothing is written" do
-      assert {:ok, %KitchenRun{status: :needs_user} = run} =
-               start(%{entry: %{@entry | store_name: "Granska"}})
-
-      assert [%CostEntry{store_name: "Granska"}] = run.artifacts
-      assert receipts() == []
-      assert [%{id: id}] = Runs.list_pending(scope())
-      assert id == run.id
-    end
-
     test "a proposal the verifier refuses fails the run and writes nothing" do
       assert {:ok, %KitchenRun{status: :failed, failure_code: :missing_store}} =
                start(%{entry: %{@entry | store_name: ""}})
@@ -77,8 +62,9 @@ defmodule Tore.Harness.RunsTest do
       assert %KitchenRun{status: :failed} = Runs.latest_on_surface(scope(), :shop)
     end
 
-    test "a move the kind gets wrong, such as a blank question, fails the run instead of leaving it running" do
-      assert {:error, {:run_crashed, %MatchError{}}} = start(%{mode: "blank_question"})
+    test "a move the kind gets wrong, such as a made-up failure code, fails the run instead of leaving it running" do
+      assert {:error, {:run_crashed, %Ecto.InvalidChangesetError{}}} =
+               start(%{mode: "made_up_code", entry: @entry})
 
       assert %KitchenRun{status: :failed, failure_code: :internal_error} =
                Runs.latest_on_surface(scope(), :shop)
@@ -110,6 +96,14 @@ defmodule Tore.Harness.RunsTest do
     end
   end
 
+  test "a run changed by someone else while it applies writes nothing" do
+    assert {:error, {:step_failed, {:status_changed, :failed}}} =
+             start(%{mode: "changed_underneath", entry: @entry})
+
+    assert receipts() == []
+    assert %KitchenRun{status: :failed} = Runs.latest_on_surface(scope(), :shop)
+  end
+
   test "submit applies a proposal without proposing" do
     assert {:ok, %KitchenRun{status: :applied}} =
              Runs.submit(scope(), TestKind, @entry, %{})
@@ -117,62 +111,15 @@ defmodule Tore.Harness.RunsTest do
     assert [_] = receipts()
   end
 
-  describe "confirm" do
-    setup do
-      {:ok, run} = start(%{entry: %{@entry | store_name: "Granska"}})
-      %{run: run}
-    end
-
-    test "applies the proposal as the person left it", %{run: run} do
-      assert {:ok, %KitchenRun{status: :applied}} =
-               Runs.confirm(scope(), run.id, %{@entry | store_name: "Coop"})
-
-      assert [%{store_name: "Coop"}] = receipts()
-    end
-
-    test "an edit the verifier refuses leaves the run waiting", %{run: run} do
-      assert {:error, {:verifier_failed, :missing_store, _}} =
-               Runs.confirm(scope(), run.id, %{@entry | store_name: ""})
-
-      assert %KitchenRun{status: :needs_user} = Runs.get(scope(), run.id)
-      assert receipts() == []
-    end
-
-    test "a second confirm is refused, so nothing is written twice", %{run: run} do
-      assert {:ok, _} = Runs.confirm(scope(), run.id, @entry)
-
-      assert {:error, {:invalid_transition, :applied, :confirm}} =
-               Runs.confirm(scope(), run.id, @entry)
-
-      assert [_] = receipts()
-    end
-
-    test "discarding closes it with the reason", %{run: run} do
-      assert {:ok, %KitchenRun{status: :discarded, discard_reason: :user_discarded}} =
-               Runs.discard(scope(), run.id, :user_discarded)
-
-      assert Runs.list_pending(scope()) == []
-    end
-
-    test "another household can't see, confirm, discard or revert it", %{run: run} do
+  describe "revert" do
+    test "another household can't see or revert it" do
+      {:ok, run} = start(%{entry: @entry})
       other = scope_fixture(household_fixture())
 
       assert Runs.get(other, run.id) == nil
-      assert {:error, :not_found} = Runs.confirm(other, run.id, @entry)
-      assert {:error, :not_found} = Runs.discard(other, run.id, :user_discarded)
       assert {:error, :not_found} = Runs.revert(other, run.id)
     end
-  end
 
-  test "a run discarded while its confirm is under way stays discarded, with nothing written" do
-    {:ok, run} = start(%{mode: "race_discard", entry: %{@entry | store_name: "Granska"}})
-
-    assert {:error, {:status_changed, :discarded}} = Runs.confirm(scope(), run.id, @entry)
-    assert %KitchenRun{status: :discarded} = Runs.get(scope(), run.id)
-    assert receipts() == []
-  end
-
-  describe "revert" do
     test "restores what the run changed, once" do
       {:ok, run} = start(%{entry: @entry})
 

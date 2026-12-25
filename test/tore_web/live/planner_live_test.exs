@@ -190,7 +190,7 @@ defmodule ToreWeb.PlannerLiveTest do
       render_click(lv, "open_slot", %{"slot_key" => "tue_dinner"})
       :timer.sleep(150)
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
-      render_click(lv, "save_slot", %{})
+      render_click(lv, "close_slot", %{})
 
       {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
       assert state.slots["tue_dinner"].recipe_id == recipe.id
@@ -208,7 +208,7 @@ defmodule ToreWeb.PlannerLiveTest do
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
       render_click(lv, "open_slot", %{"slot_key" => "mon_dinner"})
       render_click(lv, "toggle_leftover_day", %{"day" => "tue_dinner"})
-      render_click(lv, "save_slot", %{})
+      render_click(lv, "close_slot", %{})
 
       {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
       assert state.slots["mon_dinner"].recipe_id == recipe.id
@@ -228,7 +228,7 @@ defmodule ToreWeb.PlannerLiveTest do
       render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
       :timer.sleep(150)
       render_click(lv, "toggle_skipped", %{})
-      render_click(lv, "save_slot", %{})
+      render_click(lv, "close_slot", %{})
 
       {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
       assert state.slots["wed_dinner"].skipped == true
@@ -397,7 +397,7 @@ defmodule ToreWeb.PlannerLiveTest do
       render_click(lv, "open_slot", %{"slot_key" => "thu_dinner"})
       :timer.sleep(150)
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
-      render_click(lv, "save_slot", %{})
+      render_click(lv, "close_slot", %{})
 
       {:ok, state} = Planning.load_plan(home_scope(), this_plan_id())
       assert state.slots["thu_dinner"].recipe_id == recipe.id

@@ -49,16 +49,14 @@ defmodule ToreWeb.Components.ReceiptLive do
   defp header_for(_), do: gettext("Tore")
 
   defp planner_header(:running), do: gettext("Tore is working on it")
-  defp planner_header(:needs_user), do: gettext("Tore needs a moment")
   defp planner_header(:applied), do: gettext("Tore adjusted the plan")
   defp planner_header(:failed), do: gettext("Tore couldn't update the plan")
   defp planner_header(:reverted), do: gettext("Reverted")
-  defp planner_header(:discarded), do: gettext("Tore")
+  defp planner_header(_old), do: gettext("Tore")
 
   # Body per state-variant ----------------------------------------------------
 
   defp body(%KitchenRun{status: :running, phase: phase}), do: escape(phase_label(phase))
-  defp body(%KitchenRun{status: :needs_user, question: q}), do: escape(q)
   defp body(%KitchenRun{status: :failed, failure_code: code}), do: escape(failure_message(code))
   defp body(%KitchenRun{status: :reverted}), do: escape(gettext("Changes reverted."))
   defp body(_), do: ""

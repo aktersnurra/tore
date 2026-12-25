@@ -70,9 +70,6 @@ defmodule Tore.Harness.Kinds.PantryUpdate do
   end
 
   @impl true
-  def review_question(_update), do: nil
-
-  @impl true
   def apply_proposal(%PantryBeliefUpdate{items: items} = update, %{scope: scope}) do
     Enum.reduce_while(items, {:ok, []}, fn item, {:ok, steps} ->
       case write(scope, item) do

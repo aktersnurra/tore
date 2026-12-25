@@ -224,16 +224,6 @@ defmodule Tore.Budget do
         do: {key, id, slot[:servings]}
   end
 
-  @doc """
-  What the week starting `week_start` is estimated to cost: `plan`'s meals and the basics due
-  (`Tore.Basics`).
-  """
-  @spec estimate(Scope.t(), State.t(), Date.t()) :: Prices.cost()
-  def estimate(%Scope{} = scope, %State{} = plan, %Date{} = week_start) do
-    %{meals: meals, basics: basics} = week_costs(scope, plan, week_start)
-    Prices.sum([meals, basics])
-  end
-
   @doc "The week's budget against its plan's estimate, and how far over it is, if it is."
   @spec status(Scope.t(), Date.t()) :: status()
   def status(%Scope{} = scope, %Date{} = week_start) do

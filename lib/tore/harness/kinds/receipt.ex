@@ -35,9 +35,6 @@ defmodule Tore.Harness.Kinds.Receipt do
   end
 
   @impl true
-  def review_question(%CostEntry{}), do: nil
-
-  @impl true
   def after_commit(%{status: :applied, artifacts: artifacts} = run) do
     names = for %CostEntry{line_items: lines} <- artifacts, line <- lines, do: line.name
     Products.later(Scope.for_household(run.household_id), names)

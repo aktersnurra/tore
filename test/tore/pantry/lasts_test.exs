@@ -74,7 +74,7 @@ defmodule Tore.Pantry.LastsTest do
     assert Enum.all?(icons, fn {_key, q} -> Enum.sort(Map.keys(q["criteria"])) == pictures end)
 
     assert half_lives() == %{"mjölk" => 3, "smör" => 21, "spaghetti" => nil}
-    assert Costs.last_llm_call(home_scope(), "pantry_lasts")
+    assert [{"pantry_lasts", 1, _cost}] = Costs.llm_calls_this_month_by_feature(home_scope())
   end
 
   test "what no picture fits is remembered as that, and not asked about again" do

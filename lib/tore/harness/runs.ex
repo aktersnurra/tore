@@ -2,16 +2,13 @@ defmodule Tore.Harness.Runs do
   @moduledoc """
   Runs a kind through its steps and keeps the `runs` row in step with it.
 
-      start ─ propose ─ resolve ─ verify ─┬─ apply ──────────────→ applied ─ revert → reverted
-                 │                        ├─ review → needs_user ─ confirm → applied
-                 └─ ask ──────────────────┼────────→ needs_user ─ discard → discarded
+      start ─ propose ─ resolve ─ verify ─┬─ apply → applied ─ revert → reverted
                                           └─ fail → failed
 
   Domain writes happen only in `apply_proposal`, in one transaction with the status change. Every
-  row write is conditional on the status the caller read, so two changes racing (a confirm and
-  the TTL sweep's discard, or two taps on Confirm) can't both win. After each commit
-  `{:run_changed, run}` goes out on `runs:household:<id>`, then the kind's best-effort
-  `after_commit/1` runs.
+  row write is conditional on the status the caller read, so two changes racing (two taps on Undo,
+  say) can't both win. After each commit `{:run_changed, run}` goes out on
+  `runs:household:<id>`, then the kind's best-effort `after_commit/1` runs.
 
   A kind that fails its verifier ends `failed` and returns `{:ok, run}`. A step that errors ends
   `failed` too and returns `{:error, {:step_failed, reason}}`, so screens can say why through
@@ -30,7 +27,7 @@ defmodule Tore.Harness.Runs do
 
   @refusals [:ai_unavailable, :budget_exceeded]
 
-  @doc "Opens a run of `kind` and takes it as far as it goes without a person."
+  @doc "Opens a run of `kind` and takes it through its steps."
   @spec start(Scope.t(), module(), map()) :: result()
   def start(%Scope{} = scope, kind, ctx) do
     ctx = Map.put(ctx, :scope, scope)
@@ -41,7 +38,6 @@ defmodule Tore.Harness.Runs do
 
       case kind.propose(run, ctx) do
         {:ok, proposal} -> settle(run, kind, proposal, ctx)
-        {:ask, question} -> finish!(run, kind, {:ask, question}, %{})
         {:error, reason} -> step_failed(run, kind, reason)
       end
     end)
@@ -89,44 +85,6 @@ defmodule Tore.Harness.Runs do
   end
 
   @doc """
-  Applies a run waiting for review, with the proposal as the person left it. A proposal that
-  fails its verifier leaves the run waiting, so they can correct it.
-  """
-  @spec confirm(Scope.t(), String.t(), Tore.Harness.Kind.proposal()) ::
-          {:ok, KitchenRun.t()}
-          | {:error,
-             :not_found
-             | {:invalid_transition, atom(), atom()}
-             | {:status_changed, atom()}
-             | {:verifier_failed, atom(), term()}
-             | {:run_crashed, term()}
-             | term()}
-  def confirm(%Scope{} = scope, run_id, proposal) do
-    with {:ok, run} <- fetch(scope, run_id),
-         :ok <- waiting(run, :confirm) do
-      kind = Kinds.fetch!(run.kind)
-      ctx = %{scope: scope, run: run}
-
-      try do
-        with {:ok, proposal} <- resolve(kind, proposal, ctx),
-             :ok <- verified(kind.verify(proposal, ctx)) do
-          commit_apply(run, kind, proposal, ctx, :confirm)
-        end
-      catch
-        class, reason -> {:error, {:run_crashed, logged(run, class, reason, __STACKTRACE__)}}
-      end
-    end
-  end
-
-  @spec discard(Scope.t(), String.t(), :user_discarded | :ttl_expired) ::
-          {:ok, KitchenRun.t()} | {:error, term()}
-  def discard(%Scope{} = scope, run_id, reason) do
-    with {:ok, run} <- fetch(scope, run_id) do
-      finish(run, Kinds.fetch!(run.kind), {:discard, reason}, %{})
-    end
-  end
-
-  @doc """
   Restores what the run changed, in one transaction with the status change. A step that can't
   be undone raises, and the run stays applied.
   """
@@ -159,13 +117,6 @@ defmodule Tore.Harness.Runs do
     from(r in KitchenRun, where: r.id in ^ids, select: {r.id, r.status})
     |> Repo.all(Scope.repo_opts(scope))
     |> Map.new()
-  end
-
-  @doc "Runs waiting for someone, newest first."
-  @spec list_pending(Scope.t()) :: [KitchenRun.t()]
-  def list_pending(%Scope{} = scope) do
-    from(r in KitchenRun, where: r.status == :needs_user, order_by: [desc: r.opened_at])
-    |> Repo.all(Scope.repo_opts(scope))
   end
 
   @doc "The applied runs of `kind` a pi session made, newest first."
@@ -226,10 +177,7 @@ defmodule Tore.Harness.Runs do
     with {:ok, proposal} <- resolve(kind, proposal, ctx),
          run = phase!(run, :verifying),
          :ok <- kind.verify(proposal, Map.put(ctx, :run, run)) do
-      case kind.review_question(proposal) do
-        nil -> commit_apply(run, kind, proposal, ctx, :apply)
-        question -> finish!(run, kind, {:review, question}, %{artifacts: List.wrap(proposal)})
-      end
+      commit_apply(run, kind, proposal, ctx)
     else
       {:fail, code, repair} ->
         finish!(run, kind, {:fail, code, nil, repair}, %{artifacts: List.wrap(proposal)})
@@ -244,10 +192,7 @@ defmodule Tore.Harness.Runs do
   defp submitted(kind, proposal, ctx) do
     with {:ok, proposal} <- resolve(kind, proposal, ctx),
          :ok <- kind.verify(proposal, ctx) do
-      case kind.review_question(proposal) do
-        nil -> applied(kind, proposal, ctx)
-        question -> {{:review, question}, %{artifacts: List.wrap(proposal)}}
-      end
+      applied(kind, proposal, ctx)
     else
       {:fail, code, repair} -> {{:fail, code, nil, repair}, %{artifacts: List.wrap(proposal)}}
       {:error, reason} -> Repo.rollback({:step_failed, reason})
@@ -268,18 +213,10 @@ defmodule Tore.Harness.Runs do
       else: {:ok, proposal}
   end
 
-  defp verified(:ok), do: :ok
-  defp verified({:fail, code, repair}), do: {:error, {:verifier_failed, code, repair}}
-
-  defp waiting(%KitchenRun{status: :needs_user}, _action), do: :ok
-
-  defp waiting(%KitchenRun{status: status}, action),
-    do: {:error, {:invalid_transition, status, action}}
-
-  defp commit_apply(run, kind, proposal, ctx, action) do
+  defp commit_apply(run, kind, proposal, ctx) do
     Repo.transaction(fn ->
       with {:ok, undo, artifacts} <- kind.apply_proposal(proposal, Map.put(ctx, :run, run)),
-           {:ok, changes} <- Transition.next(run, {action, undo}, now()),
+           {:ok, changes} <- Transition.next(run, {:apply, undo}, now()),
            {:ok, applied} <- move(run, Map.put(changes, :artifacts, artifacts)) do
         applied
       else
@@ -291,17 +228,11 @@ defmodule Tore.Harness.Runs do
       {:ok, run} ->
         committed(run, kind)
 
-      {:error, {:fail, code, repair}} when action == :apply ->
+      {:error, {:fail, code, repair}} ->
         finish!(run, kind, {:fail, code, nil, repair}, %{})
 
-      {:error, {:fail, code, repair}} ->
-        {:error, {:verifier_failed, code, repair}}
-
-      {:error, reason} when action == :apply ->
-        step_failed(run, kind, reason)
-
       {:error, reason} ->
-        {:error, reason}
+        step_failed(run, kind, reason)
     end
   end
 
@@ -312,8 +243,8 @@ defmodule Tore.Harness.Runs do
     end
   end
 
-  # Inside the flow a refused move is a bug in the kind (a blank question, say), so it fails the
-  # run through `guard` rather than leaving it running.
+  # Inside the flow a refused move is a bug in the kind (a failure code nobody listed, say), so it
+  # fails the run through `guard` rather than leaving it running.
   defp finish!(run, kind, action, extra) do
     {:ok, run} = finish(run, kind, action, extra)
     {:ok, run}
@@ -380,7 +311,7 @@ defmodule Tore.Harness.Runs do
 
   # The run as it opens, not yet stored.
   defp opened(scope, kind, ctx, phase) do
-    # A kind missing from the registry couldn't be confirmed, discarded or reverted later.
+    # A kind missing from the registry couldn't be reverted later.
     ^kind = Kinds.fetch!(kind.kind())
     %{input: input, actor: actor} = kind.open(ctx)
     # Who asked, when the caller says (`:mcp`); otherwise the kind's own.

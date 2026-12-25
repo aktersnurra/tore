@@ -81,7 +81,7 @@ defmodule Tore.Deals.PicksTest do
              "Kattmat" => {:no, 0.9}
            }
 
-    assert Costs.last_llm_call(home_scope(), "deal_picks")
+    assert [{"deal_picks", 1, _cost}] = Costs.llm_calls_this_month_by_feature(home_scope())
   end
 
   test "an offer is asked about once" do

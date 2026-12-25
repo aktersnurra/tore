@@ -26,9 +26,6 @@ defmodule Tore.Harness.Kinds.RecipeIngestion do
   defdelegate verify(proposal, ctx), to: Planner
 
   @impl true
-  defdelegate review_question(proposal), to: Planner
-
-  @impl true
   defdelegate apply_proposal(proposal, ctx), to: Planner
 
   @impl true

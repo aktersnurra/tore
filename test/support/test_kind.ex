@@ -1,7 +1,7 @@
 defmodule Tore.Harness.TestKind do
   @moduledoc """
   A kind for testing `Tore.Harness.Runs` alone. It logs a receipt, and the run's `"mode"` input
-  picks the path (see each clause), or anything else proposes the receipt in `ctx.entry`. A receipt from the store "Granska" waits for review.
+  picks the path (see each clause), or anything else proposes the receipt in `ctx.entry`.
   """
 
   @behaviour Tore.Harness.Kind
@@ -19,25 +19,14 @@ defmodule Tore.Harness.TestKind do
   def open(ctx), do: %{input: %{"mode" => Map.get(ctx, :mode, "apply")}, actor: :user}
 
   @impl true
-  def propose(%{input: %{"mode" => "ask"}}, _ctx), do: {:ask, "Which store?"}
   def propose(%{input: %{"mode" => "refuse"}}, _ctx), do: {:error, :ai_unavailable}
   def propose(%{input: %{"mode" => "crash"}}, _ctx), do: raise("model went away")
   def propose(%{input: %{"mode" => "exit"}}, _ctx), do: exit(:timeout)
-  def propose(%{input: %{"mode" => "blank_question"}}, _ctx), do: {:ask, "  "}
 
   def propose(_run, ctx),
     do: {:ok, ctx.entry}
 
-  # "race_discard": the run is discarded while a confirm resolves, as the TTL sweep might.
   @impl true
-  def resolve(entry, %{
-        scope: scope,
-        run: %{status: :needs_user, input: %{"mode" => "race_discard"}} = run
-      }) do
-    {:ok, _} = Tore.Harness.Runs.discard(scope, run.id, :ttl_expired)
-    {:ok, entry}
-  end
-
   def resolve(entry, _ctx), do: {:ok, entry}
 
   @impl true
@@ -48,10 +37,6 @@ defmodule Tore.Harness.TestKind do
 
   @impl true
   def verify(%CostEntry{} = entry, _ctx), do: CostEntryVerifier.verify(entry, %{})
-
-  @impl true
-  def review_question(%CostEntry{store_name: "Granska"}), do: "Check the receipt."
-  def review_question(_entry), do: nil
 
   @impl true
   def apply_proposal(%CostEntry{} = entry, %{scope: scope, run: run}) do
@@ -69,6 +54,15 @@ defmodule Tore.Harness.TestKind do
 
       "write_then_fail" ->
         {:fail, :sum_mismatch, :reject}
+
+      # A code no run may end with: a bug in the kind.
+      "made_up_code" ->
+        {:fail, :made_up, nil}
+
+      # The row changes under the apply, as another process could change it.
+      "changed_underneath" ->
+        :ok = Tore.Harness.Runs.fail_interrupted()
+        {:ok, {:steps, [{:delete_receipt, receipt.id}]}, [entry]}
 
       # Undo runs last step first: the receipt goes, then a memory entry that isn't there raises.
       "undo_fails" ->

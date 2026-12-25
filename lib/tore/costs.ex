@@ -17,15 +17,6 @@ defmodule Tore.Costs do
     |> Repo.one(Scope.repo_opts(scope))
   end
 
-  def last_llm_call(%Scope{} = scope, feature) do
-    from(u in LLMUsage,
-      where: u.feature == ^to_string(feature),
-      order_by: [desc: u.inserted_at],
-      limit: 1
-    )
-    |> Repo.one(Scope.repo_opts(scope))
-  end
-
   def llm_spend_last_30_days(%Scope{} = scope) do
     threshold = NaiveDateTime.add(NaiveDateTime.utc_now(), -30 * 24 * 3600)
 

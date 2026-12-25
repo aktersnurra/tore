@@ -9,18 +9,14 @@ defmodule Tore.Harness.KitchenRun.TransitionTest do
 
   @actions [
     {:phase, :proposing},
-    {:ask, "Which day?"},
-    {:review, "Review the receipt."},
     {:apply, @undo},
-    {:confirm, @undo},
     {:fail, :internal_error, nil, nil},
-    {:discard, :user_discarded},
     :revert
   ]
 
   @legal %{
-    running: [:phase, :ask, :review, :apply, :fail],
-    needs_user: [:confirm, :discard],
+    running: [:phase, :apply, :fail],
+    needs_user: [],
     applied: [:revert],
     failed: [],
     reverted: [],
@@ -46,9 +42,6 @@ defmodule Tore.Harness.KitchenRun.TransitionTest do
   test "each move sets what the row's constraints require" do
     running = %KitchenRun{status: :running, phase: :proposing}
 
-    assert {:ok, %{status: :needs_user, question: "Which day?", phase: nil}} =
-             Transition.next(running, {:ask, "Which day?"}, @now)
-
     assert {:ok, %{status: :applied, undo: @undo, applied_at: @now, phase: nil}} =
              Transition.next(running, {:apply, @undo}, @now)
 
@@ -59,14 +52,6 @@ defmodule Tore.Harness.KitchenRun.TransitionTest do
                @now
              )
 
-    needs_user = %KitchenRun{status: :needs_user, question: "Review"}
-
-    assert {:ok, %{status: :applied, undo: @undo, applied_at: @now}} =
-             Transition.next(needs_user, {:confirm, @undo}, @now)
-
-    assert {:ok, %{status: :discarded, discard_reason: :ttl_expired, closed_at: @now}} =
-             Transition.next(needs_user, {:discard, :ttl_expired}, @now)
-
     assert {:ok, %{status: :reverted, reverted_at: @now}} =
              Transition.next(%KitchenRun{status: :applied, undo: @undo}, :revert, @now)
   end
@@ -74,15 +59,5 @@ defmodule Tore.Harness.KitchenRun.TransitionTest do
   test "an irreversible run can't be reverted" do
     run = %KitchenRun{status: :applied, undo: {:irreversible, "receipt photo is gone"}}
     assert Transition.next(run, :revert, @now) == {:error, :irreversible}
-  end
-
-  test "a blank question is refused, since a waiting run must say what it waits for" do
-    assert {:error, _} = Transition.next(%KitchenRun{status: :running}, {:ask, "  "}, @now)
-    assert {:error, _} = Transition.next(%KitchenRun{status: :running}, {:review, ""}, @now)
-  end
-
-  test "a discard needs a known reason" do
-    assert {:error, {:invalid_transition, :needs_user, :discard}} =
-             Transition.next(%KitchenRun{status: :needs_user}, {:discard, :bored}, @now)
   end
 end

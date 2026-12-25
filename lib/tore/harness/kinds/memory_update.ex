@@ -34,9 +34,6 @@ defmodule Tore.Harness.Kinds.MemoryUpdate do
   end
 
   @impl true
-  def review_question(_batches), do: nil
-
-  @impl true
   def apply_proposal(batches, %{scope: scope, run: run}) do
     batches
     |> Enum.reduce_while({:ok, [], [], []}, fn batch, {:ok, added, forgotten, applied} ->

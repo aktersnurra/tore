@@ -43,9 +43,6 @@ defmodule Tore.Harness.Kinds.Planner do
       })
 
   # Nothing waits for review: a recipe is saved straight away, and undo deletes it.
-  @spec review_question(PlanDiff.t() | RecipeProposal.t()) :: nil
-  def review_question(_proposal), do: nil
-
   @spec apply_proposal(PlanDiff.t() | RecipeProposal.t(), map()) ::
           {:ok, Tore.Harness.Undo.t(), [struct()]} | {:fail, atom(), term()} | {:error, term()}
   def apply_proposal(%PlanDiff{} = diff, %{scope: scope}) do

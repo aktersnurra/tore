@@ -1678,7 +1678,6 @@ Every async/agentic surface should explicitly model:
 :idle
 :submitting
 :running
-:needs_user
 :applied
 :failed
 :reverted

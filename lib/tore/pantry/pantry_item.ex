@@ -34,11 +34,7 @@ defmodule Tore.Pantry.PantryItem do
 
   # A row is sorted by the shop's sections, as its ingredient is (it takes the ingredient's when
   # nothing else is said), so the two lists are one.
-  def categories, do: Enum.map(Ingredient.sections(), &String.to_atom/1)
-
   def category_values, do: Ingredient.sections()
-
-  def beliefs, do: @beliefs
 
   @doc "Where things are kept: the fridge, the fruit and veg, the freezer and the cupboard."
   def places, do: @places
@@ -95,7 +91,8 @@ defmodule Tore.Pantry.PantryItem do
   def effective_belief(%__MODULE__{belief: "uncertain"}, _now, _today), do: :uncertain
 
   def effective_belief(%__MODULE__{belief: belief} = item, %DateTime{} = now, %Date{} = today) do
-    stored = String.to_existing_atom(belief || "uncertain")
+    stored =
+      Map.fetch!(%{"confirmed" => :confirmed, "probable" => :probable, nil => :uncertain}, belief)
 
     cond do
       past_date?(item, today) -> :uncertain

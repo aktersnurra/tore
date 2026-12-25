@@ -2567,7 +2567,6 @@ button.ware-says::after {
   font: 600 1rem/1.3 var(--font-hand);
   box-shadow: 0 .12rem .25rem #634f1440;
 }
-.did > .icon,
 .did > [class*="ph-"]:first-child {
   color: #17644d;
 }

@@ -67,14 +67,4 @@ defmodule Tore.Pantry.Expiry do
   @spec parse_shelf_life(term()) :: pos_integer() | nil
   def parse_shelf_life(days) when is_integer(days) and days in 1..@max_shelf_life_days, do: days
   def parse_shelf_life(_days), do: nil
-
-  @spec parse_date(term()) :: Date.t() | nil
-  def parse_date(value) when is_binary(value) do
-    case Date.from_iso8601(value) do
-      {:ok, date} -> date
-      {:error, _} -> nil
-    end
-  end
-
-  def parse_date(_value), do: nil
 end

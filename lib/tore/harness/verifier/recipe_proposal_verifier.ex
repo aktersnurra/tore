@@ -18,8 +18,7 @@ defmodule Tore.Harness.Verifier.RecipeProposalVerifier do
   `%{title: String.t(), ingredient_names: [String.t()]}`, so the verifier
   itself does no IO. An absent key means "nothing to compare against".
 
-  Repair action is `:reject` — the user edits the proposal on the
-  `:needs_user` card before re-submitting.
+  Repair action is `:reject`: it's sent again, corrected.
   """
 
   alias Tore.Harness.Artifact.RecipeProposal

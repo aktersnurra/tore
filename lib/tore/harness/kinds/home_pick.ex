@@ -29,8 +29,5 @@ defmodule Tore.Harness.Kinds.HomePick do
   end
 
   @impl true
-  def review_question(_pick), do: nil
-
-  @impl true
   def apply_proposal(%HomePick{} = pick, _ctx), do: {:ok, {:steps, []}, [pick]}
 end

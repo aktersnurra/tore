@@ -85,29 +85,6 @@ defmodule Tore.Planning do
     end
   end
 
-  @doc "Pure: cross-assign events for swapping two slots in a given plan state."
-  @spec swap_events(Tore.Planning.State.t(), String.t(), String.t()) ::
-          {:ok, [Tore.Planning.Events.t()], Tore.Planning.State.t()} | {:error, :nothing_to_swap}
-  def swap_events(state, slot_a, slot_b) do
-    a = present(Map.get(state.slots, slot_a))
-    b = present(Map.get(state.slots, slot_b))
-
-    case swap_commands(slot_a, a, slot_b, b) do
-      [] ->
-        {:error, :nothing_to_swap}
-
-      commands ->
-        {events, final} =
-          Enum.reduce(commands, {[], state}, fn cmd, {acc, st} ->
-            {:ok, evts} = Decider.decide(cmd, st)
-            st2 = Enum.reduce(evts, st, &Decider.evolve(&2, &1))
-            {acc ++ evts, st2}
-          end)
-
-        {:ok, events, final}
-    end
-  end
-
   @typedoc "Where something is planned: a day, and which of its meals (or its baking)."
   @type place :: {Date.t(), Streams.meal()}
 
@@ -285,35 +262,6 @@ defmodule Tore.Planning do
   defp pin_events(_key, same, same), do: []
   defp pin_events(key, _now, :none), do: [%Events.SlotUnpinned{slot_key: key}]
   defp pin_events(key, _now, pin), do: [%Events.SlotPinned{slot_key: key, pin: pin}]
-
-  # A slot counts as present only if it actually holds a recipe.
-  defp present(%{recipe_id: rid} = slot) when not is_nil(rid), do: slot
-  defp present(_), do: nil
-
-  # Both slots' values are read into a/b BEFORE any command runs, so the
-  # cross-assign cannot clobber. Servings travel with the recipe.
-  defp swap_commands(_slot_a, nil, _slot_b, nil), do: []
-
-  defp swap_commands(slot_a, a, slot_b, nil) do
-    [
-      %Commands.AssignRecipe{slot_key: slot_b, recipe_id: a.recipe_id, servings: a.servings},
-      %Commands.RemoveRecipe{slot_key: slot_a}
-    ]
-  end
-
-  defp swap_commands(slot_a, nil, slot_b, b) do
-    [
-      %Commands.AssignRecipe{slot_key: slot_a, recipe_id: b.recipe_id, servings: b.servings},
-      %Commands.RemoveRecipe{slot_key: slot_b}
-    ]
-  end
-
-  defp swap_commands(slot_a, a, slot_b, b) do
-    [
-      %Commands.AssignRecipe{slot_key: slot_a, recipe_id: b.recipe_id, servings: b.servings},
-      %Commands.AssignRecipe{slot_key: slot_b, recipe_id: a.recipe_id, servings: a.servings}
-    ]
-  end
 
   def remove_recipe(%Scope{} = scope, plan_id, slot_key) do
     run(scope, plan_id, %Commands.RemoveRecipe{slot_key: slot_key})

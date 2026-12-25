@@ -3,7 +3,6 @@ defmodule Tore.HomeTest do
 
   import Mox
   import Tore.FakePi
-  import Tore.RunFixtures
 
   alias Tore.{Home, Planning, Recipes, Shop, Streams}
   alias Tore.Harness.{KitchenRun, Runs}
@@ -253,13 +252,13 @@ defmodule Tore.HomeTest do
         DateTime.add(DateTime.utc_now(), -60)
       )
 
-      other = pending_review_fixture(scope)
+      now = DateTime.utc_now()
 
-      Repo.update_all(
-        from(r in KitchenRun, where: r.id == ^other.id),
-        [set: [status: :applied, applied_at: DateTime.utc_now(), undo: {:steps, []}]],
-        household_id: scope.household_id
-      )
+      scope
+      |> KitchenRun.open(%{kind: "recipe_ingestion_run", actor: :user, input: %{}}, now)
+      |> Repo.insert!()
+      |> KitchenRun.change(%{status: :applied, applied_at: now, undo: {:steps, []}})
+      |> Repo.update!()
 
       assert %{stale?: true} = Home.current(scope, @tuesday_evening)
     end

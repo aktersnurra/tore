@@ -166,7 +166,7 @@ defmodule ToreWeb.BudgetLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
-      <.page max_width={:xl}>
+      <.page>
         <div class="till-room">
           <.place
             thing={:budget}

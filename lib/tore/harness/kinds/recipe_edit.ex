@@ -41,9 +41,6 @@ defmodule Tore.Harness.Kinds.RecipeEdit do
   end
 
   @impl true
-  def review_question(_edit), do: nil
-
-  @impl true
   def apply_proposal(%RecipeEdit{recipe_id: id} = edit, %{scope: scope}) do
     recipe = Recipes.get!(scope, id)
     # A meal's ingredients are its parts' (`get!` adds them up): undo keeps its own rows, and an
