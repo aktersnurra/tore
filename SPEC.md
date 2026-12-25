@@ -783,13 +783,14 @@ Eating out is a state of a day in the plan, not a cost form. "Eating out" on the
 
 A store is added on Erbjudanden (`/deals`) by pasting a link to its offers, or to the store's own page (ICA's
 `/butiker/<kind>/<town>/<slug>-<id>/` is stored as `/erbjudanden/<slug>-<id>/`). `Tore.Deals.Parsers.for_url/1` picks a parser from the
-link's host, and each chain is one module implementing `Tore.Deals.Parsers.Parser`. Only https links on a parser's
+link's host (ICA's Maxi stores included), and each chain is one module implementing `Tore.Deals.Parsers.Parser`. Only https links on a parser's
 hosts get fetched, so a pasted link can't point Tore anywhere else. A link no parser handles gets "Tore can't read
 that store yet". Every morning at 07:00 `Tore.Deals.scrape_all/0` fetches each enabled store once, however many
 households use it, and pi reads the current offers through `list_deals`, each with the ingredient it matched.
 
 **Erbjudanden** (`/deals`, `Deals.page/3`) shows the current offers with no model: first those a dinner from today on
-calls for, then those on the household's basics (`Tore.Basics`), each through its product match; the rest folded. Each
+calls for, then those on the household's basics (`Tore.Basics`), each through its product match; then the rest by the
+department the store has them in (`deals.section`), with what isn't groceries folded last. Each
 has what it saves over the regular price, and + puts it on this week's list by its ingredient's name. The stores sit at
 its foot.
 

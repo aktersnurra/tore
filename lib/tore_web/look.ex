@@ -152,6 +152,11 @@ defmodule ToreWeb.Look do
     """
   end
 
+  @doc "How many letters the longest word has, for a label that shrinks to hold it whole."
+  @spec longest_word(String.t()) :: pos_integer()
+  def longest_word(name),
+    do: name |> String.split([" ", "-"]) |> Enum.map(&String.length/1) |> Enum.max(fn -> 1 end)
+
   attr :name, :string, required: true, doc: "one of `Tore.Pantry.Icons`"
   attr :class, :any, default: "size-11"
   attr :rest, :global

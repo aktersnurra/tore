@@ -4,6 +4,7 @@ defmodule ToreWeb.Rooms do
   that things stand on, the coins in a jar. Drawn here as SVG and set out by `assets/css/rooms.css`.
   """
   use Phoenix.Component
+  use Gettext, backend: ToreWeb.Gettext
 
   alias Phoenix.LiveView.JS
 
@@ -22,13 +23,33 @@ defmodule ToreWeb.Rooms do
   end
 
   slot :inner_block, required: true
+
+  slot :sign, doc: "a sign hung from the awning, to go to one kind of wares by" do
+    attr :to, :string, required: true, doc: "the wares' `id`"
+  end
+
   attr :class, :any, default: nil
 
-  @doc "A market stall: an awning, and under it the shelves with the wares (`wares/1`)."
+  @doc """
+  A market stall: an awning, and under it the shelves with the wares (`wares/1`). The awning's edge
+  and the signs that hang from it stay in sight however far down the shelves you are.
+  """
   def stall(assigns) do
     ~H"""
     <div class={["market", @class]}>
-      <span class="market-awning" aria-hidden="true"></span>
+      <div class="market-top">
+        <span class="market-awning" aria-hidden="true"></span>
+        <nav
+          :if={@sign != []}
+          id="signs"
+          phx-hook="Signs"
+          data-role="signs"
+          class="aisles"
+          aria-label={gettext("Departments")}
+        >
+          <a :for={sign <- @sign} href={"#at-#{sign.to}"}>{render_slot(sign)}</a>
+        </nav>
+      </div>
       {render_slot(@inner_block)}
     </div>
     """
@@ -45,12 +66,18 @@ defmodule ToreWeb.Rooms do
   @doc "A stall's shelves of one kind of wares, under its sign; or a crate of them."
   def wares(assigns) do
     ~H"""
-    <section class={["wares", @crate && "is-crate"]} style={"--n: #{max(@count, 2)}"} {@rest}>
+    <section
+      id={"at-#{@id}"}
+      class={["wares", @crate && "is-crate"]}
+      style={"--n: #{max(@count, 2)}; --rows: #{rows(@count)}"}
+      {@rest}
+    >
       <h2>
         <button
           type="button"
           phx-click={
-            JS.toggle(to: "##{@id}") |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+            JS.toggle(to: "##{@id}", display: "grid")
+            |> JS.toggle_attribute({"aria-expanded", "true", "false"})
           }
           aria-expanded={to_string(!@crate)}
           aria-controls={@id}
@@ -66,6 +93,11 @@ defmodule ToreWeb.Rooms do
     </section>
     """
   end
+
+  # On a phone a kind of wares is pulled past sideways, on more shelves the more there is of it.
+  defp rows(count) when count > 24, do: 3
+  defp rows(count) when count > 8, do: 2
+  defp rows(_count), do: 1
 
   # The jar's inside, in the drawing's own units.
   @floor 118

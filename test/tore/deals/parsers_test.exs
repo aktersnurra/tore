@@ -37,6 +37,11 @@ defmodule Tore.Deals.ParsersTest do
                ICA.store_name(
                  URI.parse("https://www.ica.se/erbjudanden/ica-maxi-stormarknad-nacka-42")
                )
+
+      assert {:ok, "Maxi ICA Stormarknad Bollnas"} =
+               ICA.store_name(
+                 URI.parse("https://www.ica.se/erbjudanden/maxi-ica-stormarknad-bollnas-1051012/")
+               )
     end
 
     test "refuses ICA pages that aren't a store's offers" do

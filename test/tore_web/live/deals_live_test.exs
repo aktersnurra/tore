@@ -75,7 +75,7 @@ defmodule ToreWeb.DealsLiveTest do
     has_element?(view, "[data-role=#{group}] [aria-expanded=true]")
   end
 
-  test "the saving first, what's usually bought open, the rest folded", %{conn: conn} do
+  test "the saving first, what's usually bought, then what nobody has sorted yet", %{conn: conn} do
     use_store("ICA Maxi")
     offer("MELLANMJÖLK", "30", "18.90", %{quantity: 2, size: "1,5 l"})
     offer("Chips", "20", "29")
@@ -87,9 +87,58 @@ defmodule ToreWeb.DealsLiveTest do
     assert open?(view, "group-usual", "MELLANMJÖLK")
     assert has_element?(view, "[data-role=group-usual]", "2 för 30")
     assert has_element?(view, "[data-role=group-usual]", "18,90/st")
-    refute open?(view, "group-others", "Chips")
+    assert open?(view, "group-other", "Chips")
     refute has_element?(view, "[data-role=group-meals]")
     assert has_element?(view, "[data-role=store]", "2 erbjudanden")
+  end
+
+  test "what nobody has sorted is by department, with a sign to each, and books in a crate", %{
+    conn: conn
+  } do
+    use_store("ICA Maxi")
+    offer("Laxsida", "129", "190.90", %{section: "fish", price_unit: "kg"})
+    offer("Äpplen Jazz", "30", "40", %{section: "produce"})
+    offer("Vörtbröd", "25", "34", %{section: "bread"})
+    offer("Tonic", "59", "33", %{section: "beverages", quantity: 3})
+    offer("Smart-TV 65 tum", "4999", "9999", %{section: "home"})
+
+    {:ok, view, _} = live(conn, ~p"/deals")
+
+    assert open?(view, "group-fish", "Laxsida")
+    assert open?(view, "group-produce", "Äpplen Jazz")
+    refute open?(view, "group-home", "Smart-TV 65 tum")
+    assert has_element?(view, "[data-role=group-home]", "Annat än mat")
+    assert has_element?(view, ~s([data-role=signs] a[href="#at-group-fish"]), "Fisk")
+    assert has_element?(view, "section#at-group-fish")
+  end
+
+  test "the same offer at two stores of a chain is one, and one store's says which", %{conn: conn} do
+    use_store("ICA Nära Vik")
+    use_store("ICA Kvantum Sund")
+    Tore.Repo.update_all(Deals.Store, set: [logo: "https://assets.example/ica.png"])
+
+    for store <- ["ICA Nära Vik", "ICA Kvantum Sund"],
+        do: offer("Grädde", "20", "30", %{store: store})
+
+    offer("Kaki", "15", "24", %{store: "ICA Kvantum Sund"})
+
+    {:ok, view, _} = live(conn, ~p"/deals")
+
+    assert view |> render() |> String.split(~s(data-role="deal-name")) |> length() == 3
+    assert view |> element("[data-role=deal]", "Kaki") |> render() =~ "Sund"
+    refute view |> element("[data-role=deal]", "Grädde") |> render() =~ "Sund"
+  end
+
+  test "it says when an offer ends only if that isn't with the week", %{conn: conn} do
+    use_store("ICA Maxi")
+    sunday = Tore.Clock.today() |> Streams.monday() |> Date.add(6)
+    offer("Kaki", "15", "24", %{valid_until: sunday})
+    offer("Dadlar", "25", "38", %{valid_until: Date.add(sunday, 7)})
+
+    {:ok, view, _} = live(conn, ~p"/deals")
+
+    refute view |> element("[data-role=deal]", "Kaki") |> render() =~ "t.o.m."
+    assert view |> element("[data-role=deal]", "Dadlar") |> render() =~ "t.o.m."
   end
 
   test "Jev's sorting: what they buy, what they might want, and a sure no folded at the foot", %{
@@ -211,7 +260,7 @@ defmodule ToreWeb.DealsLiveTest do
 
     assert has_element?(
              view,
-             ~s([data-role=group-others] img.store-i[src="https://assets.example/ica.png"])
+             ~s([data-role=group-other] img.store-i[src="https://assets.example/ica.png"])
            )
 
     assert store

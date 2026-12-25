@@ -353,7 +353,7 @@ defmodule ToreWeb.PantryLive do
       >
         <.food name={@row.icon} class="ware-food" />
         <span class="edge-label">
-          <b style={"--l: #{longest_word(@row.item.name)}"}>{@row.item.name}</b>
+          <b style={"--l: #{ToreWeb.Look.longest_word(@row.item.name)}"}>{@row.item.name}</b>
           <small :if={sub_line(@row.item)} data-role="left" class="num">{sub_line(@row.item)}</small>
         </span>
       </button>
@@ -361,9 +361,6 @@ defmodule ToreWeb.PantryLive do
     </li>
     """
   end
-
-  defp longest_word(name),
-    do: name |> String.split() |> Enum.map(&String.length/1) |> Enum.max(fn -> 1 end)
 
   defp sheet_item(_rows, nil), do: nil
 

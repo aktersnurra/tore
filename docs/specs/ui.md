@@ -1317,20 +1317,28 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
 - "Vecka 47 · 16–22 november", then one sentence: "Spara runt 62 kr på sånt ni ändå köper",
   the best deal per ingredient over the first two groups.
 - **Till veckans middagar** (orange): deals on what a dinner from today on calls for, with the
-  dinner's name. **Sånt ni brukar köpa** (green): deals on the household's basics. **Övriga
-  erbjudanden** (grey): the rest, folded, with its count. Jev (`Tore.Deals.Picks`) sorts every
+  dinner's name. **Sånt ni brukar köpa** (green): deals on the household's basics. Jev
+  (`Tore.Deals.Picks`) sorts every
   offer from the household's diet, memory, meals, basics, recent receipts and recipes: something
   they buy joins Sånt ni brukar köpa; **Kanske något för er** (blue, open, surest first) is what
   they might want; **Inte för er** (grey, folded, last) is what Jev is at least half sure isn't
-  for them (cat food for a household without a cat). Offers Jev hasn't been asked about, or
-  says no to unsurely, stay under Övriga. It guesses from the little it knows at first and gets
-  better as receipts come in.
-- A deal: its name and size, the store's logo and name, "t.o.m. sön 22/11", the price
-  ("89 kr", "2 för 20", "99 kr/kg") on a tag, with the regular price struck through and what it
-  saves. On a phone the tag hangs under the name, on a laptop beside it. Something the household
-  never bought has no picture, so the store's mark stands there.
-- A round + puts it on this week's list, under its ingredient's name when it's matched to one;
-  a deal already on the list shows a check in the same spot. The
+  for them (cat food for a household without a cat); what it says no to unsurely is in **Övriga
+  erbjudanden** (grey, folded). It guesses from the little it knows at first and gets better as
+  receipts come in.
+- What Jev hasn't been asked about, which is everything for a household without AI, stands by
+  department (2026-12-25), in the order the household walks its store (`Tore.Shop.Walk`). ICA says
+  where each offer is found. **Annat än mat** (grey, folded, last) is the rest of a big store:
+  books, clothes, televisions. Neither Jev nor pi is asked about those.
+- With more than four departments, a sign for each hangs from the awning: tap it to go there. The
+  awning's edge and the signs stay in sight down the page, and the sign for where you are is lit.
+  On a phone a department is one to three shelves you pull sideways.
+- A deal: its picture on the shelf, and on the label the price ("89 kr", "2 för 20", "99 kr/kg";
+  one without a price says what it gives, "3 för 2", "−25 %"), its name, its size or the meal it's
+  for, the regular price and the store's logo. "t.o.m." is there only when it doesn't end with the
+  week, and the store's town only when another store of the chain hasn't got the offer; the same
+  offer at two stores is one. What nothing is known of is a box.
+- A tap puts it on this week's list, under its ingredient's name when it's matched to one: it flies
+  into the nearest bag in sight, and its place says "I kassen". A tap on that takes it out. The
   item remembers its offer: if the store withdraws it before the item is ticked, Shop asks under
   the item, "Erbjudandet är borta. Behålla?", with Behåll and Ta bort. An offer that simply runs
   to its end date asks nothing.
@@ -1342,6 +1350,7 @@ already knows (`Tore.Deals.page/3`), and one from Jev's guesses (2026-11-20, bel
   "Hämta nu" beside the heading reads every store switched on now, as the morning does (the
   button spins and waits), and a toast says how many offers there are or which store it
   couldn't read.
+  Under the page's title, "Från 2 butiker" goes there.
   "Lägg till butik" opens the link field; it's open from the start when there are none. A link
   Tore has no parser for gets "Tore kan inte läsa den butiken än". A store just added is read at
   once, in the background, and a toast says how many offers Tore found, or that it couldn't

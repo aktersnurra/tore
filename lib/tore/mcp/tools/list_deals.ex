@@ -14,7 +14,7 @@ defmodule Tore.Mcp.Tools.ListDeals do
   @impl true
   def description,
     do: """
-    Current offers at the stores the household follows: product, brand, size, price and the \
+    Current offers on groceries at the stores the household follows: product, brand, size, price and the \
     offer's condition (such as "2 för 40 kr"). `price` is for `quantity` items, per `price_unit` \
     (st, kg or l); `regular_price` is the usual price for one. `ingredient` is the household's \
     ingredient the product was matched to; with `matched` false nobody has decided yet, and \
@@ -26,7 +26,7 @@ defmodule Tore.Mcp.Tools.ListDeals do
 
   @impl true
   def call(scope, _args) do
-    deals = Deals.list_current(scope)
+    deals = scope |> Deals.list_current() |> Enum.filter(&Deals.Deal.groceries?/1)
     matches = Products.lookup(scope, Enum.map(deals, & &1.product_name))
 
     names =

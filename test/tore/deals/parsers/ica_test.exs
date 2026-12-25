@@ -16,6 +16,7 @@ defmodule Tore.Deals.Parsers.ICATest do
       "parsedMechanics" => opts[:mechanics] || %{},
       "stores" => [%{"storeMarketingName" => "ICA Maxi", "regularPrice" => regular}],
       "comparisonPrice" => comparison,
+      "category" => opts[:category],
       "validTo" => Keyword.get(opts, :valid_to, "2026-11-08T00:00:00")
     }
   end
@@ -50,6 +51,32 @@ defmodule Tore.Deals.Parsers.ICATest do
              parse_one(offer("Yoghurt", "2 st för 30 kr", "17,50", nil))
 
     assert price == Decimal.new("30")
+  end
+
+  test "where in the store it is, by ICA's own number for it" do
+    section = fn group, finer ->
+      category = %{"articleGroupId" => group, "expandedArticleGroupId" => finer}
+      parse_one(offer("Vara", "20 kr/st", "30", nil, category: category)).section
+    end
+
+    assert section.(6, 15) == "fish"
+    assert section.(6, 13) == "dairy"
+    assert section.(6, 6) == "meat"
+    # A kind of thing not seen before is where its group is.
+    assert section.(4, 99) == "produce"
+    assert section.(11, 33) == "home"
+    assert section.(12, 12) == nil
+    assert parse_one(offer("Vara", "20 kr/st", "30", nil)).section == nil
+  end
+
+  test "an offer without a price says what it gives" do
+    tag = fn condition ->
+      Deal.tag(struct(Deal, parse_one(offer("Sill", condition, "28,90", nil))))
+    end
+
+    assert tag.("Köp 3 betala för 2") == "3 for 2"
+    assert tag.("25% rabatt") == "−25 %"
+    assert tag.("Spara 10 kr") == "−10 kr"
   end
 
   test "a price per kilo" do

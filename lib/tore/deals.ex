@@ -24,6 +24,7 @@ defmodule Tore.Deals do
     :comparison_unit,
     :offer_condition,
     :valid_from,
+    :section,
     :source
   ]
 
@@ -131,13 +132,15 @@ defmodule Tore.Deals do
   @typedoc """
   A deal on the page: `name` is what + puts on the list (the ingredient's name when the product
   is matched to one), `saving` what it saves over the regular price, `meal` the title of the
-  meal that calls for it, a dinner or a lunch.
+  meal that calls for it, a dinner or a lunch, and `stores` who has it: two of a chain often have
+  the same offer, which is one entry.
   """
   @type entry :: %{
           deal: Deal.t(),
           name: String.t(),
           saving: Decimal.t() | nil,
           meal: String.t() | nil,
+          stores: [String.t()],
           on_list?: boolean()
         }
 
@@ -145,15 +148,19 @@ defmodule Tore.Deals do
   The Erbjudanden page for the week starting `week_start`, as of `today`. Current deals in groups:
   those a meal from today on calls for; those on something the household usually buys, a basic
   (`Tore.Basics`) or so Jev says (`Tore.Deals.Picks`); those Jev thinks they might want, surest
-  first; those it hasn't been asked about or isn't sure of; and those it's sure aren't for them. `saving` is what the first two save together, the
-  best deal per ingredient; `stores` the household's stores with their deals counted.
+  first; those it isn't sure of; and those it's sure aren't for them. What it hasn't been asked
+  about is in `sections`, as in the store, in the order the household walks it; `home` is what
+  isn't groceries. `saving` is what the first two save together, the best deal per ingredient;
+  `stores` the household's stores with their deals counted.
   """
   @spec page(Scope.t(), Date.t(), Date.t()) :: %{
           meals: [entry()],
           usual: [entry()],
           maybe: [entry()],
+          sections: [{atom(), [entry()]}],
           others: [entry()],
           not_for_us: [entry()],
+          home: [entry()],
           saving: Decimal.t(),
           stores: [%{store: HouseholdStore.t(), deals: non_neg_integer()}]
         }
@@ -183,6 +190,7 @@ defmodule Tore.Deals do
         }
       end)
 
+    entries = one_per_offer(entries)
     names = Enum.map(entries, & &1.name)
     missing = MapSet.new(Shop.not_on_list(scope, list_id, names))
     entries = Enum.map(entries, &Map.put(&1, :on_list?, not MapSet.member?(missing, &1.name)))
@@ -201,6 +209,8 @@ defmodule Tore.Deals do
       )
 
     {maybe, rest} = Enum.split_with(rest, &(kind.(&1) == :maybe))
+    {home, rest} = Enum.split_with(rest, &(not Deal.groceries?(&1.deal)))
+    {unsorted, rest} = Enum.split_with(rest, &(kind.(&1) == nil))
     {not_for_us, others} = Enum.split_with(rest, &(kind.(&1) == :no and confidence.(&1) >= @sure))
 
     counts = Enum.frequencies_by(deals, & &1.store)
@@ -212,12 +222,37 @@ defmodule Tore.Deals do
         maybe
         |> Enum.sort_by(&{-confidence.(&1), &1.name})
         |> Enum.map(&Map.delete(&1, :ingredient)),
+      sections: by_section(unsorted, Shop.Walk.order(scope)),
       others: sorted(others),
       not_for_us: sorted(not_for_us),
+      home: sorted(home),
       saving: best_per_ingredient(for_meals ++ usual),
       stores:
         for(hs <- list_stores(scope), do: %{store: hs, deals: Map.get(counts, hs.store.name, 0)})
     }
+  end
+
+  # The same offer at several stores, where it's worth the most.
+  defp one_per_offer(entries) do
+    entries
+    |> Enum.sort_by(&{-Decimal.to_float(&1.saving || Decimal.new(0)), &1.deal.id})
+    |> Enum.group_by(fn %{deal: deal} ->
+      {Ingredient.to_key(deal.product_name), deal.brand, Deal.tag(deal), deal.valid_until}
+    end)
+    |> Enum.map(fn {_offer, [first | _] = same} ->
+      Map.put(first, :stores, same |> Enum.map(& &1.deal.store) |> Enum.uniq())
+    end)
+  end
+
+  # In the store's sections, each the biggest saving first. What the store doesn't say the section
+  # of is where the household's own ingredient is.
+  defp by_section(entries, order) do
+    grouped =
+      Enum.group_by(entries, fn %{deal: deal, ingredient: ingredient} ->
+        String.to_existing_atom(deal.section || (ingredient && ingredient.category) || "other")
+      end)
+
+    for section <- order, entries = grouped[section], do: {section, sorted(entries)}
   end
 
   # What the offer saves over buying its quantity at the regular price, when both are known.
@@ -393,7 +428,9 @@ defmodule Tore.Deals do
     with {:ok, _added} <- scrape_url(store.url, store.name) do
       match_products(scope)
       pick(scope)
-      {:ok, Enum.count(list_current(scope), &(&1.store == store.name))}
+      # Its page may have spelled its name better than its link did.
+      %{name: name} = Repo.get!(Store, store.id)
+      {:ok, Enum.count(list_current(scope), &(&1.store == name))}
     end
   end
 
@@ -431,9 +468,10 @@ defmodule Tore.Deals do
     end
   end
 
-  # Each household matches the offers it can use to its ingredients, once per product name.
+  # Each household matches the offers it can use to its ingredients, once per product name. A name
+  # nobody has matched costs a model call, so only groceries are asked about.
   defp match_products(scope) do
-    case list_current(scope) do
+    case scope |> list_current() |> Enum.filter(&Deal.groceries?/1) do
       [] -> :ok
       deals -> Products.later(scope, Enum.map(deals, & &1.product_name))
     end
@@ -489,6 +527,7 @@ defmodule Tore.Deals do
          {:ok, deals} <- parser.parse(html) do
       keep_logo(url, html)
       chain = parser.chain()
+      store_name = spelled(url, store_name, deals)
       deals = Enum.map(deals, &Map.merge(&1, %{store: store_name, chain: chain}))
 
       case deals do
@@ -508,6 +547,22 @@ defmodule Tore.Deals do
       end
     end
   end
+
+  # A link has a store's name without its å, ä and ö; its page has it as it's written.
+  defp spelled(url, name, [%{store: written} | _]) when is_binary(written) and written != name do
+    if Ingredient.to_key(written) == Ingredient.to_key(name) do
+      Repo.transaction(fn ->
+        Repo.update_all(from(s in Store, where: s.url == ^url), set: [name: written])
+        Repo.update_all(from(d in Deal, where: d.store == ^name), set: [store: written])
+      end)
+
+      written
+    else
+      name
+    end
+  end
+
+  defp spelled(_url, name, _deals), do: name
 
   # The page a store's offers are on has its logo too.
   defp keep_logo(url, html) do

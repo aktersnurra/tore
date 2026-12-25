@@ -218,12 +218,12 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
 .market {
   --stripe: #1f7a5e;
   --edge: #0f4836;
-  --row: 14.2rem;
+  --row: 15.9rem;
   display: flex;
   flex-wrap: wrap;
   position: relative;
   margin: 1.4rem -.5rem 0;
-  padding: 3.4rem .9rem .9rem;
+  padding: 0 .9rem .9rem;
   border-radius: 0 0 .6rem .6rem;
   background: linear-gradient(90deg,#e2a76f,#c98a55 .9rem,#0000 0 calc(100% - .9rem),#c98a55 0,#a86a38),#fff0d4;
   box-shadow: 0 .8rem 1.4rem -.4rem #7a2b1a4d;
@@ -232,15 +232,31 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   --stripe: #d3301b;
   --edge: #8d1a0c;
 }
-.market > .market-awning {
-  position: absolute;
-  inset: -.6rem -.7rem auto;
-  z-index: 2;
-  height: 4rem;
-  filter: drop-shadow(0 .35rem .2rem #4a162638);
+.market-top {
+  flex: none;
+  position: sticky;
+  top: -2.3rem;
+  z-index: 3;
+  width: calc(100% + 3.2rem);
+  margin: -.6rem -1.6rem 0;
   pointer-events: none;
 }
-.market > .market-awning::before {
+/* what goes by behind the signs is out of sight */
+.market-top:has(.aisles)::after {
+  content: '';
+  position: absolute;
+  inset: 2.6rem 1.6rem -.4rem;
+  z-index: -1;
+  background: linear-gradient(#fff0d4 82%,#fff0d400);
+}
+.market-awning {
+  display: block;
+  position: relative;
+  z-index: 1;
+  height: 4rem;
+  filter: drop-shadow(0 .35rem .2rem #4a162638);
+}
+.market-awning::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -250,6 +266,64 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   mask-position: 0 0,0 100%,0 100%;
   mask-size: 100% calc(100% - .97rem),4rem 1rem,4rem 1rem;
   mask-repeat: no-repeat,round no-repeat,round no-repeat;
+}
+/* The signs of the departments, hung from the awning; they come along down the shelves */
+.aisles {
+  position: relative;
+  display: flex;
+  gap: .3rem;
+  margin: -1.1rem 1.6rem 0;
+  padding: 1.1rem .3rem .5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.aisles a {
+  flex: 1 0 auto;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .1rem;
+  min-width: 3.7rem;
+  max-width: 7.5rem;
+  padding: .3rem .4rem .35rem;
+  border-radius: .5rem;
+  background: #fff;
+  color: #27183f;
+  font: 700 .76rem/1.1 var(--font-hand);
+  white-space: nowrap;
+  box-shadow: 0 .15rem .35rem #4a162640;
+  transform-origin: 50% -.8rem;
+  transition: rotate .4s var(--ease-spring),background .2s;
+  pointer-events: auto;
+}
+.aisles a::before {
+  content: '';
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 100%;
+  height: 1rem;
+  border: solid #6e3b1c;
+  border-width: 0 .1rem;
+}
+.aisles a[aria-current] {
+  background: #ffd84d;
+}
+.aisles a:active {
+  rotate: -5deg;
+}
+@media (hover: hover) {
+  .aisles a:hover {
+    rotate: -2.5deg;
+  }
+}
+.market .wares {
+  scroll-margin-top: 6.4rem;
+}
+html:has(.aisles) {
+  scroll-behavior: smooth;
 }
 /* The crates stand on the floor of it, under the last shelf. */
 .market::after {
@@ -266,7 +340,7 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
 }
 @media (min-width: 48rem) {
   .market {
-    --row: 13.2rem;
+    --row: 15.6rem;
   }
   .wares {
     --cell: 8.6rem;
@@ -310,6 +384,25 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
 }
 .wares-shelves.hidden {
   display: none;
+}
+/* On a phone a kind of wares is a shelf or two you pull past, not a wall of them */
+@media (max-width: 47.99rem) {
+  .market .wares:not(.is-crate) {
+    flex-basis: 100%;
+  }
+  .market .wares:not(.is-crate) .wares-shelves {
+    grid-template-columns: none;
+    grid-template-rows: repeat(var(--rows,1),var(--row));
+    grid-auto-columns: var(--cell);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .market .ware {
+    scroll-snap-align: start;
+  }
 }
 .ware {
   min-width: 0;
@@ -369,24 +462,27 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
 .shelf-price b {
   display: -webkit-box;
   overflow: hidden;
-  margin-top: .22rem;
-  font-size: .84rem;
-  line-height: 1.1;
+  margin-top: .15rem;
+  font-size: clamp(.58rem,calc((var(--cell) - 1.1rem)/(var(--l)*.65)),.84rem);
+  line-height: 1.2;
   overflow-wrap: anywhere;
-  -webkit-line-clamp: 2;
+  hyphens: auto;
+  text-wrap: balance;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
 }
 .shelf-price small {
+  overflow: hidden;
   margin-top: .1rem;
   font-size: .72rem;
-  text-wrap: balance;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: #5b4d68;
 }
 .shelf-price small:last-child {
   display: flex;
   align-items: center;
   gap: .25rem;
-  white-space: nowrap;
 }
 .shelf-price .store-i {
   width: 1rem;
@@ -416,6 +512,13 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   font: 700 .84rem/1.2 var(--font-hand);
   rotate: -4deg;
   animation: pop var(--dur-base) var(--ease-spring);
+}
+/* on its way from the shelf to the bag */
+.in-flight {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  filter: drop-shadow(0 .4rem .4rem #14255c44);
 }
 /* A crate, with its lid on */
 .wares.is-crate {
@@ -448,6 +551,7 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   color: var(--on);
 }
 .store-signs {
+  flex: 1 1 0;
   display: grid;
   justify-items: start;
   gap: .8rem;
@@ -458,10 +562,28 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   font: 500 .92rem/1.3 var(--font-hand);
 }
 .signs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,9.4rem),1fr));
   gap: 1.5rem 1rem;
   padding-top: .9rem;
+  justify-self: stretch;
+}
+/* a phone's signs have the whole width, and the bag stands by the button under them */
+@media (max-width: 47.99rem) {
+  .stall-foot {
+    flex-wrap: wrap;
+  }
+  .store-signs {
+    flex-basis: 100%;
+  }
+  .stall-foot .foot-bag {
+    margin: -6rem 0 0 auto;
+  }
+}
+@media (min-width: 48rem) {
+  .signs {
+    grid-template-columns: repeat(auto-fill,10.4rem);
+  }
 }
 .store-sign {
   position: relative;
@@ -469,7 +591,6 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   justify-items: center;
   align-content: start;
   gap: .25rem;
-  width: 10.4rem;
   min-height: 9rem;
   padding: .9rem .8rem .8rem;
   border-radius: .8rem;
@@ -505,7 +626,7 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   box-shadow: inset 0 0 0 .14rem #fff;
 }
 .store-sign.is-form {
-  width: min(22rem,82vw);
+  grid-column: span 2;
   gap: .6rem;
 }
 .store-sign.is-form > div {
@@ -557,6 +678,20 @@ html[data-theme="dark"] :is(body,.tb .dusk) {
   white-space: nowrap;
   rotate: -3deg;
   box-shadow: 0 .06rem .15rem #14255c55;
+}
+/* where the offers are from; a tap goes to the stores */
+.from-stores {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.6rem;
+  color: var(--on);
+  font: 600 .95rem/1 var(--font-hand);
+}
+.from-stores .store-i {
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: .8rem;
 }
 .place-words .place-says {
   margin-top: .55rem;

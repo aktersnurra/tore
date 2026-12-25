@@ -30,6 +30,9 @@ defmodule Tore.Deals.Deal do
     field :valid_until, :date
     # The day the store stopped listing it before it ended; kept, as the price history.
     field :withdrawn_on, :date
+    # Where in the store it is: one of the shop's sections (`Tore.Recipes.Ingredient.sections/0`),
+    # or "home" for what isn't groceries, such as books and televisions. Nil when it isn't said.
+    field :section, :string
     field :source, Ecto.Enum, values: [:scraped, :vision, :manual]
     timestamps()
   end
@@ -54,6 +57,7 @@ defmodule Tore.Deals.Deal do
       :offer_condition,
       :valid_from,
       :valid_until,
+      :section,
       :source
     ])
     |> validate_required([:chain, :store, :product_name, :valid_until, :source])
@@ -67,9 +71,19 @@ defmodule Tore.Deals.Deal do
   def unit_price(%__MODULE__{price: price, quantity: quantity}),
     do: price |> Decimal.div(quantity) |> Decimal.round(2)
 
-  @doc "What the offer says on its price tag: \"2 för 30\", \"89 kr/kg\", \"49,90\", \"89 kr\"."
+  @doc """
+  Whether it's something a kitchen buys. A big store has as many offers on books, clothes and
+  televisions as on food, and nobody, no model either, is asked about those.
+  """
+  @spec groceries?(t()) :: boolean()
+  def groceries?(%__MODULE__{section: section}), do: section != "home"
+
+  @doc """
+  What the offer says on its price tag: "2 för 30", "89 kr/kg", "49,90", "89 kr". One without a
+  price says what it gives instead: "3 för 2", "−25 %", "−10 kr".
+  """
   @spec tag(t()) :: String.t()
-  def tag(%__MODULE__{price: nil}), do: "–"
+  def tag(%__MODULE__{price: nil, offer_condition: condition}), do: gives(condition || "")
 
   def tag(%__MODULE__{price: price, quantity: quantity}) when quantity > 1,
     do: gettext("%{n} for %{price}", n: quantity, price: Money.price(price))
@@ -78,4 +92,21 @@ defmodule Tore.Deals.Deal do
     do: "#{Money.price(price)} kr/#{unit}"
 
   def tag(%__MODULE__{price: price}), do: Money.tag(price)
+
+  defp gives(condition) do
+    cond do
+      match = Regex.run(~r/köp\s+(\d+)\s+betala\s+för\s+(\d+)/iu, condition) ->
+        [_, get, pay] = match
+        gettext("%{n} for %{price}", n: get, price: pay)
+
+      match = Regex.run(~r/(\d+)\s*%/u, condition) ->
+        "−#{Enum.at(match, 1)} %"
+
+      match = Regex.run(~r/spara\s+(\d+)\s*kr/iu, condition) ->
+        "−#{Enum.at(match, 1)} kr"
+
+      true ->
+        "–"
+    end
+  end
 end

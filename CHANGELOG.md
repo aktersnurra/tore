@@ -21,6 +21,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - A dinner cooked early moves to tonight, and trades places with what was there.
 - Tore can be asked from the stove on a phone too, and a question of his is answered with Ja or Nej.
 - A dinner on the stove shows as a steaming pan on the way back to the table, on every page.
+- What's at home stands in an open wooden cupboard over the table, not on a white board, and what's probably run out says "slut?".
+- Erbjudanden is laid out as the store is: a shelf for each department, signs hanging from the awning to go to them by, and books and televisions in a crate of their own (`deals.section`, new migration). The same offer at two stores is one, "köp 3 betala för 2" has a price tag, and what you tap flies into the bag. ICA Maxi stores can be added. Nothing that isn't groceries is asked about, so a big store costs no more.
 - "Lägg på veckan" on a recipe opens seven small plates by the button, and says which dish it takes the place of.
 - The five tabs and the menu are now a counter with the table, a line to Tore and a wooden drawer with every other page.
 - A desk has a layout of its own: no bar at the foot, but a shelf along the left wall with every place on it and Tore below. Beside the table the shopping list is taped to the bag, to write on, and the recipe book lies open, to drag dinners from. The stove, the shop, the shelves and the chat are laid out for the breadth.

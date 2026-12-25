@@ -93,6 +93,13 @@ defmodule Tore.Deals.PicksTest do
     refute_received {:asked, _, _}
   end
 
+  test "a television isn't asked about" do
+    jev()
+    Tore.Repo.update_all(Deals.Deal, set: [section: "home"])
+    assert {:ok, 0} = Picks.sort(home_scope(), req: req(), api_key: "k")
+    refute_received {:asked, _, _}
+  end
+
   test "a household without AI isn't asked about" do
     jev()
     unsponsored = scope_fixture(household_fixture())

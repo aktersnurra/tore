@@ -5,8 +5,9 @@ defmodule Tore.Deals.Picks do
   bought lately and their recipes. Each offer is something they buy (`:usual`), something they
   might want (`:maybe`) or not for them (`:no`). With little known Jev guesses from the little
   there is, and it gets better as receipts come in. Each offer is asked about once per household,
-  as a `choice` question, after the morning's fetch and when a store is added. It is spent from
-  the household's AI budget, as pi is, and needs the same sponsor.
+  as a `choice` question, after the morning's fetch and when a store is added; one on something
+  that isn't groceries never is. It is spent from the household's AI budget, as pi is, and needs
+  the same sponsor.
   """
 
   import Ecto.Query
@@ -43,7 +44,7 @@ defmodule Tore.Deals.Picks do
   end
 
   @doc """
-  Asks Jev about the current offers it hasn't been asked about for the household, and keeps its
+  Asks Jev about the current groceries it hasn't been asked about for the household, and keeps its
   answers. Answers how many it kept. `opts` go to `Tore.Jev.decide/3`.
   """
   @spec sort(Scope.t(), keyword()) :: {:ok, non_neg_integer()} | {:error, term()}
@@ -51,7 +52,10 @@ defmodule Tore.Deals.Picks do
     with :ok <- Jev.check(scope) do
       asked = all(scope)
 
-      case Enum.reject(Deals.list_current(scope), &Map.has_key?(asked, &1.id)) do
+      case Enum.filter(
+             Deals.list_current(scope),
+             &(Deal.groceries?(&1) and not Map.has_key?(asked, &1.id))
+           ) do
         [] -> {:ok, 0}
         deals -> ask(scope, deals, opts)
       end

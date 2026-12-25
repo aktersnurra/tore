@@ -12,6 +12,20 @@ defmodule Tore.Pantry.IconsTest do
     end
   end
 
+  test "a guess at what a store calls it" do
+    for {product, picture} <- [
+          {"Vitlöksbaguetter", "baguette"},
+          {"Pepparkakor", "cookie"},
+          {"Lammhultsylta", "ham"},
+          {"Öl 3,5%", "beer"},
+          {"Vetemjöl", "flour"},
+          {"Färskost", "cheese"},
+          {"Kaffe hela bönor", "coffee"},
+          {"Tonic", "soda"}
+        ],
+        do: assert({product, Icons.guess(product)} == {product, picture})
+  end
+
   test "a row shows Jev's pick, and its category's while there's none that fits" do
     assert Icons.shown("butter", "dairy") == "butter"
     assert Icons.shown(nil, "dairy") == "milk"

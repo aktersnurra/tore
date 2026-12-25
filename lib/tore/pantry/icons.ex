@@ -196,6 +196,27 @@ defmodule Tore.Pantry.Icons do
   def shown(icon, category) when icon in [nil, @none], do: for_category(category)
   def shown(icon, _category), do: icon
 
+  # More words stores use, for `guess/1` alone.
+  @more ~w(
+    fish:sill fish:strömming fish:makrill fish:sej fish:kolja fish:löjrom fish:kaviar fish:caviar
+    pork:revben pork:kotlett pork:karré pork:griskött pork:grisfötter
+    beef:nötst beef:entrecote beef:entrecôte beef:högrev beef:oxfilé beef:lövbiff beef:blandfärs
+    ham:sylta ham:kassler ham:salami ham:leverpastej
+    cheese:grevé cheese:präst cheese:herrgård cheese:svecia cheese:babybel cheese:mozzarella
+    tofu:grilloumi milk:havredryck milk:mandeldryck milk:sojadryck
+    croissant:smördeg croissant:pajdeg baguette:baguetter crispbread:knäcke
+    orange:citrus orange:clementin orange:satsuma strawberry:jordgubb beetroot:rödbets
+    lettuce:sallater soda:julmust soda:påskmust soda:tonic soda:energidryck
+    beer:öl beer:folköl beer:lättöl wine:glögg wine:cider coffee:kaffe
+    cookie:pepparkakor cookie:pepparkaka cookie:digestive candy:bilar chocolate:praliner
+    mayonnaise:såser mayonnaise:dressing jar:sylt pet_food:tuggben candle:marschall
+    flowers:bukett toothpaste:tandborst detergent:tvätt soap:deo
+  )
+        |> Enum.map(fn pair ->
+          [name, word] = String.split(pair, ":")
+          {word, name}
+        end)
+
   # The Swedish words for each picture, the longest first, so "jordnötssmör" is not butter.
   @words @icons
          |> Kernel.++(@things)
@@ -207,6 +228,7 @@ defmodule Tore.Pantry.Icons do
                String.length(word) > 2,
                do: {word, name}
          end)
+         |> then(&(@more ++ &1))
          |> Enum.sort_by(&(-String.length(elem(&1, 0))))
 
   @doc """
@@ -225,10 +247,12 @@ defmodule Tore.Pantry.Icons do
     words = product |> String.downcase() |> String.split(~r/[^\p{L}]+/u, trim: true)
 
     Enum.find_value(@words, fn {word, name} ->
-      if Enum.any?(words, &(String.starts_with?(&1, word) or String.ends_with?(&1, word))),
-        do: name
+      if Enum.any?(words, &about?(&1, word)), do: name
     end)
   end
+
+  defp about?(said, "öl"), do: said == "öl"
+  defp about?(said, word), do: String.starts_with?(said, word) or String.ends_with?(said, word)
 
   @doc "A category's picture, for a row Jev hasn't been asked about."
   @spec for_category(String.t() | nil) :: String.t()

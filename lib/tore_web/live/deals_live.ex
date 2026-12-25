@@ -1,16 +1,17 @@
 defmodule ToreWeb.DealsLive do
   @moduledoc """
   Erbjudanden: this week's offers on things the household buys anyway, first what the meals
-  call for, then what it usually buys, the rest folded away (ui.md, "Erbjudanden"). Everything is
-  read from `Tore.Deals.page/3`. It's a stall: a tap puts a thing in the bag, which is this week's
-  list, and a tap on its label takes out again what was put there from here.
+  call for, then what it usually buys, then by department what nobody has sorted yet, the rest
+  folded away (ui.md, "Erbjudanden"). Everything is read from `Tore.Deals.page/3`. It's a stall: a
+  tap puts a thing in the bag, which is this week's list, and a tap on its label takes out again
+  what was put there from here.
   """
   use ToreWeb, :live_view
 
   alias Tore.{Deals, Money, Shop, Streams}
   alias Tore.Deals.Deal
   alias Tore.Pantry.Icons
-  alias ToreWeb.Rooms
+  alias ToreWeb.{Look, Rooms}
 
   @impl true
   def mount(_params, _session, socket),
@@ -44,8 +45,7 @@ defmodule ToreWeb.DealsLive do
     )
   end
 
-  defp entries(page),
-    do: page.meals ++ page.usual ++ page.maybe ++ page.others ++ page.not_for_us
+  defp entries(page), do: page |> groups() |> Enum.flat_map(&elem(&1, 1))
 
   # The name comes from the page, not the click, so only a deal shown can be added.
   @impl true
@@ -91,7 +91,7 @@ defmodule ToreWeb.DealsLive do
          socket
          |> assign(store_url: "", store_error: nil, adding_store: false)
          |> load()
-         |> start_async({:read_store, household_store.store.name}, fn ->
+         |> start_async({:read_store, household_store.id}, fn ->
            Deals.read_store_now(scope, household_store)
          end)}
 
@@ -163,7 +163,14 @@ defmodule ToreWeb.DealsLive do
     {:noreply, socket |> assign(reading_stores: false) |> load()}
   end
 
-  def handle_async({:read_store, store}, result, socket) do
+  def handle_async({:read_store, id}, result, socket) do
+    socket = load(socket)
+
+    store =
+      Enum.find_value(socket.assigns.page.stores, gettext("the store"), fn %{store: hs} ->
+        hs.id == id && hs.store.name
+      end)
+
     socket =
       case result do
         {:ok, {:ok, 0}} ->
@@ -195,17 +202,22 @@ defmodule ToreWeb.DealsLive do
           )
       end
 
-    {:noreply, load(socket)}
+    {:noreply, socket}
   end
 
-  @groups [:meals, :usual, :maybe, :others, :not_for_us]
+  # What's in the stall, in order, without what there's nothing of: `{group, entries}`, where a
+  # group is one of `Tore.Deals.page/3`'s or a section of the store.
+  defp groups(page) do
+    first = for group <- [:meals, :usual, :maybe], do: {group, page[group]}
+    last = for group <- [:others, :not_for_us, :home], do: {group, page[group]}
+    sections = for {section, entries} <- page.sections, do: {{:section, section}, entries}
+
+    Enum.reject(first ++ sections ++ last, fn {_group, entries} -> entries == [] end)
+  end
 
   @impl true
   def render(assigns) do
-    assigns =
-      assign(assigns,
-        groups: for(group <- @groups, assigns.page[group] != [], do: {group, assigns.page[group]})
-      )
+    assigns = assign(assigns, groups: groups(assigns.page))
 
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
@@ -214,9 +226,21 @@ defmodule ToreWeb.DealsLive do
           <p>{week_line(@week)}</p>
           <p data-role="headline" class="place-says">{headline(@page)}</p>
           <p :if={sub = sub_line(@page)}>{sub}</p>
+          <a :if={@groups != []} href="#stores" class="from-stores press-soft">
+            <.store_mark
+              :for={%{store: hs} <- @page.stores}
+              name={hs.store.name}
+              logo={hs.store.logo}
+            />
+            {ngettext("From %{count} store", "From %{count} stores", length(@page.stores))}
+          </a>
         </.place>
 
         <Rooms.stall :if={@groups != []} class="is-red">
+          <:sign :for={{group, _entries} <- signs(@groups)} to={"group-#{group_role(group)}"}>
+            <.food name={sign_picture(group)} class="size-9" />
+            <span>{group_label(group)}</span>
+          </:sign>
           <.group
             :for={{group, entries} <- @groups}
             group={group}
@@ -256,7 +280,7 @@ defmodule ToreWeb.DealsLive do
   # shut.
   defp stores(assigns) do
     ~H"""
-    <section data-role="stores" class="store-signs">
+    <section id="stores" data-role="stores" class="store-signs">
       <header>
         <h2 class="t-head">{gettext("Stores")}</h2>
         <p>{gettext("Tore reads their offers every morning.")}</p>
@@ -353,14 +377,13 @@ defmodule ToreWeb.DealsLive do
   attr :icons, :map, required: true, doc: "the pictures of what the household knows, by key"
   attr :put, :map, required: true
 
-  # What's for them stands on the shelves; the rest is in crates under them until it's asked for.
+  # What's for them stands on the shelves, and what nobody has sorted yet; the rest is in crates
+  # under them until it's asked for.
   defp group(assigns) do
-    role = assigns.group |> to_string() |> String.replace("_", "-")
-
     assigns =
       assign(assigns,
-        role: "group-#{role}",
-        crate?: assigns.group in [:others, :not_for_us]
+        role: "group-#{group_role(assigns.group)}",
+        crate?: assigns.group in [:others, :not_for_us, :home]
       )
 
     ~H"""
@@ -376,22 +399,44 @@ defmodule ToreWeb.DealsLive do
         :for={{entry, i} <- Enum.with_index(@entries)}
         entry={entry}
         i={i}
-        logo={@logos[entry.deal.store]}
-        icon={
-          @icons[Tore.Recipes.Ingredient.to_key(entry.name)] || Icons.guess(entry.deal.product_name)
-        }
+        logos={@logos}
+        icon={@icons[Tore.Recipes.Ingredient.to_key(entry.name)] || picture(entry.deal)}
         put?={Map.has_key?(@put, entry.deal.id)}
       />
     </Rooms.wares>
     """
   end
 
+  # A sign to each department, once there are more than are seen at a glance.
+  defp signs(groups) do
+    signs = Enum.filter(groups, fn {group, _entries} -> group == :home or is_tuple(group) end)
+    if length(signs) > 4, do: signs, else: []
+  end
+
+  defp sign_picture({:section, section}), do: section |> to_string() |> Icons.for_category()
+  defp sign_picture(:home), do: "battery"
+
+  defp group_role({:section, section}), do: group_role(section)
+  defp group_role(group), do: group |> to_string() |> String.replace("_", "-")
+
+  # What it looks like, by its name, or as what else is in its department when that's near enough:
+  # not a carrot for a pomegranate. A box holds anything.
+  defp picture(%Deal{section: "home"}), do: "box"
+
+  defp picture(%Deal{section: section, product_name: name}) do
+    Icons.guess(name) ||
+      if(section in ~w(meat fish deli bread frozen), do: Icons.for_category(section))
+  end
+
+  defp group_label({:section, section}), do: Look.section_label(section)
   defp group_label(:meals), do: gettext("For this week's meals")
   defp group_label(:usual), do: gettext("Things you usually buy")
   defp group_label(:maybe), do: gettext("Might be for you")
   defp group_label(:others), do: gettext("Other offers")
   defp group_label(:not_for_us), do: gettext("Not for you")
+  defp group_label(:home), do: gettext("Not groceries")
 
+  defp group_tint({:section, section}), do: Look.section_tint(section)
   defp group_tint(:meals), do: "orange"
   defp group_tint(:usual), do: "green"
   defp group_tint(:maybe), do: "blue"
@@ -399,13 +444,16 @@ defmodule ToreWeb.DealsLive do
 
   attr :entry, :map, required: true
   attr :i, :integer, required: true
-  attr :logo, :string, default: nil
+  attr :logos, :map, required: true
   attr :icon, :string, default: nil
   attr :put?, :boolean, required: true
 
   # What it is, with its price on a sign and its name on the shelf's edge. In the bag, its place on
   # the shelf is empty and its label crossed out.
   defp deal(assigns) do
+    # A store's "Präst®, Herrgård®" is a mouthful.
+    assigns = assign(assigns, says: String.replace(assigns.entry.deal.product_name, "®", ""))
+
     ~H"""
     <li data-role="deal" class={["ware", @entry.on_list? && "is-in"]} style={"--i: #{@i}"}>
       <button
@@ -413,6 +461,7 @@ defmodule ToreWeb.DealsLive do
         phx-click={if(@entry.on_list?, do: "take_out", else: "add")}
         phx-value-id={@entry.deal.id}
         data-role={if(@entry.on_list?, do: "on-list", else: "add-deal")}
+        data-flies={!@entry.on_list?}
         disabled={@entry.on_list? and not @put?}
         aria-label={
           cond do
@@ -428,13 +477,24 @@ defmodule ToreWeb.DealsLive do
         </span>
         <span class="shelf-price">
           <span class="price num">{Deal.tag(@entry.deal)}</span>
-          <b data-role="deal-name">{@entry.deal.product_name}</b>
-          <small :if={@entry.meal} class="line-clamp-1">
+          <b data-role="deal-name" style={"--l: #{Look.longest_word(@says)}"}>{@says}</b>
+          <small :if={@entry.meal}>
             {gettext("for %{meal}", meal: @entry.meal)}
           </small>
-          <small :if={line = size_and_was(@entry)} class="num">{line}</small>
+          <small :if={@entry.deal.size && !@entry.meal} class="num">{@entry.deal.size}</small>
+          <small :if={was = was(@entry.deal)} class="num">
+            {gettext("usually %{price}", price: was)}
+          </small>
           <small>
-            <.store_mark name={@entry.deal.store} logo={@logo} /> {until(@entry.deal.valid_until)}
+            <.store_mark
+              :for={{logo, [name | _]} <- Enum.group_by(@entry.stores, &@logos[&1])}
+              name={name}
+              logo={logo}
+            />
+            {ends(@entry.deal.valid_until) || only_at(@entry.stores, @logos)}
+          </small>
+          <small :if={ends(@entry.deal.valid_until) && only_at(@entry.stores, @logos)}>
+            {only_at(@entry.stores, @logos)}
           </small>
         </span>
       </button>
@@ -444,52 +504,62 @@ defmodule ToreWeb.DealsLive do
 
   defp headline(%{stores: []}), do: gettext("Offers from the stores you shop at")
 
-  defp headline(%{meals: [], usual: [], maybe: [], others: [], not_for_us: []}),
-    do: gettext("No offers in yet")
+  defp headline(%{saving: saving} = page) do
+    cond do
+      groups(page) == [] ->
+        gettext("No offers in yet")
 
-  defp headline(%{saving: saving}) do
-    if Decimal.gt?(saving, 0),
-      do:
-        gettext("Save around %{amount} kr on things you buy anyway", amount: Money.format(saving)),
-      else: gettext("Nothing you usually buy is on offer this week")
+      Decimal.gt?(saving, 0) ->
+        gettext("Save around %{amount} kr on things you buy anyway", amount: Money.format(saving))
+
+      true ->
+        gettext("Nothing you usually buy is on offer this week")
+    end
   end
 
   defp sub_line(%{stores: []}),
     do: gettext("Add a link to a store or its offers below, and Tore reads them every morning.")
 
-  defp sub_line(%{meals: [], usual: [], maybe: [], others: [], not_for_us: []}),
-    do: gettext("Tore reads the stores' offers every morning.")
+  defp sub_line(page),
+    do: if(groups(page) == [], do: gettext("Tore reads the stores' offers every morning."))
 
-  defp sub_line(_page), do: nil
-
-  # What it holds, unless the line above it says what it's for, and what it costs otherwise.
-  defp size_and_was(%{deal: deal, meal: meal}) do
-    was = was(deal)
-
-    [!meal && deal.size, was && gettext("usually %{price}", price: was)]
-    |> Enum.filter(& &1)
-    |> Enum.join(", ")
-    |> case do
-      "" -> nil
-      line -> line
-    end
-  end
-
-  # The regular price, per item when the offer is for several.
+  # The regular price, per item when the offer is for several. One by weight is by the same weight as
+  # the offer.
   defp was(%{regular_price: nil}), do: nil
   defp was(%{regular_price: regular, quantity: q}) when q > 1, do: "#{Money.price(regular)}/st"
 
   defp was(%{regular_price: regular, price_unit: unit}) when unit in ["kg", "l"],
-    do: "#{Money.price(regular)} kr/#{unit}"
+    do: Money.price(regular)
 
   defp was(%{regular_price: regular}), do: Money.tag(regular)
 
-  defp until(nil), do: nil
+  # An offer runs the week out, as the page says at the top; one that doesn't says when it ends: a
+  # day within the week by its name, one after it by its date.
+  defp ends(nil), do: nil
 
-  # A day within the week goes by its name, one after it by its date.
-  defp until(date) do
-    near? = Date.diff(date, Tore.Clock.today()) < 7
-    gettext("until %{day}", day: if(near?, do: weekday(date), else: "#{date.day}/#{date.month}"))
+  defp ends(date) do
+    sunday = Tore.Clock.today() |> Streams.monday() |> Date.add(6)
+
+    case Date.compare(date, sunday) do
+      :eq -> nil
+      :lt -> gettext("until %{day}", day: weekday(date))
+      :gt -> gettext("until %{day}", day: "#{date.day}/#{date.month}")
+    end
+  end
+
+  # What tells two stores of a chain apart, when only one of them has it; the logo says the rest.
+  defp only_at([store | _] = stores, logos) do
+    alike = for {name, logo} <- logos, logo == logos[store], do: name
+    if logos[store] && length(alike) > length(stores), do: Enum.map_join(stores, ", ", &town/1)
+  end
+
+  @chain_words ~w(ICA Maxi Stormarknad Supermarket Kvantum Nära Coop Stora Willys Hemköp Lidl)
+
+  defp town(store) do
+    case String.split(store) -- @chain_words do
+      [] -> store
+      words -> Enum.join(words, " ")
+    end
   end
 
   defp weekday(date),

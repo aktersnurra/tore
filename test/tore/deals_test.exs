@@ -132,4 +132,27 @@ defmodule Tore.DealsTest do
     assert ["Mjölk"] = Enum.map(Tore.Deals.list_current(home_scope()), & &1.product_name)
     assert ["Ost"] = Enum.map(Tore.Deals.list_current(other), & &1.product_name)
   end
+
+  test "a store's name is written as its page has it, its offers' too" do
+    url = "https://www.ica.se/erbjudanden/ica-nara-harnosand-1/"
+    {:ok, household_store} = Tore.Deals.add_store(home_scope(), url)
+    assert household_store.store.name == "ICA Nara Harnosand"
+    {:ok, _} = Tore.Deals.upsert_deals([offer_at("ICA Nara Harnosand", "Kaki")])
+
+    Mox.stub(Tore.MockHTTP, :fetch, fn ^url, _headers ->
+      {:ok,
+       ~s({"weeklyOffers":[{"details":{"name":"Smör","mechanicInfo":"40 kr/st"},"stores":[{"storeMarketingName":"ICA Nära Härnösand"}]}],"compensationOffersStatus":"ok"})}
+    end)
+
+    Mox.set_mox_global()
+    assert {:ok, 1} = Tore.Deals.read_store_now(home_scope(), household_store)
+
+    assert %{name: "ICA Nära Härnösand"} =
+             Tore.Repo.get!(Tore.Deals.Store, household_store.store.id)
+
+    assert Enum.all?(Tore.Repo.all(Tore.Deals.Deal), &(&1.store == "ICA Nära Härnösand"))
+  end
+
+  defp offer_at(store, name),
+    do: %{chain: "ica", store: store, product_name: name, source: :scraped}
 end

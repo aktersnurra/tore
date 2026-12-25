@@ -13,9 +13,31 @@ defmodule Tore.Deals.Parsers.ICA do
   def headers, do: [{"user-agent", "curl/8.0.0"}]
 
   # A store's offers page, `/erbjudanden/<slug>-<id>/`, or its own page,
-  # `/butiker/<kind>/<town>/<slug>-<id>/`, which has the same slug and id.
-  @offers ~r{^/erbjudanden/(ica-[a-z0-9-]+-\d+)/?$}
-  @store_page ~r{^/butiker/[a-z0-9-]+/[a-z0-9-]+/(ica-[a-z0-9-]+-\d+)/?$}
+  # `/butiker/<kind>/<town>/<slug>-<id>/`, which has the same slug and id. A Maxi's slug starts
+  # with "maxi-ica", every other kind's with "ica".
+  @offers ~r{^/erbjudanden/((?:maxi-)?ica-[a-z0-9-]+-\d+)/?$}
+  @store_page ~r{^/butiker/[a-z0-9-]+/[a-z0-9-]+/((?:maxi-)?ica-[a-z0-9-]+-\d+)/?$}
+
+  # The store's departments, by ICA's own numbers (read off two stores' pages, 2026-12-25), as the
+  # shop's sections. What isn't here is for the home: toys, clothes, books, electronics.
+  @departments %{
+    3 => "bread",
+    4 => "produce",
+    5 => "frozen",
+    6 => "meat",
+    7 => "household",
+    9 => "dry_goods",
+    10 => "dairy",
+    12 => nil,
+    13 => "dairy",
+    14 => "deli",
+    15 => "fish",
+    16 => "deli",
+    18 => "beverages",
+    19 => "dry_goods",
+    21 => "household",
+    22 => "household"
+  }
 
   @impl Tore.Deals.Parsers.Parser
   def store_name(%URI{} = uri) do
@@ -24,8 +46,11 @@ defmodule Tore.Deals.Parsers.ICA do
         {:error, :unsupported_store}
 
       slug ->
-        [_ | words] = slug |> String.split("-") |> Enum.drop(-1)
-        {:ok, "ICA " <> Enum.map_join(words, " ", &String.capitalize/1)}
+        {:ok,
+         slug
+         |> String.split("-")
+         |> Enum.drop(-1)
+         |> Enum.map_join(" ", &if(&1 == "ica", do: "ICA", else: String.capitalize(&1)))}
     end
   end
 
@@ -104,9 +129,20 @@ defmodule Tore.Deals.Parsers.ICA do
       comparison_price: comparison_price,
       comparison_unit: comparison_unit,
       valid_until: parse_date(offer["validTo"]),
+      section: section(offer["category"]),
       source: :scraped
     }
   end
+
+  # The finer number tells cheese from fish; the group is what a kind not seen before falls back on.
+  defp section(%{"expandedArticleGroupId" => id} = category),
+    do: Map.get_lazy(@departments, id, fn -> section_of_group(category["articleGroupId"]) end)
+
+  defp section(_none), do: nil
+
+  # "Hem & fritid"
+  defp section_of_group(11), do: "home"
+  defp section_of_group(group), do: @departments[group]
 
   @amount ~S"(\d+(?:[,.:]\d+)?)"
 

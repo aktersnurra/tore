@@ -80,7 +80,8 @@ defmodule Tore.DealsPageTest do
     assert Decimal.eq?(saved, 30)
     assert [%{name: "Mjölk", meal: nil, saving: milk}] = page.usual
     assert Decimal.eq?(milk, "7.80")
-    assert names(page.others) == ["Chips"]
+    assert [{:other, entries}] = page.sections
+    assert names(entries) == ["Chips"]
     assert Decimal.eq?(page.saving, "37.80")
   end
 
@@ -102,8 +103,8 @@ defmodule Tore.DealsPageTest do
     offer("Bröd", "25", nil)
     offer("Ost", "80", "100")
 
-    assert [%{name: "Ost"}, %{name: "Bröd", saving: nil}] =
-             Deals.page(home_scope(), week, today).others
+    assert [other: [%{name: "Ost"}, %{name: "Bröd", saving: nil}]] =
+             Deals.page(home_scope(), week, today).sections
   end
 
   test "says which deals are open on this week's list", %{today: today, week: week} do
@@ -113,7 +114,8 @@ defmodule Tore.DealsPageTest do
     {:ok, _} =
       Shop.add_item(home_scope(), Streams.shop_list(home_scope(), week), "chips", nil, nil, nil)
 
-    on_list = Map.new(Deals.page(home_scope(), week, today).others, &{&1.name, &1.on_list?})
+    [other: entries] = Deals.page(home_scope(), week, today).sections
+    on_list = Map.new(entries, &{&1.name, &1.on_list?})
     assert on_list == %{"Chips" => true, "Ost" => false}
   end
 
