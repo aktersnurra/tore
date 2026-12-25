@@ -1736,8 +1736,9 @@ export const mount = (root, page) => {
         noted = null;
       }),
     scene: () => scene,
-    // `rail` is what the app's shelf takes to the left of the kitchen, on a desk.
-    size: () => ({ W, H, wide, desk: root.classList.contains("desk"), rail: hud.offsetLeft / lent.u() }),
+    size: () => ({ W, H, wide, desk: root.classList.contains("desk") }),
+    // What the app's shelf takes to the left of the kitchen, on a desk. Asking has the page laid out.
+    rail: () => hud.offsetLeft / lent.u(),
     u: () => parseFloat(getComputedStyle(root).getPropertyValue("--u")),
   };
   const larder = pantry(lent), stall = stalls(lent);

@@ -52,14 +52,37 @@ defmodule Tore.Recipes.Ingredient do
     end
   end
 
-  def to_key(name) do
-    name
-    |> String.downcase()
-    |> String.replace(~r/[åÅ]/u, "a")
-    |> String.replace(~r/[äÄ]/u, "a")
-    |> String.replace(~r/[öÖ]/u, "o")
-    |> String.replace(~r/[\s\-\/]+/u, "_")
-    |> String.replace(~r/[^a-z0-9_]/u, "")
-    |> String.trim("_")
-  end
+  @doc """
+  A name as names are held against each other: small letters without their dots and rings, digits,
+  and one `_` for the space, `-` or `/` between words. "Gul Lök" is `gul_lok`.
+  """
+  @spec to_key(String.t()) :: String.t()
+  def to_key(name), do: name |> String.downcase() |> plain(false, "") |> String.trim("_")
+
+  # Spaces, as `\s` has them in Unicode, and what else stands between words.
+  @between Enum.concat([
+             ~c" -/\t\n\v\f\r",
+             [0x85, 0xA0, 0x1680, 0x180E],
+             0x2000..0x200A,
+             [0x2028, 0x2029, 0x202F, 0x205F, 0x3000]
+           ])
+
+  # Every page compares some hundreds of names, so it's one walk through the letters. `between?`:
+  # the last one was a space, which has its `_` already.
+  defp plain(<<c, rest::binary>>, _between?, key) when c in ?a..?z or c in ?0..?9 or c == ?_,
+    do: plain(rest, false, <<key::binary, c>>)
+
+  defp plain(<<c::utf8, rest::binary>>, _between?, key) when c in ~c"åä",
+    do: plain(rest, false, <<key::binary, ?a>>)
+
+  defp plain(<<?ö::utf8, rest::binary>>, _between?, key),
+    do: plain(rest, false, <<key::binary, ?o>>)
+
+  defp plain(<<c::utf8, rest::binary>>, true, key) when c in @between, do: plain(rest, true, key)
+
+  defp plain(<<c::utf8, rest::binary>>, false, key) when c in @between,
+    do: plain(rest, true, <<key::binary, ?_>>)
+
+  defp plain(<<_::utf8, rest::binary>>, _between?, key), do: plain(rest, false, key)
+  defp plain(<<>>, _between?, key), do: key
 end

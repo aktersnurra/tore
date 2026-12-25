@@ -503,6 +503,48 @@ defmodule ToreWeb.KitchenLiveTest do
     assert_reply(view, %{expected: "612", month: "612"})
   end
 
+  test "several changes at once are read once, with all of them", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/today")
+    parent = self()
+
+    :telemetry.attach(
+      parent,
+      [:tore, :repo, :query],
+      fn _, _, %{source: source}, _ ->
+        if self() == view.pid and source == "pantry_items", do: send(parent, :read)
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(parent) end)
+
+    # The page is held still while they come in, as when it's busy drawing.
+    :sys.suspend(view.pid)
+
+    for {title, n} <- [{"Gryta", 1}, {"Soppa", 2}, {"Paj", 3}],
+        do: title |> dish() |> plan(day(n))
+
+    {:ok, _} = Pantry.add_item(home_scope(), %{name: "mjölk"})
+    for _ <- 1..2, do: send(view.pid, :pantry_changed)
+    send(view.pid, {:run_changed, %{status: :applied, surface: :shop}})
+    :sys.resume(view.pid)
+
+    scene = data(view, "scene")
+    assert [%{"name" => "mjölk"}] = scene["shelf"]
+    assert [nil, _, _, _, nil, nil, nil] = dishes = Enum.map(scene["days"], & &1["dish"])
+    assert dishes |> Enum.reject(&is_nil/1) |> length() == 3
+
+    reads = fn reads, n ->
+      receive do
+        :read -> reads.(reads, n + 1)
+      after
+        0 -> n
+      end
+    end
+
+    assert reads.(reads, 0) == 1
+  end
+
   describe "Tore" do
     setup :fake_pi
 

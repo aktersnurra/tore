@@ -42,6 +42,11 @@ defmodule Tore.KitchenTest do
       )
   end
 
+  defp scene, do: Kitchen.scene(home_scope(), Kitchen.stock(home_scope()))
+
+  defp served(recipe, servings, swaps \\ []),
+    do: home_scope() |> Kitchen.stock() |> Kitchen.dish(recipe, servings, swaps)
+
   defp stock(name, attrs \\ %{}) do
     {:ok, item} =
       Pantry.add_item(home_scope(), Map.merge(%{name: name, provenance: "manual"}, attrs))
@@ -57,7 +62,7 @@ defmodule Tore.KitchenTest do
       plan(soup, first)
       plan(soup, last, 6)
 
-      {scene, dishes} = Kitchen.scene(home_scope())
+      {scene, dishes} = scene()
 
       assert Enum.map(scene.days, & &1.key) ==
                Enum.map(0..6, &(first |> Date.add(&1) |> Date.to_iso8601()))
@@ -89,7 +94,7 @@ defmodule Tore.KitchenTest do
           Streams.slot_key(off)
         )
 
-      {%{days: [open, out, off | _]}, _} = Kitchen.scene(home_scope())
+      {%{days: [open, out, off | _]}, _} = scene()
       assert %{dish: nil, out: false, off: false} = open
       assert %{dish: nil, out: true, off: false} = out
       assert %{dish: nil, out: false, off: true} = off
@@ -102,7 +107,7 @@ defmodule Tore.KitchenTest do
       plan(stew, first)
       plan(soup, first, 2, :lunch)
 
-      {%{days: [day, next | _]}, dishes} = Kitchen.scene(home_scope())
+      {%{days: [day, next | _]}, dishes} = scene()
       assert %{dish: dinner, lunch: %{dish: lunch, done: nil}} = day
       assert {dinner, lunch} == {"r#{stew.id}x4", "r#{soup.id}x2"}
       assert next.lunch == nil
@@ -117,13 +122,13 @@ defmodule Tore.KitchenTest do
       at = DateTime.utc_now(:second)
       :ok = Tore.Recipes.record_used(home_scope(), stew.id, at)
 
-      {%{days: [tonight, tomorrow | _]}, _} = Kitchen.scene(home_scope())
+      {%{days: [tonight, tomorrow | _]}, _} = scene()
       assert tonight.done == DateTime.to_unix(at, :millisecond)
       assert tomorrow.done == nil
     end
 
     test "weekends set out an empty plate for lunch" do
-      {%{days: days}, _} = Kitchen.scene(home_scope())
+      {%{days: days}, _} = scene()
 
       for day <- days, date = Date.from_iso8601!(day.key), Date.day_of_week(date) >= 6 do
         assert day.lunch_day
@@ -135,7 +140,7 @@ defmodule Tore.KitchenTest do
       buns = dish("Kanelbullar", [], %{recipe_type: :baking})
       plan(buns, day, 4, :bake)
 
-      {%{days: days, bakes: [bake]}, [%{type: :baking}]} = Kitchen.scene(home_scope())
+      {%{days: days, bakes: [bake]}, [%{type: :baking}]} = scene()
       assert Enum.all?(days, &(&1.dish == nil and &1.lunch == nil))
       assert %{dish: key, done: nil} = bake
       assert key == "r#{buns.id}x4"
@@ -149,7 +154,7 @@ defmodule Tore.KitchenTest do
       stock("mjölk", %{expires_at: Date.add(today, 1)})
       stock("lax", %{expires_at: today})
 
-      {%{shelf: shelf}, _} = Kitchen.scene(home_scope())
+      {%{shelf: shelf}, _} = scene()
       assert ["lax", "mjölk", "ris"] = Enum.map(shelf, & &1.name)
       assert ["idag", "i morgon", nil] = Enum.map(shelf, & &1.soon)
       assert [0, 1, nil] = Enum.map(shelf, & &1.days)
@@ -161,7 +166,7 @@ defmodule Tore.KitchenTest do
       {:ok, _} = Shop.add_item(home_scope(), list, "lök", nil, nil, 1)
       {:ok, _} = Shop.buy(home_scope(), list, "lök", 1)
 
-      {%{bag: bag}, _} = Kitchen.scene(home_scope())
+      {%{bag: bag}, _} = scene()
       assert [%{name: "grädde", amount: "3 dl", deal: nil}] = bag
     end
 
@@ -180,7 +185,7 @@ defmodule Tore.KitchenTest do
         {:ok, _} = Shop.add_item(home_scope(), list, name, nil, nil, 1)
       end
 
-      {%{bag: bag}, _} = Kitchen.scene(home_scope())
+      {%{bag: bag}, _} = scene()
 
       assert Enum.map(bag, &{&1.name, to_string(&1.aisle)}) ==
                [{"äpple", "produce"}, {"mjölk", "dairy"}, {"glass", "frozen"}]
@@ -212,10 +217,10 @@ defmodule Tore.KitchenTest do
       :ok = Tore.Prices.Products.put(home_scope(), "Vispgrädde", cream.ingredient_id)
 
       assert {%{bag: [%{deal: %{price: "2 för 35", store: nil}}]}, _} =
-               Kitchen.scene(home_scope())
+               scene()
 
       ours.(store.("Willys"))
-      assert {%{bag: [%{deal: %{store: "ICA Maxi"}}]}, _} = Kitchen.scene(home_scope())
+      assert {%{bag: [%{deal: %{store: "ICA Maxi"}}]}, _} = scene()
     end
   end
 
@@ -239,16 +244,16 @@ defmodule Tore.KitchenTest do
       week: week,
       user: user
     } do
-      assert {%{money: %{paid: nil, budget: nil, over: false}}, _} = Kitchen.scene(home_scope())
+      assert {%{money: %{paid: nil, budget: nil, over: false}}, _} = scene()
 
       :ok = Tore.Budget.set_week(home_scope(), week, Decimal.new(1400))
       paid(user, "612", week)
 
       assert {%{money: %{paid: "612", budget: "1 400", over: false}}, _} =
-               Kitchen.scene(home_scope())
+               scene()
 
       paid(user, "900", week)
-      assert {%{money: %{paid: "1 512", over: true}}, _} = Kitchen.scene(home_scope())
+      assert {%{money: %{paid: "1 512", over: true}}, _} = scene()
     end
 
     test "pulled out it says where the week lands, as shares of the budget", %{
@@ -277,13 +282,13 @@ defmodule Tore.KitchenTest do
           ~s|<circle r="38" fill="#a3d050"/><circle r="8" fill="#e6f3c0"/></svg>|
 
       soup = dish("Soppa", [{"kålrabbi", 2, "st"}, {"smör", 1, "msk"}])
-      assert Kitchen.dish(home_scope(), soup, 4).cuts == %{}
+      assert served(soup, 4).cuts == %{}
 
       food = %{name: "kohlrabi", stands_for: "kohlrabi; kålrabbi", svg: svg}
       {:ok, [_]} = Tore.PictureBank.add_food(home_scope(), Map.put(food, :shown_on, ["kålrabbi"]))
 
       soup = Recipes.get!(home_scope(), soup.id)
-      assert %{cuts: cuts, parts: [["kohlrabi" | _] | _]} = Kitchen.dish(home_scope(), soup, 4)
+      assert %{cuts: cuts, parts: [["kohlrabi" | _] | _]} = served(soup, 4)
       assert cuts == %{"kohlrabi" => slice}
     end
 
@@ -297,12 +302,12 @@ defmodule Tore.KitchenTest do
                [_, "3 dl", "grädde", "listed", nil],
                [_, "4 dl", "ris", "missing", nil]
              ] =
-               Kitchen.dish(home_scope(), stew, 4).parts
+               served(stew, 4).parts
     end
 
     test "amounts are for the servings, and so is the name" do
       stew = dish("Gryta", [{"grädde", 3, "dl"}])
-      assert %{id: id, parts: [[_, "6 dl" | _]]} = Kitchen.dish(home_scope(), stew, 8)
+      assert %{id: id, parts: [[_, "6 dl" | _]]} = served(stew, 8)
       assert Kitchen.from_key(id) == {:ok, stew.id, 8}
     end
 
@@ -313,7 +318,7 @@ defmodule Tore.KitchenTest do
       swaps = [%{for: "vitlök", use: "vitlökspulver", note: nil}]
 
       assert %{parts: [[_, _, "vitlökspulver", "home", _]], moves: [%{"steps" => [step]}]} =
-               Kitchen.dish(home_scope(), stew, 4, swaps: swaps)
+               served(stew, 4, swaps)
 
       assert step["text"] == "Finhacka vitlökspulver."
     end

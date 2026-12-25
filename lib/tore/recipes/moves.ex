@@ -216,7 +216,7 @@ defmodule Tore.Recipes.Moves do
   @doc "Moves read from the recipe's own steps, or its instructions when it has none."
   @spec derive(Recipe.t(), pos_integer()) :: [part()]
   def derive(%Recipe{} = recipe, servings) do
-    things = Enum.map(recipe.recipe_ingredients, &thing(&1, recipe.base_servings, servings))
+    things = things(recipe, servings)
 
     clauses =
       recipe
@@ -269,18 +269,33 @@ defmodule Tore.Recipes.Moves do
     end
   end
 
-  defp thing(ri, base, servings) do
-    %{
-      name: ri.ingredient.name,
-      words:
-        ri.ingredient.name |> String.downcase() |> words() |> Enum.filter(&(byte_size(&1) > 2)),
-      icon: Icons.shown(ri.ingredient.icon, ri.ingredient.category),
-      amount:
-        Tore.Shop.amount_label(%{
-          quantity: Recipes.scale_quantity(ri.quantity, base, servings),
-          unit: ri.unit
-        }) || ""
-    }
+  # What the recipe takes: `words` are its name's, each with its stem, and `like` the stems of what
+  # its picture stands for.
+  defp things(recipe, servings) do
+    shown = &Icons.shown(&1.ingredient.icon, &1.ingredient.category)
+    like = recipe.recipe_ingredients |> Enum.map(shown) |> Icons.stand_for()
+
+    for ri <- recipe.recipe_ingredients do
+      icon = shown.(ri)
+      name = ri.ingredient.name
+
+      %{
+        name: name,
+        words:
+          for(
+            word <- name |> String.downcase() |> words(),
+            byte_size(word) > 2,
+            do: {word, stem(word)}
+          ),
+        like: like |> Map.get(icon, "") |> String.downcase() |> words() |> Enum.map(&stem/1),
+        icon: icon,
+        amount:
+          Tore.Shop.amount_label(%{
+            quantity: Recipes.scale_quantity(ri.quantity, recipe.base_servings, servings),
+            unit: ri.unit
+          }) || ""
+      }
+    end
   end
 
   defp number(%Decimal{} = d),
@@ -382,8 +397,9 @@ defmodule Tore.Recipes.Moves do
     end
   end
 
-  defp verb_of(word),
-    do: Enum.find_value(@verbs, fn {move, verbs} -> if word in verbs, do: move end)
+  # A verb that's in two moves is the first one's.
+  @move_of for {move, verbs} <- Enum.reverse(@verbs), verb <- verbs, into: %{}, do: {verb, move}
+  defp verb_of(word), do: @move_of[word]
 
   # The recipe's things a clause names, in the recipe's order, then what is taken for granted.
   defp mentioned(text, things) do
@@ -401,6 +417,8 @@ defmodule Tore.Recipes.Moves do
     Enum.uniq_by(found ++ staples, & &1.icon)
   end
 
+  defp called?({word, stem}, said), do: said == word or said == stem
+
   # "löken", "lök": the word without its Swedish ending. Verbs keep theirs, so "stek" isn't "stekt".
   defp stem(word) do
     Enum.find_value(~w(arna erna orna na en et n t), word, fn ending ->
@@ -417,20 +435,21 @@ defmodule Tore.Recipes.Moves do
   }
 
   # The things a word names: "löken" is the onion, and the garlic (vitlök) only if there is no
-  # onion. "Kycklingen" is the kycklinglårfilé, "färsen" the nötfärs, "köttet" whatever meat it is.
+  # onion. "Kycklingen" is the kycklinglårfilé, "färsen" the nötfärs, "köttet" whatever meat it is,
+  # and "pastan" the spaghetti, whose picture stands for that (`Tore.Pantry.Icons`).
   defp named_by(stem, things) do
     if String.length(stem) < 3 or verb_of(stem) do
       []
     else
       [
+        fn t -> t.words != [] and called?(List.last(t.words), stem) end,
+        fn t -> Enum.any?(t.words, &called?(&1, stem)) end,
         fn t ->
-          t.words != [] and (List.last(t.words) == stem or stem(List.last(t.words)) == stem)
+          Enum.any?(t.words, fn {word, _stem} ->
+            String.starts_with?(word, stem) or String.ends_with?(word, stem)
+          end)
         end,
-        fn t -> Enum.any?(t.words, &(&1 == stem or stem(&1) == stem)) end,
-        fn t ->
-          Enum.any?(t.words, &(String.starts_with?(&1, stem) or String.ends_with?(&1, stem)))
-        end,
-        fn t -> t.icon in Map.get(@kinds, stem, []) or stem in icon_words(t.icon) end
+        fn t -> t.icon in Map.get(@kinds, stem, []) or stem in t.like end
       ]
       |> Enum.find_value([], fn fits ->
         case Enum.filter(things, fits) do
@@ -439,11 +458,6 @@ defmodule Tore.Recipes.Moves do
         end
       end)
     end
-  end
-
-  # "Pastan" is the spaghetti: what its picture stands for (`Tore.Pantry.Icons`).
-  defp icon_words(icon) do
-    icon |> Icons.stands_for() |> String.downcase() |> words() |> Enum.map(&stem/1)
   end
 
   defp place(text) do

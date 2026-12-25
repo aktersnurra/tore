@@ -115,6 +115,14 @@ topbar.config({barColors: {0: "#75726D"}, shadowColor: "rgba(0, 0, 0, 0)", barTh
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+// Tore blinks now and then, wherever he stands. A blink at a time, by the clock: the browser draws the whole
+// page again for every frame an endless animation of a drawing's part runs, moving or not.
+setInterval(() => {
+  if (document.hidden || reducedMotion.matches) return
+  for (const eyes of document.querySelectorAll(".tore-self .t-eyes"))
+    eyes.animate({scale: ["1", "1 .08", "1"]}, {duration: 260})
+}, 5300)
+
 // Something opened below the edge of the screen comes up into sight.
 window.addEventListener("tore:see", ({target}) => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches

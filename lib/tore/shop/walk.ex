@@ -139,13 +139,10 @@ defmodule Tore.Shop.Walk do
       |> Repo.all(Scope.repo_opts(scope))
 
     sections =
-      checked
-      |> Enum.map(&elem(&1, 0))
-      |> Enum.uniq()
-      |> Map.new(fn list_id ->
-        {:ok, list} = Shop.load_list(scope, list_id)
-        {list_id, Map.new(list.items, fn {id, item} -> {id, item.section} end)}
-      end)
+      for {list_id, list} <-
+            Shop.load_lists(scope, checked |> Enum.map(&elem(&1, 0)) |> Enum.uniq()),
+          into: %{},
+          do: {list_id, Map.new(list.items, fn {id, item} -> {id, item.section} end)}
 
     for {list_id, data, at} <- checked,
         %{"item_id" => item_id} = Jason.decode!(data),

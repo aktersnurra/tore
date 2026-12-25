@@ -164,7 +164,7 @@ defmodule Tore.BasicsTest do
       tick(this_week, "Mjölk")
 
       assert Basics.due(home_scope(), this_week) == []
-      assert [%{ingredient_id: _}] = Basics.lines(home_scope(), this_week)
+      assert [%{ingredient_id: _}] = home_scope() |> Basics.list() |> Basics.lines(this_week)
     end
 
     test "a basic the dinners already need isn't counted twice" do

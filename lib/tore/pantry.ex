@@ -292,16 +292,18 @@ defmodule Tore.Pantry do
   order given, and which of what it holds Tore is unsure of (`unsure`, also in `have`): every
   package of it, when there are several, and the row named is the newest. Matched exactly by
   ingredient key, as the shopping list is, so a near miss counts as missing rather than as had.
+  For several dishes, read the pantry once: `held/1`.
   """
-  @spec at_home(Scope.t(), [String.t()]) :: %{
+  @spec at_home(Scope.t() | held(), [String.t()]) :: %{
           have: [String.t()],
           missing: [String.t()],
           unsure: [unsure()]
         }
-  def at_home(%Scope{} = scope, names) do
+  def at_home(%Scope{} = scope, names), do: scope |> list_usable() |> held() |> at_home(names)
+
+  def at_home(held, names) do
     now = DateTime.utc_now()
     today = Tore.Clock.today()
-    held = scope |> list_usable() |> Enum.group_by(&Ingredient.to_key(&1.name))
     {have, missing} = Enum.split_with(names, &at_home?(held, Ingredient.to_key(&1)))
 
     unsure =
@@ -313,6 +315,13 @@ defmodule Tore.Pantry do
 
     %{have: have, missing: missing, unsure: unsure}
   end
+
+  @typedoc "The pantry's usable rows by ingredient key, the oldest first."
+  @type held :: %{String.t() => [PantryItem.t()]}
+
+  @doc "Usable rows (`list_usable/1`, `usable/1`) as `at_home/2` looks things up in them."
+  @spec held([PantryItem.t()]) :: held()
+  def held(rows), do: Enum.group_by(rows, &Ingredient.to_key(&1.name))
 
   defp at_home?(held, key), do: Map.has_key?(held, key) or MapSet.member?(@always_at_home, key)
 
@@ -434,12 +443,16 @@ defmodule Tore.Pantry do
   in a dinner, `use_up/2`, or likely eaten by now) isn't, until it's bought or seen again.
   """
   @spec list_usable(Scope.t()) :: [PantryItem.t()]
-  def list_usable(%Scope{} = scope) do
+  def list_usable(%Scope{} = scope), do: scope |> list_inventory() |> usable()
+
+  @doc "Of `items`, rows as the pantry lists them, those `list_usable/1` gives."
+  @spec usable([PantryItem.t()]) :: [PantryItem.t()]
+  def usable(items) do
     now = DateTime.utc_now()
     today = Tore.Clock.today()
 
     Enum.reject(
-      list_inventory(scope),
+      items,
       &(PantryItem.past_date?(&1, today) or
           PantryItem.effective_belief(&1, now, today) == :missing)
     )

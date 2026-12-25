@@ -433,6 +433,23 @@ defmodule Tore.RecipesTest do
       assert Ingredient.to_key("olja/fett") == "olja_fett"
       assert Ingredient.to_key("smör - till stekning") == "smor_till_stekning"
     end
+
+    # Keys are stored, so a name from a web page with an odd space in it has to keep the key it has.
+    test "every kind of space is a separator, and no other sign is" do
+      for c <- Enum.concat(0..0xD7FF, 0xE000..0xFFFF), c not in ~c"-/" do
+        between =
+          cond do
+            <<c::utf8>> =~ ~r/\s/u -> "_"
+            String.downcase(<<c::utf8>>) =~ ~r/[a-z0-9_åäö]/u -> nil
+            true -> ""
+          end
+
+        if between,
+          do: assert({c, Ingredient.to_key(<<"a", c::utf8, "b">>)} == {c, "a" <> between <> "b"})
+      end
+
+      assert Ingredient.to_key("\u00A0Gul\u2009\u00A0Lök ") == "gul_lok"
+    end
   end
 
   describe "ingredient key on create" do

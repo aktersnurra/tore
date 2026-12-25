@@ -329,59 +329,60 @@ defmodule Tore.Budget do
   end
 
   @doc """
-  `plan`'s meals, the due basics and the open days in the week starting `week_start`, priced from
-  one lookup of what Tore knew at `as_of` (a UTC moment; `t:costs/0`).
+  What each of `plans` costs, by the Monday of its week: its meals, the basics due and the open
+  days, all priced from one lookup of what Tore knew at `as_of` (a UTC moment; `t:costs/0`).
   """
-  @spec week_costs(Scope.t(), State.t(), Date.t(), NaiveDateTime.t()) :: costs()
-  def week_costs(scope, plan, week_start, as_of \\ NaiveDateTime.utc_now()) do
-    meals = meals(plan)
-    past = past_dinners(scope, week_start, as_of)
+  @spec costs(Scope.t(), %{Date.t() => State.t()}, NaiveDateTime.t()) :: %{Date.t() => costs()}
+  def costs(scope, plans, as_of) do
+    mondays = Map.keys(plans)
+    before = fn monday -> for weeks <- 1..@typical_weeks, do: Date.add(monday, -7 * weeks) end
+    earlier = Planning.load_plans(scope, mondays |> Enum.flat_map(before) |> Enum.uniq(), as_of)
+    past = fn monday -> for week <- before.(monday), meal <- dinners(earlier[week]), do: meal end
 
     recipes =
-      Map.new(
-        Recipes.get_many(scope, Enum.uniq(Enum.map(meals ++ past, &elem(&1, 0)))),
-        &{&1.id, &1}
-      )
+      (Enum.flat_map(plans, fn {_monday, plan} -> meals(plan) end) ++
+         Enum.flat_map(mondays, past))
+      |> Enum.map(&elem(&1, 0))
+      |> then(&Recipes.get_many(scope, Enum.uniq(&1)))
 
-    pairs = fn meals ->
-      for {id, servings} <- meals, recipe = recipes[id], recipe != nil, do: {recipe, servings}
+    basics = Tore.Basics.list(scope)
+    cooked = for recipe <- recipes, ri <- recipe.recipe_ingredients, do: ri.ingredient_id
+    ids = Enum.uniq(cooked ++ Enum.map(basics, & &1.basic.ingredient_id))
+    known = Prices.known(scope, ids, Enum.min(mondays, Date), as_of)
+    recipes = Map.new(recipes, &{&1.id, &1})
+
+    Map.new(plans, fn {monday, plan} ->
+      basics = Tore.Basics.lines(basics, monday)
+      {monday, week_costs(plan, monday, past.(monday), recipes, basics, known)}
+    end)
+  end
+
+  defp week_costs(plan, week_start, past, recipes, basics, known) do
+    prices = Prices.in_week(known, week_start)
+
+    lines = fn meals ->
+      for {id, servings} <- meals,
+          recipe = recipes[id],
+          recipe != nil,
+          do: Prices.lines(recipe, servings)
     end
 
-    meal_ids =
-      for {recipe, _} <- pairs.(meals), ri <- recipe.recipe_ingredients, do: ri.ingredient_id
-
-    past_ids =
-      for {recipe, _} <- pairs.(past), ri <- recipe.recipe_ingredients, do: ri.ingredient_id
-
+    meals = lines.(meals(plan))
     # A basic the meals already need isn't on the list twice, so it isn't counted twice.
-    basics =
-      scope
-      |> Tore.Basics.lines(week_start)
-      |> Enum.reject(&(&1.ingredient_id in meal_ids))
-
-    ids = Enum.uniq(meal_ids ++ past_ids ++ Enum.map(basics, & &1.ingredient_id))
-    prices = Prices.for_ingredients(scope, ids, week_start, as_of)
-
-    priced = fn meals ->
-      Enum.map(pairs.(meals), &Prices.cost(Prices.lines(elem(&1, 0), elem(&1, 1)), prices))
-    end
-
-    open_days = open_days(plan, week_start)
+    needed = for lines <- meals, line <- lines, into: MapSet.new(), do: line.ingredient_id
+    basics = Enum.reject(basics, &(&1.ingredient_id in needed))
+    priced = fn meals -> Enum.map(meals, &Prices.cost(&1, prices)) end
 
     dinner_costs =
-      for c <- priced.(dinners(plan)) ++ priced.(past), Decimal.gt?(c.amount, 0), do: c.amount
+      for c <- priced.(lines.(dinners(plan) ++ past)), Decimal.gt?(c.amount, 0), do: c.amount
 
+    open_days = open_days(plan, week_start)
     typical = median(dinner_costs)
-
-    lines =
-      for {recipe, servings} <- pairs.(meals), line <- Prices.lines(recipe, servings) do
-        line
-      end
 
     %{
       meals: Prices.sum(priced.(meals)),
       basics: Prices.cost(basics, prices),
-      lines: line_costs(lines ++ basics, prices),
+      lines: line_costs(Enum.concat(meals) ++ basics, prices),
       open_days: open_days,
       dinner_costs: dinner_costs,
       typical: typical,
@@ -400,14 +401,6 @@ defmodule Tore.Budget do
         reduce: %{} do
       acc -> Map.update(acc, line.ingredient_id, amount, &Decimal.add(&1, amount))
     end
-  end
-
-  defp past_dinners(scope, week_start, as_of) do
-    for weeks_back <- 1..@typical_weeks,
-        week = Date.add(week_start, -7 * weeks_back),
-        {:ok, plan} = Planning.load_plan(scope, Streams.plan(scope, week), as_of),
-        meal <- dinners(plan),
-        do: meal
   end
 
   # The week's dinners with nothing planned: no recipe, and not eating out, leftovers or skipped.

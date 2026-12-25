@@ -255,9 +255,14 @@ export const T = {
       root.style.setProperty("--u", v + "px");
       fn(W / v, H / v, wide, desk);
     };
-    const ro = new ResizeObserver(set);
-    ro.observe(root);
     set();
+    // It answers once at the start too, with the size there is already.
+    let is = `${root.offsetWidth} ${root.offsetHeight}`;
+    const ro = new ResizeObserver(() => {
+      const now = `${root.offsetWidth} ${root.offsetHeight}`;
+      if (now !== is) set(is = now);
+    });
+    ro.observe(root);
     // Words are fitted to their labels again once their letters are here.
     document.fonts.load(`900 1em ${hand}`).then(set, () => {});
     return () => ro.disconnect();

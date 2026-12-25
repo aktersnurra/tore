@@ -48,7 +48,7 @@ defmodule Tore.DealsTest do
     assert Decimal.equal?(price, 35)
   end
 
-  test "valid_in_week leaves out an offer withdrawn by then, not before" do
+  test "running_since leaves out an offer withdrawn by then, not before" do
     today = Tore.Clock.today()
     week_start = Tore.Streams.monday(today)
     Tore.Deals.upsert_deals([deal("Fisk", Date.add(week_start, 6))])
@@ -56,12 +56,16 @@ defmodule Tore.DealsTest do
     Tore.Repo.update_all(Tore.Deals.Deal, set: [inserted_at: seen, withdrawn_on: today])
 
     before = NaiveDateTime.new!(Date.add(today, -1), ~T[12:00:00])
-    assert names(Tore.Deals.valid_in_week(home_scope(), week_start, before)) == ["Fisk"]
-    assert names(Tore.Deals.valid_in_week(home_scope(), week_start)) == []
+    assert names(Tore.Deals.running_since(home_scope(), week_start, before)) == ["Fisk"]
+    assert names(Tore.Deals.running_since(home_scope(), week_start)) == []
   end
 
   defp deal(name, valid_until),
     do: %{chain: "ica", store: "ICA Maxi", product_name: name, valid_until: valid_until}
+
+  defp running(week_start),
+    do:
+      home_scope() |> Tore.Deals.running_since(week_start) |> Enum.sort_by(& &1.valid_until, Date)
 
   defp names(deals), do: deals |> Enum.map(& &1.product_name) |> Enum.sort()
 
@@ -86,7 +90,7 @@ defmodule Tore.DealsTest do
     assert names(Tore.Deals.list_current(home_scope())) == ["Fisk", "Idag"]
   end
 
-  test "valid_in_week leaves out offers that end before the week starts" do
+  test "a week has the offers still running when it starts, and seen before it ends" do
     week_start = Tore.Clock.today() |> Tore.Streams.monday() |> Date.add(7)
 
     Tore.Deals.upsert_deals([
@@ -95,8 +99,13 @@ defmodule Tore.DealsTest do
       deal("Nästa vecka", Date.add(week_start, 6))
     ])
 
-    assert names(Tore.Deals.valid_in_week(home_scope(), week_start)) ==
+    assert names(Tore.Deals.running_since(home_scope(), week_start)) ==
              ["Måndag", "Nästa vecka"]
+
+    [monday, _sunday] = running = running(week_start)
+    refute Tore.Deals.in_week?(monday, Date.add(week_start, 7))
+    assert Enum.all?(running, &Tore.Deals.in_week?(&1, week_start))
+    refute Enum.any?(running, &Tore.Deals.in_week?(&1, Date.add(week_start, -21)))
   end
 
   test "next week's offer on the same product is its own row" do

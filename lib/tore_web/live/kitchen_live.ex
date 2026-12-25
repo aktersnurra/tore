@@ -4,7 +4,7 @@ defmodule ToreWeb.KitchenLive do
   the shopping bag on the counter below, and the stove where a dinner is cooked step by step.
 
   The scene is drawn by the `Kitchen` hook (`assets/js/kitchen/`), which this page hands two
-  pieces of JSON: `data-scene`, the table as it stands (`Tore.Kitchen.scene/1`), and
+  pieces of JSON: `data-scene`, the table as it stands (`Tore.Kitchen.scene/2`), and
   `data-dishes`, the dishes on it. It moves things at once when they're touched and says what was
   done with an event; the answer is the scene read again, so a change from another phone, from pi
   or from Plan arrives the same way.
@@ -98,32 +98,27 @@ defmodule ToreWeb.KitchenLive do
   # The scene as it is now. The dishes are a piece of their own, sent again only when one changes.
   defp read(socket) do
     %{current_scope: scope, lay: lay, extra: extra} = socket.assigns
-    {scene, dishes} = Kitchen.scene(scope)
-
-    laid =
-      if lay,
-        do: [Kitchen.dish(scope, lay.recipe, lay.servings, swaps: lay.swaps, bag: scene.bag)],
-        else: []
-
-    extra = for recipe <- extra, do: Kitchen.dish(scope, recipe, nil, bag: scene.bag)
-    own_sides = own_sides(scope, scene.bag)
+    stock = Kitchen.stock(scope)
+    {scene, dishes} = Kitchen.scene(scope, stock)
+    laid = if lay, do: [Kitchen.dish(stock, lay.recipe, lay.servings, lay.swaps)], else: []
+    extra = for recipe <- extra ++ own_sides(scope), do: Kitchen.dish(stock, recipe, nil)
 
     assign(socket,
       scene: Map.put(scene, :note, note(socket.assigns.note, scene)),
-      dishes: Enum.uniq_by(laid ++ dishes ++ extra ++ own_sides, & &1.id)
+      dishes: Enum.uniq_by(laid ++ dishes ++ extra, & &1.id)
     )
   end
 
   # The household's own sides and sauces, offered beside the simple ones when a dinner is laid.
   @own_sides 6
-  defp own_sides(scope, bag) do
+  defp own_sides(scope) do
     ids =
       scope
       |> Recipes.list(type: :component, max_minutes: 60)
       |> Enum.take(@own_sides)
       |> Enum.map(& &1.id)
 
-    for recipe <- Recipes.get_many(scope, ids), do: Kitchen.dish(scope, recipe, nil, bag: bag)
+    Recipes.get_many(scope, ids)
   end
 
   # What the home pick thinks is worth saying now, in the bubble over the table.
@@ -509,11 +504,11 @@ defmodule ToreWeb.KitchenLive do
   @impl true
   def handle_info({:pi, _session, event}, socket), do: {:noreply, PiReply.event(socket, event)}
 
-  # The plan, the pantry, the list or a recipe changed, here or elsewhere.
-  def handle_info({:events, _events}, socket), do: {:noreply, read(socket)}
-  def handle_info(:pantry_changed, socket), do: {:noreply, read(socket)}
-  # A receipt logged or undone, which is what the week has cost.
-  def handle_info({:run_changed, _run}, socket), do: {:noreply, read(socket)}
+  # The plan, the pantry or the list changed, here or elsewhere, or a receipt was logged or undone,
+  # which is what the week has cost.
+  def handle_info({:events, _events}, socket), do: {:noreply, read_changes(socket)}
+  def handle_info(:pantry_changed, socket), do: {:noreply, read_changes(socket)}
+  def handle_info({:run_changed, _run}, socket), do: {:noreply, read_changes(socket)}
 
   def handle_info({:recipe_changed, id}, socket) do
     socket =
@@ -529,6 +524,18 @@ defmodule ToreWeb.KitchenLive do
   end
 
   def handle_info(_message, socket), do: {:noreply, socket}
+
+  # One thing done is often several changes (a tick is one of the list and one of the pantry): the
+  # scene is read once for all that have come in.
+  defp read_changes(socket) do
+    receive do
+      {:events, _events} -> read_changes(socket)
+      :pantry_changed -> read_changes(socket)
+      {:run_changed, _run} -> read_changes(socket)
+    after
+      0 -> read(socket)
+    end
+  end
 
   # Dishes for the table to offer: they join the page's own, so their moves come along, and the
   # answer says which they are.

@@ -15,6 +15,10 @@ defmodule Tore.Shop do
     EventStore.load(scope, list_id, Decider)
   end
 
+  @doc "Several lists at once, by their id."
+  @spec load_lists(Scope.t(), [String.t()]) :: %{String.t() => struct()}
+  def load_lists(%Scope{} = scope, list_ids), do: EventStore.load_many(scope, list_ids, Decider)
+
   @units ~w(g hg kg ml cl dl l msk tsk krm st förp paket pkt burk)
   @line ~r/^(\d+(?:[.,]\d+)?)\s*(?:(#{Enum.join(@units, "|")})\.?\s+|\s+)(\S.*)$/iu
 

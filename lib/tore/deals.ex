@@ -89,25 +89,36 @@ defmodule Tore.Deals do
   end
 
   @doc """
-  The deals that can count for the week starting `week_start`: those still running on its Monday
-  or later and seen before it ended (and by `as_of`, a UTC moment), at the stores the household
-  uses and has switched on. A past week is priced as it was, never from offers that came later.
+  The deals that can count for a week starting `week_start` or later (`in_week?/2`): those still
+  running on its Monday or later and seen by `as_of` (a UTC moment), at the stores the household
+  uses and has switched on.
   """
-  @spec valid_in_week(Scope.t(), Date.t(), NaiveDateTime.t()) :: [Deal.t()]
-  def valid_in_week(
+  @spec running_since(Scope.t(), Date.t(), NaiveDateTime.t()) :: [Deal.t()]
+  def running_since(
         %Scope{} = scope,
         %Date{} = week_start,
         as_of \\ NaiveDateTime.utc_now()
       ) do
-    seen_by = week_end(week_start)
-
     scope
     |> valid_from(week_start)
-    |> where([d], d.inserted_at < ^seen_by and d.inserted_at <= ^as_of)
+    |> where([d], d.inserted_at <= ^as_of)
     # withdrawn_on is the household's date; as_of is UTC.
     |> where([d], is_nil(d.withdrawn_on) or d.withdrawn_on > ^withdrawn_by(as_of))
     |> all(scope)
   end
+
+  @doc """
+  Whether a deal counts for the week starting `week_start`: still running on its Monday or later,
+  and seen before it ended. A past week is priced as it was, never from offers that came later.
+  """
+  @spec in_week?(Deal.t(), Date.t()) :: boolean()
+  def in_week?(%Deal{} = deal, %Date{} = week_start),
+    do: Date.compare(deal.valid_until, week_start) != :lt and seen_in_week?(deal, week_start)
+
+  @doc "Whether a deal was seen before the week starting `week_start` ended."
+  @spec seen_in_week?(Deal.t(), Date.t()) :: boolean()
+  def seen_in_week?(%Deal{} = deal, %Date{} = week_start),
+    do: NaiveDateTime.compare(deal.inserted_at, week_end(week_start)) == :lt
 
   defp withdrawn_by(as_of), do: as_of |> Tore.Clock.local() |> NaiveDateTime.to_date()
 

@@ -55,12 +55,13 @@ defmodule Tore.Basics do
   defp bought_in?(%Basic{last_bought: at}, week_start), do: Date.diff(at, week_start) in 0..6
 
   @doc """
-  The basics the week starting `week_start` pays for, as lines to price (`Tore.Prices.cost/2`):
-  those due, and those already bought in it. One item when no amount is known.
+  Of `basics` (`list/1`), those the week starting `week_start` pays for, as lines to price
+  (`Tore.Prices.cost/2`): those due, and those already bought in it. One item when no amount is
+  known.
   """
-  @spec lines(Scope.t(), Date.t()) :: [Tore.Prices.line()]
-  def lines(%Scope{} = scope, %Date{} = week_start) do
-    for %{basic: b} <- list(scope),
+  @spec lines([%{basic: Basic.t()}], Date.t()) :: [Tore.Prices.line()]
+  def lines(basics, %Date{} = week_start) do
+    for %{basic: b} <- basics,
         due?(b, week_start) or bought_in?(b, week_start),
         do: %{
           ingredient_id: b.ingredient_id,

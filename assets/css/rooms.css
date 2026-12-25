@@ -438,6 +438,11 @@ html:has(.aisles) {
   .market .ware {
     scroll-snap-align: start;
   }
+  /* A week's offers are some hundreds of wares: those further down aren't drawn until you're nearly there. */
+  .market.is-red .wares:not(.is-crate) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(var(--rows)*var(--row) + 3.75rem);
+  }
 }
 .ware {
   min-width: 0;

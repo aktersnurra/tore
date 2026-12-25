@@ -926,11 +926,7 @@ defmodule ToreWeb.PlannerLive do
     first = Tore.Streams.monday(month)
     last = month |> Date.end_of_month() |> Tore.Streams.monday() |> Date.add(6)
 
-    plans =
-      Map.new(Date.range(first, last, 7), fn monday ->
-        {:ok, plan_state} = Planning.load_plan(scope, plan_id(scope, monday))
-        {monday, plan_state}
-      end)
+    plans = Planning.load_plans(scope, Enum.to_list(Date.range(first, last, 7)))
 
     weeks =
       first

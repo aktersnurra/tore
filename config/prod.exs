@@ -7,6 +7,10 @@ import Config
 # before starting your production server.
 config :tore, ToreWeb.Endpoint, cache_static_manifest: "priv/static/cache_manifest.json"
 
+# Besides the usual ones, `mix phx.digest` makes a compressed copy of the barcode reader, a MB
+# that's fetched in the store.
+config :phoenix, gzippable_exts: ~w(.js .map .css .txt .text .html .json .svg .eot .ttf .wasm)
+
 # Force using SSL in production. This also sets the "strict-security-transport" header,
 # known as HSTS. If you have a health check endpoint, you may want to exclude it below.
 # Note `:force_ssl` is required to be set at compile-time.

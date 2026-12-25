@@ -52,17 +52,26 @@ defmodule Tore.Budget.Forecast.Facts do
   @doc "As `load/3`, for `plan`: a plan being proposed, or the one as it stands."
   @spec build(Scope.t(), State.t(), Date.t(), NaiveDateTime.t()) :: t()
   def build(%Scope{} = scope, %State{} = plan, %Date{} = week_start, %NaiveDateTime{} = as_of) do
+    paid = paid_weeks(scope, week_start, as_of)
+    weeks = Enum.map(paid, &elem(&1, 0))
+    plans = scope |> Planning.load_plans(weeks, as_of) |> Map.put(week_start, plan)
+    costs = Budget.costs(scope, plans, as_of)
+    bought = bought(scope, weeks, as_of)
+
     %__MODULE__{
       week_start: week_start,
       as_of: as_of,
-      week: Budget.week_costs(scope, plan, week_start, as_of),
-      history: history(scope, week_start, as_of)
+      week: costs[week_start],
+      history:
+        for {week, paid} <- paid do
+          Map.merge(costs[week], %{week_start: week, paid: to_decimal(paid), bought: bought[week]})
+        end
     }
   end
 
   # The latest weeks before this one that had ended by `as_of` and had receipts by then, newest
   # first: one still being shopped for has only part of its receipts.
-  defp history(scope, week_start, as_of) do
+  defp paid_weeks(scope, week_start, as_of) do
     this_week = as_of |> Clock.local() |> NaiveDateTime.to_date() |> Streams.monday()
     before = Enum.min([week_start, this_week], Date)
 
@@ -75,17 +84,6 @@ defmodule Tore.Budget.Forecast.Facts do
       select: {r.week_start, sum(r.total_amount)}
     )
     |> Repo.all(Scope.repo_opts(scope))
-    |> then(fn weeks ->
-      bought = bought(scope, Enum.map(weeks, &elem(&1, 0)), as_of)
-
-      Enum.map(weeks, fn {week, paid} ->
-        {:ok, plan} = Planning.load_plan(scope, Streams.plan(scope, week), as_of)
-
-        scope
-        |> Budget.week_costs(plan, week, as_of)
-        |> Map.merge(%{week_start: week, paid: to_decimal(paid), bought: bought[week]})
-      end)
-    end)
   end
 
   # The ingredients each week's receipts show were bought, by the lines' matches; nil for a week

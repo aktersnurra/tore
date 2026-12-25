@@ -142,15 +142,19 @@ export const pantry = (k) => {
     holds[p] = { hold, racks, below };
     room.append(zones[p], hold, below);
   }
-  const deeper = (p) => {
-    const { hold, below } = holds[p], { ids = [], c, row, long } = seats[p] || {};
-    const end = hold.scrollTop / k.u() + hold.clientHeight / k.u();
-    const n = long
-      ? ids.filter((id, i) => thing(id)?.place === p && (Math.floor(i / c) + .7) * row > end).length
-      : 0;
-    below.hidden = !n;
-    hold.classList.toggle("deep", hold.scrollTop > 4);
-    below.textContent = `${n} till`;
+  // All of them are measured before any is changed, so the room is laid out once and not once for each.
+  const deeper = (...places) => {
+    const u = k.u(), rolled = places.map((p) => [holds[p].hold.scrollTop, holds[p].hold.clientHeight]);
+    places.forEach((p, nth) => {
+      const { hold, below } = holds[p], { ids = [], c, row, long } = seats[p] || {}, [top, height] = rolled[nth];
+      const end = (top + height) / u;
+      const n = long
+        ? ids.filter((id, i) => thing(id)?.place === p && (Math.floor(i / c) + .7) * row > end).length
+        : 0;
+      below.hidden = !n;
+      hold.classList.toggle("deep", top > 4);
+      below.textContent = `${n} till`;
+    });
   };
   cam.append(room);
 
@@ -217,8 +221,8 @@ export const pantry = (k) => {
         // Letters that fit its label.
         dress(b, it, twin, cell - 1.9, wide ? 0 : zoom(Z[p]));
       });
-      deeper(p);
     }
+    deeper(...Object.keys(PLACES));
     for (const [id, b] of things) {
       if (seen.has(id)) continue;
       b.classList.add("gone");

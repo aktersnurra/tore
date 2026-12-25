@@ -196,6 +196,36 @@ defmodule Tore.PricesTest do
       assert amount == d("60.00")
     end
 
+    test "a week looks as far back as the 500 receipt lines before it", %{scope: scope} do
+      r = recipe(scope, 2, [%{name: "Lax", quantity: 1, unit: "kg"}])
+      Products.put(scope, "LAXFILE", ingredient_id(scope, "Lax"))
+
+      others = fn n ->
+        List.duplicate(%{product_name: "PÅSE", quantity: 1, total_price: d("7")}, n)
+      end
+
+      salmon = %{product_name: "LAXFILE", quantity: 1, unit: "kg", total_price: d("200")}
+      paid(scope, ~D[2026-10-05], [salmon])
+      paid(scope, ~D[2026-10-12], others.(499))
+
+      cost = fn week -> Prices.recipe_costs(scope, [{r, 2}], week)[r.id] end
+      assert %{priced: 1, amount: amount} = cost.(@week)
+      assert amount == d("200.00")
+
+      # One line more, and the salmon is the 501st. The week that line was bought in still sees it,
+      # also when both weeks are priced from one lookup.
+      paid(scope, @week, others.(1))
+      next = Date.add(@week, 7)
+      assert cost.(next).priced == 0
+
+      known = Prices.known(scope, [ingredient_id(scope, "Lax")], @week)
+
+      assert %{paid: %{"kg" => _}} =
+               known |> Prices.in_week(@week) |> Map.fetch!(ingredient_id(scope, "Lax"))
+
+      refute known |> Prices.in_week(next) |> Map.has_key?(ingredient_id(scope, "Lax"))
+    end
+
     test "with nothing known, the estimate prices it unpriced", %{scope: scope} do
       r = recipe(scope, 2, [%{name: "Lök", quantity: 2, unit: "st"}, %{name: "Salt"}])
 

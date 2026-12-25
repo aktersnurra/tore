@@ -15,6 +15,14 @@ defmodule Tore.Planning do
     EventStore.load(scope, plan_id, Decider, as_of)
   end
 
+  @doc "The plans of the weeks starting `mondays`, by their Monday, as they stood at `as_of` (now without it)."
+  @spec load_plans(Scope.t(), [Date.t()], NaiveDateTime.t() | nil) :: %{Date.t() => State.t()}
+  def load_plans(%Scope{} = scope, mondays, as_of \\ nil) do
+    ids = Map.new(mondays, &{&1, Streams.plan(scope, &1)})
+    plans = EventStore.load_many(scope, Map.values(ids), Decider, as_of)
+    Map.new(ids, fn {monday, id} -> {monday, plans[id]} end)
+  end
+
   def assign_recipe(%Scope{} = scope, plan_id, slot_key, recipe_id, servings) do
     with :ok <- own_recipe(scope, recipe_id) do
       run(scope, plan_id, %Commands.AssignRecipe{

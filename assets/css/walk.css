@@ -448,23 +448,12 @@ body:has(.chat-room) .bar-line {
 }
 .tore-self .t-eyes {
   transform-origin: 50% 50%;
-  animation: t-blink 5.3s infinite;
 }
 .tore-self .t-lids,
 .tore-self .t-oh,
 .tore-self .t-hmm,
 .tore-self .t-sad {
   opacity: 0;
-}
-@keyframes t-blink {
-  0%,
-  95%,
-  100% {
-    scale: 1;
-  }
-  97% {
-    scale: 1 .08;
-  }
 }
 /* he leans in to hear, and reads along */
 .tore[data-mood="listen"] .t-head {

@@ -25,6 +25,8 @@ defmodule Tore.Prices do
 
   @sources [:deal, :paid, :regular, :estimate]
   @measured [:deal, :paid, :regular]
+  # How far back a week looks for what something cost: this many receipt lines before it.
+  @latest_lines 500
 
   @typedoc "One source's prices for an ingredient, per base unit: `%{\"kg\" => 89.50}`."
   @type forms :: %{Units.base() => Decimal.t()}
@@ -32,34 +34,97 @@ defmodule Tore.Prices do
   @type line :: %{ingredient_id: integer(), quantity: Decimal.t() | nil, unit: String.t() | nil}
   @type cost :: %{amount: Decimal.t(), priced: non_neg_integer(), total: non_neg_integer()}
 
-  @doc """
-  Every source's prices for `ingredient_ids` in the week starting `week_start`, from offers and
-  receipts Tore had by `as_of` (a UTC moment). The model's estimates have no history and are read
-  as they stand.
+  @typedoc """
+  What prices are read from: offers, receipt lines and regular prices, each with the ingredient
+  its product matched and its price, newest first, and the model's estimates. Every receipt line is
+  there, those for other things without an ingredient, since a week goes by its latest ones.
   """
-  @spec for_ingredients(Scope.t(), [integer()], Date.t(), NaiveDateTime.t()) :: prices()
-  def for_ingredients(
+  @type known :: %{
+          deal: [{integer(), forms(), Deal.t()}],
+          paid: [{integer() | nil, forms(), Date.t()}],
+          regular: [{integer(), forms(), Deal.t()}],
+          estimate: %{integer() => forms()}
+        }
+
+  @doc """
+  What there is to price `ingredient_ids` from in the week starting `first_week` or a later one
+  (`in_week/2`): the offers and receipts Tore had by `as_of` (a UTC moment). The model's estimates
+  have no history and are read as they stand.
+  """
+  @spec known(Scope.t(), [integer()], Date.t(), NaiveDateTime.t()) :: known()
+  def known(
         %Scope{} = scope,
         ingredient_ids,
-        %Date{} = week_start,
+        %Date{} = first_week,
         as_of \\ NaiveDateTime.utc_now()
       ) do
+    deals = Deals.running_since(scope, first_week, as_of)
+    paid = paid_lines(scope, first_week, as_of)
+    regular = regular_deals(scope, as_of)
+
+    products = Enum.map(deals ++ regular, & &1.product_name)
+    matches = Products.lookup(scope, Enum.uniq(products ++ Enum.map(paid, & &1.product_name)))
     ids = MapSet.new(ingredient_ids)
 
-    [
-      deal: deal_prices(scope, week_start, as_of),
-      paid: paid_prices(scope, week_start, as_of),
-      regular: regular_prices(scope, week_start, as_of),
+    # The ingredient a product is, when it's one of those asked for.
+    matched = fn row ->
+      id = matches[Ingredient.to_key(row.product_name)]
+      if MapSet.member?(ids, id), do: id
+    end
+
+    # What has no price in a unit Tore knows is left out.
+    offers = fn deals, to_forms ->
+      for deal <- deals,
+          id = matched.(deal),
+          forms = to_forms.(deal),
+          forms != %{},
+          do: {id, forms, deal}
+    end
+
+    %{
+      deal: offers.(deals, &deal_forms/1),
+      paid: for(line <- paid, do: {matched.(line), paid_forms(line), line.week_start}),
+      regular: offers.(regular, &regular_forms/1),
       estimate: estimates(scope, ingredient_ids)
+    }
+  end
+
+  @doc """
+  Every source's prices in the week starting `week_start`. A week's estimate never learns from its
+  own receipts, a weekend shop for it included, so it can be worked out again later and compared
+  with what was paid.
+  """
+  @spec in_week(known(), Date.t()) :: prices()
+  def in_week(known, %Date{} = week_start) do
+    # The cheapest offer per unit among the deals running in the week, and the latest of the others.
+    deal = for {id, forms, deal} <- known.deal, Deals.in_week?(deal, week_start), do: {id, forms}
+    before = Enum.filter(known.paid, fn {_id, _forms, week} -> Date.before?(week, week_start) end)
+
+    paid =
+      for {id, forms, _week} <- Enum.take(before, @latest_lines),
+          id != nil and forms != %{},
+          do: {id, forms}
+
+    regular =
+      for {id, forms, deal} <- known.regular,
+          Deals.seen_in_week?(deal, week_start),
+          do: {id, forms}
+
+    [
+      deal:
+        Enum.reduce(deal, %{}, fn {id, f}, all -> Map.update(all, id, f, &cheapest(f, &1)) end),
+      paid: latest(paid),
+      regular: latest(regular),
+      estimate: known.estimate
     ]
     |> Enum.reduce(%{}, fn {source, by_ingredient}, acc ->
-      by_ingredient
-      |> Enum.filter(fn {id, _} -> MapSet.member?(ids, id) end)
-      |> Enum.reduce(acc, fn {id, forms}, acc ->
+      Enum.reduce(by_ingredient, acc, fn {id, forms}, acc ->
         Map.update(acc, id, %{source => forms}, &Map.put(&1, source, forms))
       end)
     end)
   end
+
+  defp latest(rows), do: Enum.reduce(rows, %{}, fn {id, f}, all -> Map.put_new(all, id, f) end)
 
   @doc """
   What `lines` cost at `prices`. Pure. A line without a quantity, or with no price that fits, is
@@ -132,7 +197,7 @@ defmodule Tore.Prices do
           %{integer() => cost()}
   def recipe_costs(%Scope{} = scope, recipes, %Date{} = week_start) do
     ids = for {recipe, _} <- recipes, ri <- recipe.recipe_ingredients, do: ri.ingredient_id
-    prices = for_ingredients(scope, ids, week_start)
+    prices = scope |> known(ids, week_start) |> in_week(week_start)
 
     Map.new(recipes, fn {recipe, servings} ->
       {recipe.id, cost(lines(recipe, servings), prices)}
@@ -153,14 +218,6 @@ defmodule Tore.Prices do
 
   # ---- Sources ---------------------------------------------------------------
 
-  # The cheapest offer per unit among the deals running in the week.
-  defp deal_prices(scope, week_start, as_of) do
-    scope
-    |> Deals.valid_in_week(week_start, as_of)
-    |> by_ingredient(scope, & &1.product_name, &deal_forms/1)
-    |> Map.new(fn {id, forms} -> {id, Enum.reduce(forms, &cheapest/2)} end)
-  end
-
   defp deal_forms(%Deal{} = deal) do
     forms([
       {Deal.unit_price(deal), deal.price_unit},
@@ -168,51 +225,53 @@ defmodule Tore.Prices do
     ])
   end
 
-  # The latest line per ingredient that says what it cost and how much it was, from receipts
-  # counted towards earlier weeks: a week's estimate never learns from its own receipts, a
-  # weekend shop for it included, so it can be worked out again later and compared with what was
-  # paid.
-  defp paid_prices(scope, week_start, as_of) do
-    from(l in LineItem,
-      join: r in Receipt,
-      on: r.id == l.receipt_id,
-      where:
-        not is_nil(l.total_price) and l.quantity > 0 and r.week_start < ^week_start and
-          r.inserted_at <= ^as_of,
+  # What was paid for so much of a product, and the week its receipt counts towards, the latest
+  # first: enough of them that `first_week` and every later week has its `@latest_lines`.
+  defp paid_lines(scope, first_week, as_of) do
+    lines =
+      from(l in LineItem,
+        join: r in Receipt,
+        on: r.id == l.receipt_id,
+        where: not is_nil(l.total_price) and l.quantity > 0 and r.inserted_at <= ^as_of
+      )
+
+    since = from([_l, r] in lines, where: r.week_start >= ^first_week)
+    limit = @latest_lines + Repo.aggregate(since, :count, Scope.repo_opts(scope))
+
+    from([l, r] in lines,
       order_by: [desc: r.date, desc: l.id],
-      limit: 500,
-      select: l
+      limit: ^limit,
+      select: %{
+        product_name: l.product_name,
+        total_price: l.total_price,
+        quantity: l.quantity,
+        unit: l.unit,
+        week_start: r.week_start
+      }
     )
     |> Repo.all(Scope.repo_opts(scope))
-    |> by_ingredient(scope, & &1.product_name, &paid_forms/1)
-    |> Map.new(fn {id, [latest | _]} -> {id, latest} end)
   end
 
-  defp paid_forms(%LineItem{} = line) do
+  defp paid_forms(line) do
     case Units.to_base(line.quantity, line.unit) do
       {amount, base} -> %{base => Decimal.div(line.total_price, amount)}
       :unknown -> %{}
     end
   end
 
-  # The latest regular price per ingredient, from any offer the household's stores had seen by
-  # the week's end, and by `as_of`. It is per the offer's unit; the comparison price scales by the
-  # same discount.
-  defp regular_prices(scope, week_start, as_of) do
-    seen_by = Deals.week_end(week_start)
-
+  # Offers that say the regular price, from any the household's stores had by `as_of`, the latest
+  # first. The price is per the offer's unit; the comparison price scales by the same discount.
+  defp regular_deals(scope, as_of) do
     from(d in Deal,
       join: s in Store,
       on: s.name == d.store,
       join: hs in HouseholdStore,
       on: hs.store_id == s.id,
-      where: not is_nil(d.regular_price) and d.inserted_at < ^seen_by and d.inserted_at <= ^as_of,
+      where: not is_nil(d.regular_price) and d.inserted_at <= ^as_of,
       order_by: [desc: d.valid_until],
       distinct: true
     )
     |> Repo.all(Scope.repo_opts(scope))
-    |> by_ingredient(scope, & &1.product_name, &regular_forms/1)
-    |> Map.new(fn {id, [latest | _]} -> {id, latest} end)
   end
 
   defp regular_forms(%Deal{} = deal) do
@@ -232,21 +291,6 @@ defmodule Tore.Prices do
     )
     |> Repo.all(Scope.repo_opts(scope))
     |> Map.new(fn {id, price, unit} -> {id, forms([{price, unit}])} end)
-  end
-
-  # Rows grouped by the ingredient their product matched, in order, each turned into its forms.
-  defp by_ingredient(rows, scope, name, to_forms) do
-    matches = Products.lookup(scope, Enum.map(rows, name))
-
-    rows
-    |> Enum.flat_map(fn row ->
-      case Map.get(matches, Ingredient.to_key(name.(row))) do
-        nil -> []
-        id -> [{id, to_forms.(row)}]
-      end
-    end)
-    |> Enum.reject(fn {_, forms} -> forms == %{} end)
-    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
   # A price of `amount` per one `unit`, as a price per base unit.

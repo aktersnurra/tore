@@ -21,21 +21,24 @@ defmodule Tore.EventStore do
   as it stood then.
   """
   @spec load(Scope.t(), String.t(), module(), NaiveDateTime.t() | nil) :: {:ok, term()}
-  def load(%Scope{} = scope, stream_id, decider, until \\ nil) do
+  def load(%Scope{} = scope, stream_id, decider, until \\ nil),
+    do: {:ok, load_many(scope, [stream_id], decider, until)[stream_id]}
+
+  @doc "As `load/4`, for several streams at once: the state of each, by its id."
+  @spec load_many(Scope.t(), [String.t()], module(), NaiveDateTime.t() | nil) ::
+          %{String.t() => term()}
+  def load_many(%Scope{} = scope, stream_ids, decider, until \\ nil) do
     events_module = events_module_for(decider)
 
-    query = from(e in Event, where: e.stream_id == ^stream_id, order_by: [asc: e.id])
+    query = from(e in Event, where: e.stream_id in ^stream_ids, order_by: [asc: e.id])
     query = if until, do: where(query, [e], e.inserted_at <= ^until), else: query
 
-    state =
-      query
-      |> Repo.all(Scope.repo_opts(scope))
-      |> Enum.reduce(decider.initial(), fn raw, acc ->
-        event = deserialize(events_module, raw.event_type, raw.data)
-        decider.evolve(acc, event)
-      end)
-
-    {:ok, state}
+    query
+    |> Repo.all(Scope.repo_opts(scope))
+    |> Enum.reduce(Map.new(stream_ids, &{&1, decider.initial()}), fn raw, states ->
+      event = deserialize(events_module, raw.event_type, raw.data)
+      Map.update!(states, raw.stream_id, &decider.evolve(&1, event))
+    end)
   end
 
   @spec reset(Scope.t(), String.t()) :: :ok

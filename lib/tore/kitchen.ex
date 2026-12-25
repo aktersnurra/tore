@@ -61,9 +61,19 @@ defmodule Tore.Kitchen do
       else: today
   end
 
+  @typedoc "What's at home, as rows and as `Tore.Pantry.at_home/2` reads them, and what's left on the list."
+  @type stock :: %{kept: [PantryItem.t()], held: Pantry.held(), bag: [map()]}
+
+  @doc "What every dish on a table is held against, read once for them all (`scene/2`, `dish/4`)."
+  @spec stock(Scope.t()) :: stock()
+  def stock(%Scope{} = scope) do
+    kept = Pantry.list_kept(scope)
+    %{kept: kept, held: kept |> Pantry.usable() |> Pantry.held(), bag: bag(scope)}
+  end
+
   @doc "The table, the shelf, the bag, the week's money and what the sides lack, with the dishes on the table."
-  @spec scene(Scope.t()) :: {scene :: map(), dishes :: [map()]}
-  def scene(%Scope{} = scope) do
+  @spec scene(Scope.t(), stock()) :: {scene :: map(), dishes :: [map()]}
+  def scene(%Scope{} = scope, stock) do
     dates = Enum.map(0..(@days - 1), &Date.add(first_day(), &1))
     slots = slots(scope, dates)
 
@@ -74,8 +84,6 @@ defmodule Tore.Kitchen do
           do: id
 
     recipes = scope |> Recipes.get_many(recipes) |> Map.new(&{&1.id, &1})
-    kept = Pantry.list_kept(scope)
-    bag = bag(scope)
     days = Enum.map(dates, &day(&1, slots[&1], recipes))
 
     dishes =
@@ -83,20 +91,20 @@ defmodule Tore.Kitchen do
           slot <- [slots[date].dinner, slots[date].lunch, slots[date].bake],
           recipe = planned(slot, recipes),
           uniq: true,
-          do: dish(scope, recipe, slot.servings, bag: bag)
+          do: dish(stock, recipe, slot.servings)
 
     {%{
        days: days,
        bakes: for(date <- dates, bake = bake(date, slots[date].bake, recipes), do: bake),
-       shelf: shelf(kept),
-       bag: bag,
+       shelf: shelf(stock.kept),
+       bag: stock.bag,
        money: money(scope),
-       sides: sides_missing(scope)
+       sides: sides_missing(stock.held)
      }, dishes}
   end
 
   @doc """
-  Has Jev pick pictures for what `dishes` (from `scene/1`) take that has none, in the background:
+  Has Jev pick pictures for what `dishes` (from `scene/2`) take that has none, in the background:
   they arrive as a change of the pantry.
   """
   @spec ask_pictures(Scope.t(), [map()]) :: :ok
@@ -111,11 +119,7 @@ defmodule Tore.Kitchen do
 
   # What's planned on each date, from the one or two weeks' plans they're in.
   defp slots(scope, dates) do
-    plans =
-      for monday <- dates |> Enum.map(&Streams.monday/1) |> Enum.uniq(), into: %{} do
-        {:ok, state} = Planning.load_plan(scope, Streams.plan(scope, monday))
-        {monday, state}
-      end
+    plans = Planning.load_plans(scope, dates |> Enum.map(&Streams.monday/1) |> Enum.uniq())
 
     Map.new(dates, fn date ->
       plan = plans[Streams.monday(date)]
@@ -242,18 +246,13 @@ defmodule Tore.Kitchen do
 
   @doc """
   A recipe as the table and the stove read it: what it takes and whether it's at home, how it looks,
-  and its moves. `swaps:` puts other things in place of some; `bag:` is the list, when it's read.
+  and its moves. `swaps` puts other things in place of some.
   """
-  @spec dish(Scope.t(), Recipe.t(), pos_integer() | nil, keyword()) :: map()
-  def dish(%Scope{} = scope, %Recipe{} = recipe, servings, opts \\ []) do
+  @spec dish(stock(), Recipe.t(), pos_integer() | nil, [swap()]) :: map()
+  def dish(stock, %Recipe{} = recipe, servings, swaps \\ []) do
     servings = servings || servings(recipe)
-    swaps = Keyword.get(opts, :swaps, [])
-
-    listed =
-      for item <- Keyword.get_lazy(opts, :bag, fn -> bag(scope) end),
-          do: Ingredient.to_key(item.name)
-
-    home = Pantry.at_home(scope, names(recipe))
+    listed = Enum.map(stock.bag, &Ingredient.to_key(&1.name))
+    home = Pantry.at_home(stock.held, names(recipe))
     unsure = Map.new(home.unsure, &{&1.name, &1.id})
 
     moves = recipe |> Moves.for_recipe(servings) |> swapped(swaps)
@@ -648,9 +647,9 @@ defmodule Tore.Kitchen do
 
   defp this_week, do: Streams.monday(Tore.Clock.today())
 
-  defp sides_missing(scope) do
+  defp sides_missing(held) do
     %{missing: missing} =
-      Pantry.at_home(scope, @sides |> Map.values() |> List.flatten() |> Enum.uniq())
+      Pantry.at_home(held, @sides |> Map.values() |> List.flatten() |> Enum.uniq())
 
     Map.new(@sides, fn {side, takes} -> {side, Enum.filter(takes, &(&1 in missing))} end)
   end

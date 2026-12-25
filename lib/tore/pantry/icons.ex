@@ -165,10 +165,12 @@ defmodule Tore.Pantry.Icons do
   @spec criteria() :: %{String.t() => String.t()}
   def criteria, do: Map.merge(PictureBank.foods(), @own)
 
-  @doc "What one picture stands for, or \"\"."
-  @spec stands_for(String.t()) :: String.t()
-  def stands_for(name) when is_map_key(@own, name), do: @own[name]
-  def stands_for(name), do: Map.get(PictureBank.foods(), name, "")
+  @doc "What each of the pictures `names` stands for, by name. One there's no picture of is left out."
+  @spec stand_for([String.t()]) :: %{String.t() => String.t()}
+  def stand_for(names) do
+    all = if Enum.all?(names, &own?/1), do: @own, else: criteria()
+    Map.take(all, names)
+  end
 
   @doc "Every picture there is, by name."
   @spec all() :: [String.t()]

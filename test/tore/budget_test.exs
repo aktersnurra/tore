@@ -32,6 +32,9 @@ defmodule Tore.BudgetTest do
     recipe
   end
 
+  defp ingredient_id(name),
+    do: Repo.get_by!(Ingredient, [name: name], Tore.Scope.repo_opts(home_scope())).id
+
   defp plan, do: Streams.plan(home_scope(), @week)
 
   test "a budget holds from its week on, and a household's first one reaches back" do
@@ -88,6 +91,52 @@ defmodule Tore.BudgetTest do
              Budget.status(home_scope(), @week)
 
     assert amount == d("240.00")
+  end
+
+  test "several weeks priced together cost what each does alone" do
+    stew = recipe("Gryta", "100")
+    soup = recipe("Soppa", "40")
+    weeks = for n <- 0..2, do: Date.add(@week, 7 * n)
+
+    for {week, recipe} <- Enum.zip(weeks, [stew, soup, stew]) do
+      {:ok, _} =
+        Planning.assign_recipe(
+          home_scope(),
+          Streams.plan(home_scope(), week),
+          "mon_dinner",
+          recipe.id,
+          4
+        )
+
+      # A receipt each week, so what's known changes from one to the next.
+      {:ok, _} =
+        Tore.Costs.log_receipt(home_scope(), %{
+          date: week,
+          store_name: "ICA",
+          total_amount: d("90"),
+          user_id: user_fixture().id,
+          line_items: [
+            %{
+              product_name: "Gryta i",
+              quantity: 1,
+              unit: "st",
+              total_price: d("#{90 + Date.diff(week, @week)}")
+            }
+          ]
+        })
+    end
+
+    Tore.Prices.Products.put(home_scope(), "Gryta i", ingredient_id("Gryta i"))
+    now = NaiveDateTime.utc_now()
+    plans = Planning.load_plans(home_scope(), weeks)
+    together = Budget.costs(home_scope(), plans, now)
+
+    for {week, plan} <- plans,
+        do: assert(Budget.costs(home_scope(), %{week => plan}, now) == %{week => together[week]})
+
+    # The first week has only the guess, the last what was paid the week before.
+    assert [first, _, last] = Enum.map(weeks, &together[&1])
+    refute first == last
   end
 
   test "over budget says by how much, open days included" do

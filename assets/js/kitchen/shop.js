@@ -44,7 +44,7 @@ export const shop = (k) => {
   cam.append(stall);
 
   // Far enough to the left that it doesn't show from the table.
-  const away = () => -(k.size().W + k.size().rail + 8);
+  const away = () => -(k.size().W + k.rail() + 8);
   // `off` is a thing taken off the list: its place stays empty, for when it comes back.
   const left = () => goods.filter((g) => !g.in && !g.off);
   // The list as the page has it: what's new gets a place at the end, and what's ticked elsewhere is in the bag.
