@@ -66,7 +66,8 @@ He stands behind the line you tell him things on (`ToreWeb.Things.tore/1`, `walk
 the edge of the counter everywhere else. What he does is always about something: he leans in and reads along while you
 write, looks up and drums his fingers while pi works, says the answer and nods, looks sorry when it went wrong, and
 sleeps from eleven to five until you touch him. The kitchen tells him how with `tore:mood`. Touching him is touching the
-line. What he says comes in the bubble on the wall.
+line. What he says comes in the bubble on the wall. In an empty chat he stands at a piece of the counter instead: there
+is one Tore on a page.
 
 ## Rooms
 

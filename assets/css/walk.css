@@ -382,19 +382,58 @@ body:has(#kitchen:not(.inside)) .tore-self {
   pointer-events: auto;
   translate: 0 0;
 }
-:is(.tore,.tore-hands) :is(.t-head,.t-hat,.t-eyes,.t-smile,.t-oh,.t-brow-l,.t-brow-r,.t-hand-l,.t-hand-r) {
+/* In an empty chat he stands at a piece of the counter instead, and not at the foot of the page too. */
+.tore-counter {
+  display: grid;
+  justify-items: center;
+}
+.tore-counter::before {
+  content: "";
+  grid-area: 1/1;
+  place-self: end center;
+  width: 140px;
+  height: 124px;
+  margin-bottom: -7px;
+  border-radius: 99px 99px 0 0;
+  background: #f6b8a6;
+}
+.tore-counter .tore-self {
+  grid-area: 1/1;
+  position: relative;
+  width: 96px;
+  margin-bottom: -7px;
+  translate: 0 0;
+}
+.tore-counter > span {
+  position: relative;
+  width: 168px;
+  height: 20px;
+  border-radius: 99px;
+  background: #17644d;
+  box-shadow: inset 0 5px 0 #2b8568;
+}
+.tore-counter .tore-hands {
+  left: 36px;
+  top: -8px;
+  width: 96px;
+  scale: 1;
+}
+body:has(.tore-counter) .kitchen-bar :is(.tore,.tore-hands) {
+  visibility: hidden;
+}
+:is(.tore-self,.tore-hands) :is(.t-head,.t-hat,.t-eyes,.t-smile,.t-oh,.t-brow-l,.t-brow-r,.t-hand-l,.t-hand-r) {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   transition: transform .35s cubic-bezier(.34,1.56,.64,1);
 }
-.tore .t-eyes {
+.tore-self .t-eyes {
   transform-origin: 50% 50%;
   animation: t-blink 5.3s infinite;
 }
-.tore .t-lids,
-.tore .t-oh,
-.tore .t-hmm,
-.tore .t-sad {
+.tore-self .t-lids,
+.tore-self .t-oh,
+.tore-self .t-hmm,
+.tore-self .t-sad {
   opacity: 0;
 }
 @keyframes t-blink {
@@ -500,7 +539,7 @@ body:has(#kitchen:not(.inside)) .tore-self {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.tore,.tore-hands) * {
+  :is(.tore-self,.tore-hands) * {
     animation: none !important;
     transition: none;
   }

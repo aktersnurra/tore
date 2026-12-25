@@ -1012,7 +1012,9 @@ defmodule ToreWeb.CaptureLive do
               :if={@messages == [] and not @loading}
               class="my-auto flex flex-col items-center py-10 text-center"
             >
-              <span class="reveal" style="--i: 0"><.thing name={:chats} class="size-24" /></span>
+              <span class="reveal tore-counter" style="--i: 0" aria-hidden="true">
+                <.tore /><span><.tore_hands /></span>
+              </span>
               <p
                 class="reveal t-title mt-4"
                 style="--i: 1"
