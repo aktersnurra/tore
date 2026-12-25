@@ -10,6 +10,7 @@ defmodule ToreWeb.Things do
   """
 
   use Phoenix.Component
+  use Gettext, backend: ToreWeb.Gettext
 
   @things ~w(table drawer plan shop home recipes budget deals chats settings)a
 
@@ -34,6 +35,12 @@ defmodule ToreWeb.Things do
   attr :thing, :atom, required: true
   attr :title, :string, required: true
   attr :title_attrs, :map, default: %{}
+
+  attr :back, :list,
+    default: nil,
+    doc:
+      "a ‹ in the corner, to the page this one is a step in from: `[patch: path]` or `[navigate: path]`"
+
   slot :actions, doc: "the page's own ⋯, in the corner"
   slot :beside, doc: "right after the title, such as the arrows to the next week"
   slot :inner_block, doc: "what's under the title"
@@ -45,6 +52,15 @@ defmodule ToreWeb.Things do
   def place(assigns) do
     ~H"""
     <header class={["place", "place-#{@thing}"]} data-wall>
+      <.link
+        :if={@back}
+        {@back}
+        aria-label={gettext("Back")}
+        data-role="place-back"
+        class="place-back icon-btn press"
+      >
+        <span class="ph-caret-left size-5"></span>
+      </.link>
       <div :if={@actions != []} class="place-corner">{render_slot(@actions)}</div>
       <div class="place-words">
         <div class="flex flex-wrap items-center gap-x-2">

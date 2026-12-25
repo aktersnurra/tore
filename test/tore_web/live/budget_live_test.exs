@@ -182,7 +182,7 @@ defmodule ToreWeb.BudgetLiveTest do
       view |> element(~s([data-role="receipt"]), "412 kr") |> render_click()
       assert_patch(view, ~p"/budget/receipts/#{receipt.id}")
 
-      sheet = view |> element(~s([data-role="receipt-sheet"])) |> render()
+      sheet = view |> element("#receipt-sheet") |> render()
       assert sheet =~ "ICA Supermarket" and sheet =~ "412 kr"
       assert view |> element(~s([data-role="receipt-group"]), "Kött") |> render() =~ "188,90"
 
@@ -202,9 +202,9 @@ defmodule ToreWeb.BudgetLiveTest do
       assert Tore.Costs.get_receipt(home_scope(), receipt.id).week_start ==
                Date.add(week_start(), 7)
 
-      view |> element(~s([data-role="close-receipt"])) |> render_click()
+      view |> element("#receipt-sheet [data-role=close-sheet]") |> render_click()
       assert_patch(view, ~p"/budget")
-      refute has_element?(view, ~s([data-role="receipt-sheet"]))
+      refute has_element?(view, "#receipt-sheet")
     end
 
     test "another household's receipt doesn't open", %{conn: conn} do

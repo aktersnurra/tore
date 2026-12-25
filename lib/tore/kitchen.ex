@@ -313,24 +313,43 @@ defmodule Tore.Kitchen do
     }
   end
 
-  @doc "Every recipe as a plate, starred first."
-  @spec rack(Scope.t()) :: [map()]
+  @doc "Every recipe as a plate, starred first, and the `cuts` their sketches need, as in `dish/4`."
+  @spec rack(Scope.t()) :: %{dishes: [map()], cuts: map()}
   def rack(%Scope{} = scope) do
     ids = scope |> Recipes.list(sort: :alphabetical) |> Enum.map(& &1.id)
 
-    scope
-    |> Recipes.get_many(ids)
-    |> Enum.sort_by(&{!&1.favorite, String.downcase(&1.title)})
-    |> Enum.map(&face/1)
+    dishes =
+      scope
+      |> Recipes.get_many(ids)
+      |> Enum.sort_by(&{!&1.favorite, String.downcase(&1.title)})
+      |> Enum.map(&face/1)
+
+    %{dishes: dishes, cuts: cuts(for %{draw: nil, art: art} <- dishes, do: art)}
   end
 
-  # What a plate without a drawing is made of: what the dish is, before what it's cooked with.
+  @doc """
+  What to sketch a dish from until pi or your own Claude has drawn it, for every recipe without a
+  drawing: its foods' pictures by the recipe's id, and their `cuts` as in `dish/4`. The pages ask
+  for it once (`dish_sketch.js`).
+  """
+  @spec undrawn(Scope.t()) :: %{art: %{integer() => [String.t()]}, cuts: map()}
+  def undrawn(%Scope{} = scope) do
+    ids =
+      Repo.all(from(r in Recipe, where: is_nil(r.drawing), select: r.id), Scope.repo_opts(scope))
+
+    art = scope |> Recipes.get_many(ids) |> Map.new(&{&1.id, art(&1)})
+    %{art: art, cuts: cuts(Map.values(art))}
+  end
+
+  defp cuts(foods), do: foods |> Enum.concat() |> Enum.uniq() |> PictureBank.cuts()
+
+  # A dish's foods, as pictures: what the dish is, before what it's cooked with.
   @basics ~w(water salt olive_oil butter sugar flour jar vinegar garlic lemon lime wine)
 
   defp art(recipe) do
     icons = recipe.recipe_ingredients |> Enum.map(&icon/1) |> Enum.uniq()
     {basics, food} = Enum.split_with(icons, &(&1 in @basics))
-    Enum.take(food ++ basics, 3)
+    food ++ basics
   end
 
   defp icon(ri), do: Icons.shown(ri.ingredient.icon, ri.ingredient.category)

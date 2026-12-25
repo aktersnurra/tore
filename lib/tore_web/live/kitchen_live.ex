@@ -246,7 +246,7 @@ defmodule ToreWeb.KitchenLive do
   end
 
   def handle_event("rack", _params, socket),
-    do: {:reply, %{dishes: Kitchen.rack(socket.assigns.current_scope)}, socket}
+    do: {:reply, Kitchen.rack(socket.assigns.current_scope), socket}
 
   # ── The bag and the shelf ─────────────────────────────────────────────────
 
@@ -483,7 +483,6 @@ defmodule ToreWeb.KitchenLive do
       id="kitchen"
       phx-hook="Kitchen"
       phx-update="ignore"
-      data-src={~p"/assets/js/kitchen/index.js"}
       data-scene={Jason.encode!(@scene)}
       data-dishes={Jason.encode!(@dishes)}
       data-lay={

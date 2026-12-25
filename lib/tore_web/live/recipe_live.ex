@@ -675,7 +675,6 @@ defmodule ToreWeb.RecipeLive do
               >
                 <.plate
                   dish={recipe}
-                  width={720}
                   class="w-full transition-transform duration-500 ease-[var(--ease-spring)] group-hover:rotate-6"
                   style={
                     if @selected == nil and @opened == recipe.id,
@@ -929,12 +928,11 @@ defmodule ToreWeb.RecipeLive do
         >
           <.plate
             dish={@selected}
-            width={720}
             class="w-[min(68vw,272px)] lg:w-[304px]"
             style={"view-transition-name: dish-#{@selected.id}"}
           />
           <img
-            :if={@selected.drawing && @selected.image_path}
+            :if={@selected.image_path}
             src={RecipeImage.path(@selected, 256)}
             alt=""
             class="recipe-photo"

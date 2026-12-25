@@ -193,7 +193,7 @@ defmodule ToreWeb.SettingsLiveTest do
       assert has_element?(view, form <> " .field.saved-flash")
 
       # Coming back to the page later, it's the field again, not a second flash.
-      view |> element(~s(a[data-role="settings-back"])) |> render_click()
+      view |> element(~s(a[data-role="place-back"])) |> render_click()
       view |> element(~s(a[href="/settings/name"])) |> render_click()
       refute has_element?(view, form <> " .saved-flash")
 
@@ -319,7 +319,7 @@ defmodule ToreWeb.SettingsLiveTest do
                "Nötter"
              )
 
-      assert has_element?(view, ~s(a[data-role="settings-back"][href="/settings"]))
+      assert has_element?(view, ~s(a[data-role="place-back"][href="/settings"]))
     end
 
     test "light, dark or the system's look is chosen on the list", %{conn: conn} do
@@ -336,23 +336,16 @@ defmodule ToreWeb.SettingsLiveTest do
     end
   end
 
-  test "each page has its icon above its title, as the other pages do, and its row the same",
-       %{conn: conn} do
+  test "a setting is a step in from the list, on the same wall", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/settings")
+    assert has_element?(view, ~s(.place [data-thing="settings"]))
+    refute has_element?(view, ~s([data-role="place-back"]))
 
-    assert has_element?(view, ~s(#settings-list .place [data-thing="settings"]))
-
-    assert has_element?(view, ~s(a[href="/settings/memory"] .ph-brain-duotone))
-
-    for {section, icon} <- [
-          {"name", "house-simple"},
-          {"members", "users"},
-          {"food", "carrot"},
-          {"memory", "brain"},
-          {"ai", "coins"}
-        ] do
+    for {section, title} <- [{"members", "Medlemmar"}, {"food", "Kost och allergier"}] do
       {:ok, view, _html} = live(conn, ~p"/settings/#{section}")
-      assert has_element?(view, "#settings-#{section} [class*=ph-#{icon}-duotone]")
+      assert has_element?(view, ".place h1", title)
+      assert has_element?(view, ~s(.place [data-thing="settings"]))
+      assert has_element?(view, ~s(a[data-role="place-back"][href="/settings"]))
     end
   end
 

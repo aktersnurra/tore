@@ -333,7 +333,7 @@ import { FOOD, T } from "./core";
     flour: "#f3d9a8",
   };
   T.sketch = (d) => {
-    const all = [...new Set([...(d.art || []), ...d.parts.map((p) => p[0])])],
+    const all = [...new Set(d.art?.length ? d.art : d.parts.map((p) => p[0]))],
       bed = all.find((k) => BED[k]),
       green =
         all.find((k) =>

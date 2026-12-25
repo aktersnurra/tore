@@ -1274,7 +1274,8 @@ export const mount = (root, page) => {
     rest();
     fill();
     hud.append(near);
-    const { dishes: all } = await page.push("rack", {});
+    const { dishes: all, cuts } = await page.push("rack", {});
+    T.learnFoods(cuts);
     rack = all;
     plates1.setAttribute("aria-busy", "false");
     if (open === "book") fill();

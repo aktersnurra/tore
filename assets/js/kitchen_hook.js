@@ -1,9 +1,9 @@
 // The kitchen (`ToreWeb.KitchenLive`): fetches the scene's script the first time it's needed, and hands it the page.
 let script = null
-const load = src =>
+export const load = () =>
   (script ||= new Promise((done, failed) => {
     const s = document.createElement("script")
-    s.src = src
+    s.src = document.querySelector("meta[name=kitchen]").content
     s.onload = () => done(window.ToreKitchen)
     s.onerror = () => {
       script = null
@@ -31,7 +31,7 @@ export default {
     this.home = () => this.table?.home()
     window.addEventListener("tore:tell", this.tell)
     window.addEventListener("tore:home", this.home)
-    load(this.el.dataset.src).then(kitchen => {
+    load().then(kitchen => {
       if (!this.gone) this.table = kitchen.mount(this.el, page)
     })
   },

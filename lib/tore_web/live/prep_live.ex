@@ -96,7 +96,7 @@ defmodule ToreWeb.PrepLive do
       current_user={@current_user}
     >
       <.page max_width={:xl}>
-        <.place thing={:plan} title={gettext("Prep Guide")}>
+        <.place thing={:plan} title={gettext("Prep Guide")} back={[navigate: ~p"/plan"]}>
           <p class="num">
             {ToreWeb.Dates.range(@week_start, Date.add(@week_start, 6))}<span :if={@total_min > 0}> · {gettext("%{duration} total", duration: format_duration(@total_min))}</span>
           </p>
@@ -112,7 +112,7 @@ defmodule ToreWeb.PrepLive do
           close_to={~p"/prep"}
         />
 
-        <div class="slip mx-auto mt-8 max-w-[672px] p-0!">
+        <div class="slip mt-8 max-w-[672px] p-0!">
           <%= cond do %>
             <% @generating -> %>
               <div class="px-6 py-14 flex flex-col items-center text-center">

@@ -70,6 +70,7 @@ defmodule ToreWeb.Router do
 
     get "/images/recipes/:id", RecipeImageController, :show
     get "/images/drawings/:id", RecipeImageController, :drawing
+    get "/images/undrawn", RecipeImageController, :undrawn
     # Those that came with the app are files, which never get here.
     get "/images/food/:file", RecipeImageController, :food
     get "/", HomeController, :show

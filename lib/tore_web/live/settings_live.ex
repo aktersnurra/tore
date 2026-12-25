@@ -305,11 +305,15 @@ defmodule ToreWeb.SettingsLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
+        <.place
+          thing={:settings}
+          title={if @section, do: section_title(@section), else: gettext("Settings")}
+          back={@section && [patch: ~p"/settings"]}
+        >
+          <p>{@household.name}</p>
+        </.place>
         <%!-- The list --%>
         <div :if={!@section} id="settings-list" class="settle">
-          <.place thing={:settings} title={gettext("Settings")}>
-            <p>{@household.name}</p>
-          </.place>
           <div class="boxes mt-7">
             <.group label={gettext("Household")}>
               <.setting section="name" label={gettext("Name")} value={@household.name} />
@@ -417,24 +421,7 @@ defmodule ToreWeb.SettingsLive do
         </div>
 
         <%!-- One setting, on its own page --%>
-        <div :if={@section} id={"settings-#{@section}"} class="settle mx-auto max-w-[672px]">
-          <header class="flex items-center gap-2 pt-2">
-            <.link
-              patch={~p"/settings"}
-              data-role="settings-back"
-              aria-label={gettext("Settings")}
-              class="press -ml-2 flex h-11 items-center gap-0.5 rounded-full pr-3 pl-1 text-[color:var(--muted)] hover:text-[color:var(--text)]"
-            >
-              <.icon name="ph-caret-left" class="size-5" />
-              <span class="text-[15px]">{gettext("Settings")}</span>
-            </.link>
-          </header>
-          <.page_icon
-            {section_icon(@section)}
-            class="mt-3 size-14 rounded-[var(--r-xl)]"
-          />
-          <h1 class="t-display mt-3 mb-6">{section_title(@section)}</h1>
-
+        <div :if={@section} id={"settings-#{@section}"} class="settle mt-8 max-w-[672px]">
           <%!-- A plain field: Enter saves it, and it flashes green when saved. --%>
           <form :if={@section == "name"} phx-submit="rename_household" phx-change="edit_name">
             <.field

@@ -387,7 +387,7 @@ defmodule ToreWeb.ShopLive do
                and the label says what it counts. --%>
           <div class="mt-6 flex flex-wrap gap-2">
             <.link navigate={~p"/pantry"} data-role="to-pantry" class="pill press">
-              <span class="ph-house-simple-duotone text-[color:var(--tag-orange-ink)]"></span>
+              <.thing name={:home} />
               {gettext("At home")}
             </.link>
             <.link
@@ -399,7 +399,7 @@ defmodule ToreWeb.ShopLive do
               }
               class="pill press"
             >
-              <span class="ph-tag-duotone text-[color:var(--tag-red-ink)]"></span>
+              <.thing name={:deals} />
               {gettext("Offers")}
               <span :if={@offers_to_add > 0} class="num font-normal text-[color:var(--muted)]">
                 ·

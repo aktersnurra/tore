@@ -53,6 +53,9 @@ defmodule ToreWeb.RecipeImageController do
     end
   end
 
+  @doc "What the dishes nobody has drawn yet are sketched from (`Tore.Kitchen.undrawn/1`)."
+  def undrawn(conn, _params), do: json(conn, Tore.Kitchen.undrawn(conn.assigns.current_scope))
+
   @doc "A food's picture from the bank (`Tore.PictureBank`), sent as a drawing is. One never changes."
   def food(conn, %{"file" => file}) do
     case file |> String.trim_trailing(".svg") |> Tore.PictureBank.food() do

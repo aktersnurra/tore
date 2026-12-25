@@ -907,7 +907,7 @@ defmodule ToreWeb.PlannerLive do
       <div :if={!@slot_action.flipped} class="settle">
         <%= if @selected_recipe do %>
           <div class="on-cloth flex justify-center py-5">
-            <.plate dish={@selected_recipe} class="size-44" width={720} />
+            <.plate dish={@selected_recipe} class="size-44" />
           </div>
           <div class="px-5 pt-4">
             <p class="t-head">

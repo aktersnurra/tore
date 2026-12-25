@@ -284,12 +284,9 @@ defmodule ToreWeb.RecipeLiveTest do
       assert has_element?(lv, ~s([data-role="hero"] p), "Långkokt ragù med pancetta.")
       assert has_element?(lv, ~s([data-role="hero"] [data-role="start-cooking"]))
 
-      assert has_element?(
-               lv,
-               ~s([data-role="hero"] [data-role="plate"] img[src="#{ToreWeb.RecipeImage.path(dish, 720)}"])
-             )
-
-      refute has_element?(lv, ~s([data-role="recipe-photo"]))
+      # Nobody has drawn it yet: a sketch on the plate, as on the table, and its photograph beside it.
+      assert has_element?(lv, ~s([data-role="hero"] dish-sketch[dish="#{dish.id}"]))
+      assert has_element?(lv, ~s([data-role="recipe-photo"]))
     end
 
     test "a drawn dish lies on the plate, and its photograph leans beside it", %{
@@ -379,11 +376,7 @@ defmodule ToreWeb.RecipeLiveTest do
       {:ok, lv, _html} = live(authed(conn, user), "/recipes")
       tile = ~s([data-dish="#{dish.id}"])
 
-      assert has_element?(
-               lv,
-               tile <>
-                 ~s( [data-role="plate"] img[src="#{ToreWeb.RecipeImage.path(dish, 720)}"])
-             )
+      assert has_element?(lv, tile <> ~s( [data-role="plate"] dish-sketch[dish="#{dish.id}"]))
 
       assert has_element?(lv, tile <> " .dish-name", "Spaghetti all'assassina")
 
@@ -455,7 +448,7 @@ defmodule ToreWeb.RecipeLiveTest do
   end
 
   describe "live recipe update" do
-    test "shows a picture pi drew once the recipe changes", %{conn: conn, user: user} do
+    test "shows a dish on its plate once pi has drawn it", %{conn: conn, user: user} do
       # A recipe with no image — inserted directly so no async image task fires.
       {:ok, recipe} =
         %Tore.Recipes.Recipe{
@@ -466,11 +459,11 @@ defmodule ToreWeb.RecipeLiveTest do
         |> Tore.Repo.insert()
 
       {:ok, lv, _html} = live(authed(conn, user), "/recipes")
-      refute render(lv) =~ "/images/pictures/"
+      refute render(lv) =~ "/images/drawings/"
 
       {:ok, drawn} =
         Recipes.update(home_scope(), recipe, %{
-          image_path: "households/#{home_scope().household_id}/recipes/#{recipe.id}/abc.jpg"
+          drawing: ~s(<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"></svg>)
         })
 
       Phoenix.PubSub.broadcast(
@@ -479,7 +472,7 @@ defmodule ToreWeb.RecipeLiveTest do
         {:recipe_changed, recipe.id}
       )
 
-      assert render(lv) =~ ToreWeb.RecipeImage.path(drawn, 720)
+      assert render(lv) =~ ToreWeb.RecipeImage.drawing(drawn)
     end
   end
 

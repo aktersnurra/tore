@@ -323,11 +323,13 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 
 /* A list: rows gathered on one soft, rounded surface. No lines between them: a row has a picture and
    air, and that tells it from the next. */
+@layer components {
 .menu-lines {
   background: var(--surface);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-card);
   padding: 4px 16px;
+}
 }
 
 /* A box of things (ToreWeb.Look.box): the lid says what's in it. Boxes stand side by side where
@@ -413,7 +415,9 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .place-words p { font-size: 15px; font-weight: 500; line-height: 1.35; margin-top: 3px; text-wrap: balance; }
 .place-thing { width: 92px; height: 92px; flex: none; margin-bottom: 4px; }
 .place-corner { position: absolute; right: -8px; top: calc(env(safe-area-inset-top) + 4px); z-index: 2; }
-.place:has(.place-corner) { min-height: calc(env(safe-area-inset-top) + 150px); }
+.place-back { position: absolute; left: -10px; top: calc(env(safe-area-inset-top) + 4px); z-index: 2; }
+.place:has(.place-back) { padding-top: calc(env(safe-area-inset-top) + 3rem); }
+.place:has(.place-corner, .place-back) { min-height: calc(env(safe-area-inset-top) + 150px); }
 .place .icon-btn { color: inherit; }
 .place .icon-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .place-plan { --wall: #2c5bd0; --on: #fff; --under: #1d3f99; }
@@ -432,8 +436,8 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
   box-shadow: 0 0.04em 0.12em #14255c40, 0 2px 5px #14255c33;
 }
 .dish-plate > img { width: 100%; height: 100%; }
-.dish-plate > img.is-photo { width: 78%; height: 78%; border-radius: 50%; object-fit: cover; }
-.dish-plate > span { width: 44%; height: 44%; }
+.dish-plate > dish-sketch { display: grid; place-items: center; width: 100%; height: 100%; }
+.dish-plate dish-sketch > span { width: 32%; height: 32%; opacity: 0.35; }
 .dish-plate .ink-orange { color: #8f3d0c; } .dish-plate .ink-yellow { color: #7a5800; }
 .dish-plate .ink-green { color: #12523f; } .dish-plate .ink-blue { color: #1d3f99; }
 .dish-plate.is-empty { opacity: 0.35; }
@@ -467,7 +471,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .setting-dinner { position: absolute; inset: 0; border-radius: 50%; }
 .setting-dinner b { font: 700 16px/1.1 var(--font-hand); color: #2c5bd0; text-align: center; padding: 0 22%; }
 .setting-dinner b.is-plus { font-size: 30px; }
-.setting-dinner.is-past .dish-plate > img { opacity: 0.45; }
+.setting-dinner.is-past .dish-plate > * { opacity: 0.45; }
 .setting-tag {
   position: absolute; left: 50%; bottom: -9px; translate: -50% 0; padding: 1px 11px; border-radius: 99px; background: #fff; color: #27183f;
   font: 700 14px/1.45 var(--font-hand); white-space: nowrap; box-shadow: 0 1px 3px #14255c55;
@@ -553,6 +557,7 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
   font: 700 15px/1 var(--font-hand); white-space: nowrap;
 }
 .pill [class*="ph-"] { width: 17px; height: 17px; }
+.pill .thing { width: 28px; height: 28px; margin-left: -4px; }
 .pill-sm { height: 36px; padding-inline: 14px; font-size: 14px; }
 .pill-lg { height: 52px; padding-inline: 22px; font-size: 17px; }
 .pill-quiet { background: transparent; color: var(--muted); }
@@ -810,9 +815,6 @@ html:not([data-theme]) .segs [data-phx-theme="system"], html[data-theme="light"]
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
 .drawer { animation: drawer-in var(--dur-slow) var(--ease-out) both; }
 /* A receipt slides in from the right: over the page on a phone, beside it on a laptop */
-@keyframes peek-in { from { transform: translateX(100%); } to { transform: none; } }
-/* backwards, not both: once in, the closing slide (phx-remove) owns the transform */
-.peek { animation: peek-in var(--dur-slow) var(--ease-out) backwards; }
 /* The scanner's frame: quiet until the camera runs, then an ink ring that pulses once per
    pack caught */
 .scanner-frame {

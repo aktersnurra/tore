@@ -1,5 +1,7 @@
 defmodule ToreWeb.RecipeImageControllerTest do
   use ToreWeb.ConnCase, async: false
+  import Ecto.Query, only: [from: 2]
+  alias Tore.Recipes
   alias Tore.Storage.{Buckets, Mock}
 
   setup do
@@ -295,5 +297,27 @@ defmodule ToreWeb.RecipeImageControllerTest do
       assert conn |> authed(user) |> get("/images/food/unicorn.svg") |> response(404)
       assert conn |> get("/images/food/kohlrabi.svg") |> redirected_to() == "/login"
     end
+  end
+
+  test "what the undrawn dishes are made of, for their sketches", %{conn: conn} do
+    svg = ~s(<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"></svg>)
+    foods = [%{name: "vatten", quantity: 1}, %{name: "lax", quantity: 1}]
+    {:ok, plain} = Recipes.create(home_scope(), %{title: "Lax", ingredients: foods})
+    {:ok, drawn} = Recipes.create(home_scope(), %{title: "Ritad", drawing: svg})
+
+    for {name, icon} <- [{"vatten", "water"}, {"lax", "salmon"}] do
+      Tore.Repo.update_all(
+        from(i in Tore.Recipes.Ingredient, where: i.name == ^name),
+        [set: [icon: icon]],
+        Tore.Scope.repo_opts(home_scope())
+      )
+    end
+
+    # The food comes first, whatever the recipe says it's cooked in.
+    id = to_string(plain.id)
+    got = conn |> authed(user_fixture()) |> get("/images/undrawn") |> json_response(200)
+    assert %{"art" => %{^id => ["salmon", "water"]} = art, "cuts" => %{}} = got
+    refute Map.has_key?(art, to_string(drawn.id))
+    assert conn |> get("/images/undrawn") |> redirected_to() == "/login"
   end
 end

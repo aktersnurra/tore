@@ -2,9 +2,9 @@ defmodule ToreWeb.Look do
   @moduledoc """
   How a recipe looks: a dish on a plate (`plate/1`), and how its collection is marked (ui.md §4.3).
 
-  pi draws every recipe's dish (`Tore.Recipes.finish/3`). Until it has, the plate holds the
-  photograph, or an icon read from the dish's name, in Swedish or English, otherwise the
-  collection's own: no model is asked.
+  pi draws every recipe's dish (`Tore.Recipes.finish/3`). Until it has, the plate holds a sketch of
+  the dish's foods: no model is asked. An icon read from the dish's name, in Swedish or English,
+  otherwise the collection's own, stands there until the sketch is made.
   """
 
   use Phoenix.Component
@@ -86,12 +86,12 @@ defmodule ToreWeb.Look do
   def collections, do: @collections
 
   @doc """
-  A dish on its plate: its drawing, or its photograph until there is one, or its icon in its
-  collection's colour. The same blue-rimmed plate as on the table (`ToreWeb.KitchenLive`).
+  A dish on its plate: its drawing, or until someone has drawn it a sketch of what's in it, the same
+  as on the table (`assets/js/dish_sketch.js`). Its photograph isn't on the plate: it leans by it on
+  the recipe's page. The same blue-rimmed plate as on the table (`ToreWeb.KitchenLive`).
   """
   attr :dish, :map, required: true, doc: "a recipe, or anything with :title"
   attr :class, :any, default: "size-12"
-  attr :width, :integer, default: 256, doc: "of the photograph, see `Tore.Recipes.Pictures`"
   attr :rest, :global
 
   def plate(assigns) do
@@ -100,27 +100,15 @@ defmodule ToreWeb.Look do
     assigns =
       assign(assigns,
         drawing: Map.get(dish, :drawing) && RecipeImage.drawing(dish),
-        photo: Map.get(dish, :image_path) && RecipeImage.path(dish, assigns.width),
         type: Map.get(dish, :recipe_type) || :meal
       )
 
     ~H"""
     <span class={["dish-plate", @class]} data-role="plate" aria-hidden="true" {@rest}>
       <img :if={@drawing} src={@drawing} alt="" loading="lazy" decoding="async" />
-      <img
-        :if={!@drawing && @photo}
-        src={@photo}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        class="is-photo"
-      />
-      <span
-        :if={!@drawing && !@photo}
-        class={[icon(@dish), "ink-#{tint(@type)}"]}
-        data-role="blank-cover"
-      >
-      </span>
+      <dish-sketch :if={!@drawing} dish={Map.get(@dish, :id)} name={@dish.title}>
+        <span class={[icon(@dish), "ink-#{tint(@type)}"]}></span>
+      </dish-sketch>
     </span>
     """
   end

@@ -31,6 +31,8 @@
       crossorigin
     />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <%!-- The kitchen's script, fetched when something is drawn with it (kitchen_hook.js) --%>
+    <meta name="kitchen" content={~p"/assets/js/kitchen/index.js"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
     <script>

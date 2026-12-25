@@ -304,142 +304,103 @@ defmodule ToreWeb.BudgetLive do
     assigns = assign(assigns, groups: receipt_groups(assigns.receipt.line_items))
 
     ~H"""
-    <div
-      class="scrim fixed inset-0 z-40 hidden bg-[rgb(15_15_15/0.18)] lg:block"
-      phx-click="close_receipt"
-      phx-remove={JS.hide(time: 150)}
-      aria-hidden="true"
+    <.bottom_sheet
+      id="receipt-sheet"
+      title={@receipt.store_name || gettext("Receipt")}
+      on_close="close_receipt"
     >
-    </div>
-    <aside
-      data-role="receipt-sheet"
-      aria-label={gettext("Receipt")}
-      phx-window-keydown="close_receipt"
-      phx-key="Escape"
-      phx-remove={
-        JS.hide(
-          transition:
-            {"transition-transform ease-in duration-150", "translate-x-0", "translate-x-full"},
-          time: 150
-        )
-      }
-      class="peek fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)] lg:left-auto lg:w-[470px] lg:shadow-[var(--shadow-pop)]"
-    >
-      <div class="flex h-14 items-center px-4">
-        <button
-          type="button"
-          phx-click="close_receipt"
-          data-role="close-receipt"
-          aria-label={gettext("Close")}
-          class="icon-btn press -ml-2"
-        >
-          <.icon name="ph-caret-left" class="size-5 lg:hidden" />
-          <.icon name="ph-x" class="hidden size-5 lg:block" />
-        </button>
-        <span class="ml-1 font-medium" style="font-size: 15px;">{gettext("Receipt")}</span>
-      </div>
-      <div class="px-5 pb-10 lg:px-7">
-        <h2 class="t-title">{@receipt.store_name || gettext("Receipt")}</h2>
-        <dl class="mt-4 grid grid-cols-[7rem_1fr] gap-y-2" style="font-size: 14.5px;">
-          <dt class="flex items-center gap-2 text-[color:var(--muted)]">
-            <.icon name="ph-storefront" class="size-4" />{gettext("Store")}
-          </dt>
-          <dd class="flex items-center gap-2">
-            <span class="store-i" aria-hidden="true">{initial(@receipt.store_name)}</span>
-            {@receipt.store_name || "–"}
-          </dd>
-          <dt class="flex items-center gap-2 text-[color:var(--muted)]">
-            <.icon name="ph-calendar-blank" class="size-4" />{gettext("Date")}
-          </dt>
-          <dd>{ToreWeb.Dates.long(@receipt.date)}</dd>
-          <dt class="flex items-center gap-2 text-[color:var(--muted)]">
-            <.icon name="ph-tag" class="size-4" />{gettext("Week")}
-          </dt>
-          <dd>
-            <button
-              type="button"
-              id={"receipt-week-#{@receipt.week_start}"}
-              phx-click="move_week"
-              data-role="receipt-week"
-              aria-label={gettext("Count it towards the other week")}
-              class="tag tag-grey press settle phx-click-loading:opacity-60"
-            >
-              {gettext("Week %{n}", n: Streams.week_number(@receipt.week_start))}
-              <.icon name="ph-arrows-left-right" />
-            </button>
-          </dd>
-          <dt class="flex items-center gap-2 text-[color:var(--muted)]">
-            <.icon name="ph-shopping-cart" class="size-4" />{gettext("Total")}
-          </dt>
-          <dd class="num font-semibold">
-            {Money.format(@receipt.total_amount || Decimal.new(0))} kr
-          </dd>
-        </dl>
+      <dl class="grid grid-cols-[7rem_1fr] items-center gap-y-2" style="font-size: 14.5px;">
+        <dt class="flex items-center gap-2 text-[color:var(--muted)]">
+          <.icon name="ph-calendar-blank" class="size-4" />{gettext("Date")}
+        </dt>
+        <dd>{ToreWeb.Dates.long(@receipt.date)}</dd>
+        <dt class="flex items-center gap-2 text-[color:var(--muted)]">
+          <.icon name="ph-tag" class="size-4" />{gettext("Week")}
+        </dt>
+        <dd>
+          <button
+            type="button"
+            id={"receipt-week-#{@receipt.week_start}"}
+            phx-click="move_week"
+            data-role="receipt-week"
+            aria-label={gettext("Count it towards the other week")}
+            class="tag tag-grey press settle phx-click-loading:opacity-60"
+          >
+            {gettext("Week %{n}", n: Streams.week_number(@receipt.week_start))}
+            <.icon name="ph-arrows-left-right" />
+          </button>
+        </dd>
+        <dt class="flex items-center gap-2 text-[color:var(--muted)]">
+          <.icon name="ph-shopping-cart" class="size-4" />{gettext("Total")}
+        </dt>
+        <dd class="num font-semibold">
+          {Money.format(@receipt.total_amount || Decimal.new(0))} kr
+        </dd>
+      </dl>
 
-        <p :if={@groups == []} class="mt-6 text-[color:var(--muted)]" style="font-size: 15px;">
-          {gettext("This receipt has no lines.")}
-        </p>
-        <section :for={{section, lines, subtotal} <- @groups} data-role="receipt-group" class="mt-6">
-          <div class="flex items-center justify-between">
-            <span class={"tag tag-#{ToreWeb.Look.section_tint(section)}"}>
-              {ToreWeb.Look.section_label(section)}
-            </span>
-            <span class="num text-[color:var(--muted)]" style="font-size: 13px;">
-              {ore(subtotal)}
-            </span>
-          </div>
-          <div :for={line <- lines} class="relative">
-            <button
-              type="button"
-              phx-click="pick_line"
-              phx-value-id={line.id}
-              data-role="receipt-line"
-              aria-expanded={to_string(@picking == line.id)}
-              class="row-hover press press-soft flex min-h-11 w-full items-center gap-3 rounded-[var(--r-sm)] text-left"
-              style="font-size: 14.5px;"
-            >
-              <span class="min-w-0 flex-1 truncate">
-                {line.product_name}
-                <span
-                  :if={amount(line) != ""}
-                  class="ml-1 text-[color:var(--muted)]"
-                  style="font-size: 13px;"
-                >
-                  {amount(line)}
-                </span>
-              </span>
-              <span class="num">{line.total_price && ore(line.total_price)}</span>
-            </button>
-            <div
-              :if={@picking == line.id}
-              role="listbox"
-              aria-label={gettext("Section for %{name}", name: line.product_name)}
-              class="settle mb-2 max-h-72 overflow-y-auto rounded-[var(--r-lg)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-card)]"
-            >
-              <p class="px-2 py-1 font-semibold" style="font-size: 12px;">
-                {gettext("Move to")}
-              </p>
-              <button
-                :for={option <- Tore.Recipes.Ingredient.sections()}
-                type="button"
-                role="option"
-                aria-selected={to_string(option == (line.category || "other"))}
-                phx-click="move_line"
-                phx-value-id={line.id}
-                phx-value-section={option}
-                data-role="move-to"
-                class="row-hover press press-soft flex h-9 w-full items-center justify-between rounded-[var(--r-sm)] px-2 phx-click-loading:opacity-60"
+      <p :if={@groups == []} class="mt-6 text-[color:var(--muted)]" style="font-size: 15px;">
+        {gettext("This receipt has no lines.")}
+      </p>
+      <section :for={{section, lines, subtotal} <- @groups} data-role="receipt-group" class="mt-6">
+        <div class="flex items-center justify-between">
+          <span class={"tag tag-#{ToreWeb.Look.section_tint(section)}"}>
+            {ToreWeb.Look.section_label(section)}
+          </span>
+          <span class="num text-[color:var(--muted)]" style="font-size: 13px;">
+            {ore(subtotal)}
+          </span>
+        </div>
+        <div :for={line <- lines} class="relative">
+          <button
+            type="button"
+            phx-click="pick_line"
+            phx-value-id={line.id}
+            data-role="receipt-line"
+            aria-expanded={to_string(@picking == line.id)}
+            class="row-hover press press-soft flex min-h-11 w-full items-center gap-3 rounded-[var(--r-sm)] text-left"
+            style="font-size: 14.5px;"
+          >
+            <span class="min-w-0 flex-1 truncate">
+              {line.product_name}
+              <span
+                :if={amount(line) != ""}
+                class="ml-1 text-[color:var(--muted)]"
+                style="font-size: 13px;"
               >
-                <span class={"tag tag-#{ToreWeb.Look.section_tint(option)}"}>
-                  {ToreWeb.Look.section_label(option)}
-                </span>
-                <.icon :if={option == (line.category || "other")} name="ph-check" class="size-4" />
-              </button>
-            </div>
+                {amount(line)}
+              </span>
+            </span>
+            <span class="num">{line.total_price && ore(line.total_price)}</span>
+          </button>
+          <div
+            :if={@picking == line.id}
+            role="listbox"
+            aria-label={gettext("Section for %{name}", name: line.product_name)}
+            class="settle mb-2 max-h-72 overflow-y-auto rounded-[var(--r-lg)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-card)]"
+          >
+            <p class="px-2 py-1 font-semibold" style="font-size: 12px;">
+              {gettext("Move to")}
+            </p>
+            <button
+              :for={option <- Tore.Recipes.Ingredient.sections()}
+              type="button"
+              role="option"
+              aria-selected={to_string(option == (line.category || "other"))}
+              phx-click="move_line"
+              phx-value-id={line.id}
+              phx-value-section={option}
+              data-role="move-to"
+              class="row-hover press press-soft flex h-9 w-full items-center justify-between rounded-[var(--r-sm)] px-2 phx-click-loading:opacity-60"
+            >
+              <span class={"tag tag-#{ToreWeb.Look.section_tint(option)}"}>
+                {ToreWeb.Look.section_label(option)}
+              </span>
+              <.icon :if={option == (line.category || "other")} name="ph-check" class="size-4" />
+            </button>
           </div>
-        </section>
-      </div>
-    </aside>
+        </div>
+      </section>
+    </.bottom_sheet>
     """
   end
 
