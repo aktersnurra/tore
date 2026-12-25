@@ -115,12 +115,12 @@
   inset: 0;
   z-index: 12;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 46%,#ffd98a24 0 18%,#0000 46%,#1b1650 135%);
+  background: radial-gradient(circle at 50% 46%,#ffc65a30 0 14%,#ff9d4a14 34%,#1b165033 62%,#1b1650b8 100%);
   opacity: var(--evening,0);
 }
 /* on a desk the lamp reaches what lies beside the table too */
 .tb.desk .dusk {
-  background: radial-gradient(ellipse 100% 110% at calc(50% + var(--rail)/2) 46%,#ffd98a24 0 16%,#0000 52%,#1b1650 165%);
+  background: radial-gradient(ellipse 88% 96% at calc(50% + var(--rail)/2) 46%,#ffc65a30 0 14%,#ff9d4a14 38%,#1b165038 68%,#1b1650b8 108%);
 }
 .tb:is(.inside,.reading-book) .sunlight,
 .tb:is(.inside,.reading-book) .dusk {

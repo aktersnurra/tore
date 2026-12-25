@@ -45,12 +45,12 @@ body::after {
   inset: 0;
   z-index: 39;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 40%,#ffd98a24 0 18%,#0000 55%,#1b1650 165%);
+  background: radial-gradient(circle at 50% 40%,#ffc65a26 0 14%,#ff9d4a10 40%,#1b165014 66%,#1b165099 114%);
   opacity: var(--evening,0);
 }
 @media (min-width: 64rem) {
   body::after {
-    background: radial-gradient(ellipse 100% 110% at 50% 40%,#ffd98a24 0 16%,#0000 56%,#1b1650 170%);
+    background: radial-gradient(ellipse 92% 100% at 50% 40%,#ffc65a26 0 14%,#ff9d4a10 42%,#1b16501a 70%,#1b1650a6 118%);
   }
 }
 body:has(#kitchen)::after {
