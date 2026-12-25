@@ -1656,6 +1656,318 @@ body:has(.place-plan) {
   }
 }
 
+/* Writing in it (`ToreWeb.RecipeForm`): the same pages, with a line where there's something to fill in */
+.is-writing :is(input,textarea) {
+  min-width: 0;
+  background: none;
+  color: #27183f;
+}
+.is-writing :is(input,textarea):focus-visible {
+  outline: none;
+}
+.is-writing :is(input,textarea)::placeholder {
+  color: #7f6f8c;
+}
+.is-writing .recipe-cloth {
+  padding-block: 1.6rem;
+}
+.dish-plate.is-filling > img {
+  position: absolute;
+  width: 31%;
+  height: 31%;
+  animation: lay .42s var(--ease-spring) backwards;
+}
+.dish-plate.is-filling > img:first-child:last-child {
+  width: 46%;
+  height: 46%;
+}
+.dish-plate.is-filling > :nth-child(1):not(:last-child) {
+  translate: -52% -46%;
+}
+.dish-plate.is-filling > :nth-child(2) {
+  translate: 52% -40%;
+}
+.dish-plate.is-filling > :nth-child(3) {
+  translate: 0 52%;
+}
+.dish-plate.is-filling > :nth-child(4) {
+  translate: -72% 34%;
+}
+.dish-plate.is-filling > :nth-child(5) {
+  translate: 72% 38%;
+}
+.written-title {
+  width: 100%;
+  margin-top: 1.4rem;
+  padding: .3rem 0 .45rem;
+  border-bottom: .14rem dashed #cbbdd6;
+  font: 700 1.9rem/1.2 var(--font-hand);
+}
+.is-writing :is(.written-title,.written-numbers input,.written-goods input,.written-link input):focus {
+  border-color: #2c5bd0;
+}
+.written-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+.written-chips label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 .95rem;
+  border-radius: .7rem;
+  font: 700 1rem/1 var(--font-hand);
+  cursor: pointer;
+  transition: rotate .3s var(--ease-spring),box-shadow .2s;
+}
+.written-chips label:not([class]) {
+  background: #f1ebf5;
+  color: #4d3f63;
+}
+.written-chips label:has(:checked) {
+  rotate: -2deg;
+  box-shadow: 0 0 0 .16rem #27183f;
+}
+.written-more .written-chips label:has(:checked) {
+  background: #ffd84d;
+  color: #27183f;
+}
+.written-chips :is([type="radio"],[type="checkbox"]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.written-chips label:has(:focus-visible) {
+  outline: .16rem solid #2c5bd0;
+  outline-offset: .24rem;
+}
+.written-chips > input {
+  flex: 1 1 9rem;
+  min-height: 2.5rem;
+  padding: 0 .95rem;
+  border: .12rem dashed #cbbdd6;
+  border-radius: .7rem;
+  font: 600 1rem/1 var(--font-hand);
+}
+.written-chips > input:focus {
+  border-color: #2c5bd0;
+}
+.written-numbers {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .6rem;
+  margin-top: 1.2rem;
+}
+.written-numbers label {
+  display: grid;
+  justify-items: center;
+  gap: .15rem;
+  padding: .6rem .4rem .75rem;
+  border-radius: .9rem;
+  background: #f1ebf5;
+  text-align: center;
+  cursor: text;
+}
+.written-numbers label:focus-within {
+  background: #e3ebfb;
+}
+.written-numbers input {
+  width: 100%;
+  font: 700 1.9rem/1.15 var(--font-hand);
+  text-align: center;
+}
+.written-numbers span {
+  color: #5b4c72;
+  font: 600 .95rem/1.15 var(--font-hand);
+  text-wrap: balance;
+}
+.book-goods.written-goods {
+  display: block;
+}
+.written-goods li {
+  gap: .5rem;
+  min-height: 3rem;
+}
+.written-goods i {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: .12rem dashed #cbbdd6;
+  border-radius: 50%;
+}
+.written-goods input {
+  height: 2.9rem;
+  flex: 1 1 0;
+  font-size: 1.05rem;
+}
+.written-goods input.num {
+  flex: 0 0 3.2rem;
+  width: 3.2rem;
+  font-size: 1.05rem;
+  text-align: right;
+}
+.written-goods input.num ~ input.num {
+  flex-basis: 4.3rem;
+  text-align: left;
+}
+.written-goods button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -.7rem;
+  flex: none;
+  border-radius: 50%;
+  color: #6d5f78;
+}
+.written-goods button:disabled {
+  visibility: hidden;
+}
+/* ruled, like the paper you'd write it on */
+.written-method {
+  display: block;
+  width: 100%;
+  min-height: 14rem;
+  field-sizing: content;
+  resize: none;
+  background: repeating-linear-gradient(#0000 0 1.92rem,#e3d9ec 0 2rem) local !important;
+  font-size: 1.05rem;
+  line-height: 2rem;
+}
+.written-more {
+  gap: 1rem;
+}
+.written-more .written-chips {
+  margin-top: 0;
+}
+.written-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: #6d5f78;
+}
+.written-link input {
+  flex: 1;
+  height: 2.75rem;
+  border-bottom: .1rem dashed #cbbdd6;
+}
+.written-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  padding: .8rem 1.25rem calc(env(safe-area-inset-bottom) + .9rem);
+  background: linear-gradient(#17644d,#17644d);
+  box-shadow: inset 0 .3125rem 0 #2b8568;
+}
+.written-foot .pill-lamp {
+  flex: 1;
+}
+.written-foot p {
+  flex: 1 0 100%;
+  padding-top: .3rem;
+  color: #ffd9cf;
+  font: 700 1rem/1.3 var(--font-hand);
+}
+@media (max-width: 63.99rem) {
+  /* The line to Tore gives its place to Save. */
+  body:has(#recipe-form) .kitchen-bar {
+    translate: 0 110%;
+    visibility: hidden;
+  }
+  .is-writing .book-text {
+    padding-bottom: 2rem;
+  }
+}
+@media (min-width: 64rem) {
+  .is-writing .book-dish {
+    padding-bottom: .4rem;
+  }
+  .is-writing .book-text > .written-more {
+    align-content: start;
+    padding-block: 1.2rem 1.4rem;
+  }
+  .cookbook > .written-foot {
+    grid-column: 1;
+    align-self: end;
+    padding: .8rem 3rem 1.4rem 2.2rem;
+    /* short of the fold, whose shadow lies over it */
+    background: linear-gradient(#fffdf600,#fffdf6 .8rem) 0 0/calc(100% - 2.6rem) 100% no-repeat;
+    box-shadow: none;
+  }
+  .written-foot .pill-lamp {
+    flex: 0 1 12rem;
+  }
+  .written-foot p {
+    color: #a82310;
+  }
+}
+/* The ways to a recipe that has no link */
+.recipe-ways {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .7rem;
+}
+.recipe-ways button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .4rem;
+  padding: 1rem .7rem .9rem;
+  border-radius: 1.1rem;
+  background: #a9cdf5;
+  color: #27183f;
+  font: 700 1.05rem/1.2 var(--font-hand);
+  text-wrap: balance;
+}
+.recipe-ways svg {
+  width: 6rem;
+  filter: drop-shadow(0 .12rem .12rem #14255c33);
+  transition: rotate .35s var(--ease-spring);
+}
+@media (hover: hover) {
+  .recipe-ways button:hover svg {
+    rotate: -4deg;
+  }
+}
+.part-plates .dish-choice {
+  cursor: pointer;
+}
+.part-plates .dish-choice:has(:checked) .dish-plate {
+  box-shadow: 0 0 0 .28rem #ffd84d,0 .3rem .5rem #14255c40;
+}
+.part-plates .dish-choice:has(:focus-visible) .dish-plate {
+  outline: .16rem solid #2c5bd0;
+  outline-offset: .4rem;
+}
+.part-plates .dish-choice:has(:checked)::after {
+  content: '✓';
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #17644d;
+  color: #fff;
+  font: 700 1rem/1 var(--font-hand);
+  animation: settle .3s var(--ease-spring);
+}
+.sheet:has(.part-plates) .dish-choice :is(b,small) {
+  color: var(--text);
+}
+
 /* ── Hemma: the fridge, the greens, the freezer and the cupboard, doors open ── */
 .cabinets {
   display: grid;

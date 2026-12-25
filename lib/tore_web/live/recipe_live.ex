@@ -3,6 +3,7 @@ defmodule ToreWeb.RecipeLive do
   alias Tore.Pantry.Icons
   alias Tore.Planning.State
   alias Tore.Recipes
+  alias ToreWeb.RecipeForm
 
   @sorts [:recently_added, :last_used, :alphabetical]
   @time_filters [:any, 30, 45, 60]
@@ -159,7 +160,7 @@ defmodule ToreWeb.RecipeLive do
        form: Map.put(blank_form(), field, typed),
        selected: nil,
        error: nil,
-       ingredient_rows: []
+       ingredient_rows: RecipeForm.rows([])
      )}
   end
 
@@ -185,13 +186,24 @@ defmodule ToreWeb.RecipeLive do
         case Recipes.create(socket.assigns.current_scope, attrs) do
           {:ok, recipe} ->
             Recipes.finish(socket.assigns.current_scope, recipe.id)
-            {:noreply, socket |> assign(form: nil, error: nil) |> reload_recipes()}
+
+            {:noreply,
+             socket
+             |> assign(form: nil, error: nil)
+             |> reload_recipes()
+             |> push_patch(to: ~p"/recipes?#{[id: recipe.id]}")}
 
           {:error, changeset} ->
             {:noreply, assign(socket, error: error_message(changeset))}
         end
 
       recipe ->
+        # The method it had, left as it was, isn't a new one for Tore to write steps from.
+        attrs =
+          if attrs.instructions == method(recipe),
+            do: Map.delete(attrs, :instructions),
+            else: attrs
+
         case Recipes.update(socket.assigns.current_scope, recipe, attrs) do
           {:ok, updated} ->
             if updated.instructions != recipe.instructions,
@@ -202,10 +214,7 @@ defmodule ToreWeb.RecipeLive do
                   "Its instructions were changed by hand: write its steps again from them."
                 )
 
-            {:noreply,
-             socket
-             |> assign(form: nil, selected: nil, error: nil)
-             |> reload_recipes()}
+            {:noreply, socket |> reload_recipes() |> select(recipe.id)}
 
           {:error, changeset} ->
             {:noreply, assign(socket, error: error_message(changeset))}
@@ -221,18 +230,15 @@ defmodule ToreWeb.RecipeLive do
     recipe = socket.assigns.selected
 
     rows =
-      Enum.map(recipe.recipe_ingredients, fn ri ->
-        %{
-          name: ri.ingredient.name,
-          quantity: to_string(ri.quantity || ""),
-          unit: ri.unit || ""
-        }
+      Enum.map(recipe.recipe_ingredients, fn %{ingredient: ingredient} = ri ->
+        icon = Icons.shown(ingredient.icon, ingredient.category)
+        RecipeForm.row(ingredient.name, to_string(ri.quantity || ""), ri.unit || "", icon)
       end)
 
     {:noreply,
      assign(socket,
        form: recipe_to_form(recipe),
-       ingredient_rows: rows,
+       ingredient_rows: RecipeForm.rows(rows),
        error: nil,
        show_recipe_menu: false
      )}
@@ -396,28 +402,22 @@ defmodule ToreWeb.RecipeLive do
      |> put_flash(:info, gettext("Making a picture. It shows up here when it's ready."))}
   end
 
-  def handle_event("validate", _params, socket), do: {:noreply, socket}
+  # Back to the recipe as it was, or to the book when it was a new one.
+  def handle_event("cancel_form", _, socket),
+    do: {:noreply, assign(socket, form: nil, error: nil)}
 
-  def handle_event("add_ingredient_row", _, socket) do
-    rows = socket.assigns.ingredient_rows ++ [%{name: "", quantity: "", unit: ""}]
-    {:noreply, assign(socket, ingredient_rows: rows)}
+  # What's written so far: every field is kept, so nothing is lost when a line comes or goes.
+  def handle_event("write", %{"recipe" => written} = params, socket) do
+    form =
+      Map.new(blank_form(), fn {field, blank} -> {field, written[to_string(field)] || blank} end)
+
+    rows = params |> Map.get("ingredients", %{}) |> written_rows(socket.assigns.ingredient_rows)
+    {:noreply, assign(socket, form: form, ingredient_rows: rows)}
   end
 
   def handle_event("remove_ingredient_row", %{"index" => idx}, socket) do
-    idx = String.to_integer(idx)
-    rows = List.delete_at(socket.assigns.ingredient_rows, idx)
-    {:noreply, assign(socket, ingredient_rows: rows)}
-  end
-
-  def handle_event("sync_ingredient", params, socket) do
-    rows =
-      (params["ingredients"] || %{})
-      |> Enum.sort_by(fn {k, _} -> String.to_integer(k) end)
-      |> Enum.map(fn {_, ing} ->
-        %{name: ing["name"] || "", quantity: ing["quantity"] || "", unit: ing["unit"] || ""}
-      end)
-
-    {:noreply, assign(socket, ingredient_rows: rows)}
+    rows = List.delete_at(socket.assigns.ingredient_rows, String.to_integer(idx))
+    {:noreply, assign(socket, ingredient_rows: RecipeForm.rows(rows))}
   end
 
   # pi changed a recipe, or undo put it back: what's on screen shows it as it is now.
@@ -773,7 +773,7 @@ defmodule ToreWeb.RecipeLive do
 
         <%!-- A recipe is a page over the list, down to the counter on a wide screen. --%>
         <div
-          :if={@selected}
+          :if={@selected && !@form}
           data-role="recipe-page"
           class="book-page fixed inset-0 z-[38] overflow-y-auto lg:left-[var(--rail)]"
           phx-window-keydown={!sheet(assigns) && "close"}
@@ -781,6 +781,16 @@ defmodule ToreWeb.RecipeLive do
         >
           {render_detail(assigns)}
         </div>
+
+        <RecipeForm.recipe_form
+          :if={@form}
+          form={@form}
+          rows={@ingredient_rows}
+          recipe={@selected}
+          tags={tag_options(@selected)}
+          type_label={&type_label/1}
+          error={@error}
+        />
 
         <.live_component
           :if={@selected && @before_cooking}
@@ -796,12 +806,10 @@ defmodule ToreWeb.RecipeLive do
         <.bottom_sheet
           :if={sheet = sheet(assigns)}
           id="recipe-sheet"
-          title={sheet_title(sheet, @selected)}
+          title={if sheet == :compose, do: gettext("Put together"), else: gettext("New recipe")}
           on_close="close"
         >
           <%= case sheet do %>
-            <% :form -> %>
-              {render_form(assigns)}
             <% :link -> %>
               {render_link(assigns)}
             <% :compose -> %>
@@ -813,15 +821,10 @@ defmodule ToreWeb.RecipeLive do
     """
   end
 
-  # What's open over the page: the form, a link to read, or Sätt ihop.
-  defp sheet(%{form: form}) when form != nil, do: :form
+  # What's open over the page: a link to read, or Sätt ihop.
   defp sheet(%{adding: true}), do: :link
   defp sheet(%{compose: compose}) when compose != nil, do: :compose
   defp sheet(_assigns), do: nil
-
-  defp sheet_title(:form, %{}), do: gettext("Edit recipe")
-  defp sheet_title(:compose, _), do: gettext("Put together")
-  defp sheet_title(_, _), do: gettext("New recipe")
 
   defp render_detail(assigns) do
     ~H"""
@@ -1392,25 +1395,18 @@ defmodule ToreWeb.RecipeLive do
           phx-mounted={JS.focus()}
         />
 
-        <%!-- The way out: the link typed so far comes along as the recipe's source. --%>
-        <button
-          type="submit"
-          name="write"
-          value="true"
-          formnovalidate
-          class="pill pill-quiet press w-full"
-        >
-          {gettext("Write it yourself")}
-        </button>
+        <%!-- The other ways: the link typed so far comes along as the recipe's source. --%>
+        <div class="recipe-ways">
+          <button type="submit" name="write" value="true" formnovalidate class="press">
+            <RecipeForm.way of={:write} />
+            {gettext("Write it yourself")}
+          </button>
+          <button type="button" phx-click="compose" data-role="compose" class="press">
+            <RecipeForm.way of={:compose} />
+            {gettext("Put together from other recipes")}
+          </button>
+        </div>
       </form>
-      <button
-        type="button"
-        phx-click="compose"
-        data-role="compose"
-        class="pill pill-quiet press w-full"
-      >
-        {gettext("Put together from other recipes")}
-      </button>
     </div>
     """
   end
@@ -1459,19 +1455,13 @@ defmodule ToreWeb.RecipeLive do
           </span>
         </div>
 
-        <ul class="mt-4">
-          <li :for={recipe <- @compose.options}>
-            <label class="flex cursor-pointer items-center gap-3 py-3">
-              <input
-                type="checkbox"
-                name="part_ids[]"
-                value={recipe.id}
-                class="size-5 shrink-0 accent-[color:var(--text)]"
-              />
-              <span class="min-w-0 flex-1 truncate text-[color:var(--text)]">{recipe.title}</span>
-              <span class={["tag shrink-0", "tag-#{ToreWeb.Look.tint(recipe.recipe_type)}"]}>
-                {type_label(recipe.recipe_type)}
-              </span>
+        <ul class="dish-choices part-plates mt-5">
+          <li :for={{recipe, i} <- Enum.with_index(@compose.options)} style={"--i: #{min(i, 11)}"}>
+            <label class="dish-choice press">
+              <input type="checkbox" name="part_ids[]" value={recipe.id} class="sr-only" />
+              <.plate dish={recipe} class="" />
+              <b>{recipe.title}</b>
+              <small>{type_label(recipe.recipe_type)}</small>
             </label>
           </li>
         </ul>
@@ -1484,7 +1474,7 @@ defmodule ToreWeb.RecipeLive do
         >
           {@compose.error}
         </p>
-        <div class="sticky bottom-0 -mx-5 mt-4 bg-[var(--surface)] px-5 pt-3">
+        <div class="sticky -bottom-5 -mx-5 mt-4 -mb-5 bg-[var(--surface)] px-5 pt-3 pb-5">
           <.button
             type="submit"
             variant={:primary}
@@ -1493,144 +1483,6 @@ defmodule ToreWeb.RecipeLive do
           >
             {gettext("Put together")}
           </.button>
-        </div>
-      </form>
-    </div>
-    """
-  end
-
-  defp render_form(assigns) do
-    ~H"""
-    <div>
-      <form phx-submit="save_recipe" class="space-y-5">
-        <.field name="recipe[title]" label={gettext("Title")} value={@form[:title] || ""} required />
-
-        <label class="block">
-          <span class="block mb-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-            {gettext("Type")}
-          </span>
-          <select
-            name="recipe[recipe_type]"
-            class="field w-full"
-          >
-            <option
-              :for={t <- [:meal, :baking, :component, :assembly]}
-              value={t}
-              selected={@form[:recipe_type] == to_string(t)}
-            >
-              {type_label(t)}
-            </option>
-          </select>
-        </label>
-
-        <div class="flex gap-4">
-          <div class="min-w-0 flex-1">
-            <.field
-              name="recipe[prep_time_minutes]"
-              label={gettext("Prep (min)")}
-              type="number"
-              value={to_string_or_empty(@form[:prep_time_minutes])}
-            />
-          </div>
-          <div class="min-w-0 flex-1">
-            <.field
-              name="recipe[cook_time_minutes]"
-              label={gettext("Cook (min)")}
-              type="number"
-              value={to_string_or_empty(@form[:cook_time_minutes])}
-            />
-          </div>
-        </div>
-
-        <.field
-          name="recipe[base_servings]"
-          label={gettext("Servings")}
-          type="number"
-          value={to_string_or_empty(@form[:base_servings])}
-        />
-        <.field
-          name="recipe[tags]"
-          label={gettext("Tags")}
-          value={@form[:tags] || ""}
-          placeholder={gettext("quick, batch, vegetarian")}
-        />
-        <div>
-          <span class="block mb-2 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
-            {gettext("Ingredients")}
-          </span>
-          <div class="space-y-4 sm:space-y-2">
-            <div
-              :for={{row, idx} <- Enum.with_index(@ingredient_rows)}
-              class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_2.75rem]"
-            >
-              <.field
-                id={"ingredient-#{idx}-name"}
-                name={"ingredients[#{idx}][name]"}
-                value={row.name}
-                placeholder={gettext("Ingredient")}
-                aria-label={gettext("Ingredient")}
-                phx-change="sync_ingredient"
-                phx-value-index={idx}
-                phx-debounce="blur"
-                class="max-sm:col-span-3"
-              />
-              <.field
-                id={"ingredient-#{idx}-quantity"}
-                name={"ingredients[#{idx}][quantity]"}
-                value={row.quantity}
-                placeholder={gettext("Qty")}
-                aria-label={gettext("Qty")}
-                phx-change="sync_ingredient"
-                phx-value-index={idx}
-                phx-debounce="blur"
-              />
-              <.field
-                id={"ingredient-#{idx}-unit"}
-                name={"ingredients[#{idx}][unit]"}
-                value={row.unit}
-                placeholder={gettext("Unit")}
-                aria-label={gettext("Unit")}
-                phx-change="sync_ingredient"
-                phx-value-index={idx}
-                phx-debounce="blur"
-              />
-              <button
-                type="button"
-                phx-click="remove_ingredient_row"
-                phx-value-index={idx}
-                aria-label={gettext("Remove ingredient")}
-                class="size-11 shrink-0 inline-flex items-center justify-center rounded-[var(--r-pill)] text-[color:var(--muted)] hover:text-[color:var(--danger)] hover:bg-[var(--danger-soft)]"
-              >
-                <.icon name="ph-trash" class="size-4" />
-              </button>
-            </div>
-          </div>
-          <button
-            type="button"
-            phx-click="add_ingredient_row"
-            class="pill press mt-3"
-          >
-            <.icon name="ph-plus" /> {gettext("Add ingredient")}
-          </button>
-        </div>
-        <.field
-          name="recipe[source_url]"
-          label={gettext("Source URL")}
-          value={@form[:source_url] || ""}
-        />
-
-        <.field
-          type="textarea"
-          id="recipe-instructions"
-          name="recipe[instructions]"
-          label={gettext("Instructions")}
-          rows="6"
-          value={@form[:instructions]}
-        />
-
-        <div class="sticky bottom-0 -mx-5 flex gap-2 bg-[var(--surface)] px-5 pt-3">
-          <.button type="submit" variant={:primary}>{gettext("Save")}</.button>
-          <.button variant={:ghost} phx-click="close">{gettext("Cancel")}</.button>
         </div>
       </form>
     </div>
@@ -1721,10 +1573,29 @@ defmodule ToreWeb.RecipeLive do
       prep_time_minutes: nil,
       cook_time_minutes: nil,
       base_servings: nil,
+      tag_names: [],
       tags: "",
       source_url: "",
       instructions: ""
     }
+  end
+
+  # The lines as they stand in the form. A name left as it was keeps its picture.
+  defp written_rows(lines, before) do
+    pictures = Map.new(before, &{&1.name, &1.icon})
+
+    lines
+    |> Enum.sort_by(fn {i, _} -> String.to_integer(i) end)
+    |> Enum.map(fn {_, line} ->
+      RecipeForm.row(line["name"], line["quantity"], line["unit"], pictures[line["name"]])
+    end)
+    |> RecipeForm.rows()
+  end
+
+  # The tags the app knows, and any others the recipe has.
+  defp tag_options(recipe) do
+    own = if recipe, do: Enum.map(recipe.tags, & &1.name), else: []
+    for tag <- Enum.uniq(common_tags() ++ own), do: {tag, tag_label(tag)}
   end
 
   defp recipe_to_form(recipe) do
@@ -1734,11 +1605,16 @@ defmodule ToreWeb.RecipeLive do
       prep_time_minutes: recipe.prep_time_minutes,
       cook_time_minutes: recipe.cook_time_minutes,
       base_servings: recipe.base_servings,
-      tags: recipe.tags |> Enum.map(& &1.name) |> Enum.join(", "),
+      tag_names: Enum.map(recipe.tags, & &1.name),
+      tags: "",
       source_url: recipe.source_url,
-      instructions: recipe.instructions
+      instructions: method(recipe)
     }
   end
+
+  # How it's made, in words: as it was written, or its steps, a line each.
+  defp method(%{instructions: written}) when written not in [nil, ""], do: written
+  defp method(recipe), do: recipe |> part_actions() |> Enum.join("\n")
 
   defp parse_recipe_params(params) do
     tag_names =
@@ -1766,8 +1642,8 @@ defmodule ToreWeb.RecipeLive do
       cook_time_minutes: parse_int(params["cook_time_minutes"]),
       base_servings: parse_int(params["base_servings"]),
       source_url: params["source_url"],
-      instructions: params["instructions"],
-      tags: tag_names,
+      instructions: String.replace(params["instructions"] || "", "\r\n", "\n"),
+      tags: Enum.uniq((params["tag_names"] || []) ++ tag_names),
       ingredients: ingredients
     }
   end
@@ -1857,9 +1733,6 @@ defmodule ToreWeb.RecipeLive do
   defp recipe_count_label([]), do: nil
   defp recipe_count_label([_]), do: gettext("1 recipe")
   defp recipe_count_label(list), do: gettext("%{n} recipes", n: length(list))
-
-  defp to_string_or_empty(nil), do: ""
-  defp to_string_or_empty(v), do: to_string(v)
 
   defp common_tags, do: ["quick", "batch", "base-recipe", "vegetarian", "swedish", "asian"]
 

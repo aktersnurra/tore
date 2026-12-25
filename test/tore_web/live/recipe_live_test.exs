@@ -554,12 +554,78 @@ defmodule ToreWeb.RecipeLiveTest do
       assert html =~ ~s(value="200")
     end
 
-    test "add_ingredient_row appends a blank row", %{conn: conn, user: user} do
+    test "there's always an empty line to write on, and nothing written is lost", %{
+      conn: conn,
+      user: user
+    } do
       {:ok, lv, _html} = live(authed(conn, user), "/recipes")
       render_click(lv, "new_recipe")
       lv |> form("#import-link") |> put_submitter(~s(button[name="write"])) |> render_submit()
-      html = render_click(lv, "add_ingredient_row")
-      assert html =~ ~s(placeholder="Ingrediens")
+
+      assert has_element?(lv, "#ingredient-0-name")
+      refute has_element?(lv, "#ingredient-1-name")
+
+      lv
+      |> form("#recipe-form", %{
+        "recipe" => %{"title" => "Morotssoppa", "recipe_type" => "component"},
+        "ingredients" => %{"0" => %{"name" => "morot", "quantity" => "6", "unit" => "st"}}
+      })
+      |> render_change()
+
+      lv
+      |> form("#recipe-form", %{"ingredients" => %{"1" => %{"name" => "smör"}}})
+      |> render_change()
+
+      for {id, value} <- [
+            {"ingredient-0-name", "morot"},
+            {"ingredient-0-quantity", "6"},
+            {"ingredient-1-name", "smör"},
+            {"ingredient-2-name", ""}
+          ],
+          do: assert(has_element?(lv, ~s(##{id}[value="#{value}"])))
+
+      assert has_element?(lv, ~s(input[name="recipe[title]"][value="Morotssoppa"]))
+      assert has_element?(lv, ~s(input[type="radio"][value="component"][checked]))
+      # The plate fills with what's written.
+      assert has_element?(lv, "#on-plate-carrot")
+    end
+
+    test "a recipe with steps only shows them as its method, and keeps them when saved", %{
+      conn: conn,
+      user: user
+    } do
+      {:ok, recipe} =
+        Recipes.create(home_scope(), %{
+          title: "Te",
+          recipe_type: :meal,
+          steps:
+            Jason.encode!([
+              %{"order" => 1, "action" => "Koka vattnet."},
+              %{"order" => 2, "action" => "Låt teet dra."}
+            ])
+        })
+
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
+      render_click(lv, "edit_recipe")
+
+      assert lv |> element("#recipe-instructions") |> render() =~ "Koka vattnet.\nLåt teet dra."
+
+      lv |> form("#recipe-form", %{"recipe" => %{"title" => "Grönt te"}}) |> render_submit()
+
+      # Back on the recipe, as it is now.
+      assert has_element?(lv, ~s([data-role="recipe-page"] h1), "Grönt te")
+      saved = Recipes.get!(home_scope(), recipe.id)
+      assert {saved.steps, saved.instructions} == {recipe.steps, nil}
+    end
+
+    test "Cancel goes back to the recipe", %{conn: conn, user: user} do
+      {:ok, recipe} = Recipes.create(home_scope(), %{title: "Pasta", recipe_type: :meal})
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
+      render_click(lv, "edit_recipe")
+      refute has_element?(lv, ~s([data-role="recipe-page"]))
+
+      lv |> element(".written-foot button[type=button]") |> render_click()
+      assert has_element?(lv, ~s([data-role="recipe-page"] h1), "Pasta")
     end
 
     test "remove_ingredient_row removes a row", %{conn: conn, user: user} do

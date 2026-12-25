@@ -182,6 +182,8 @@ defmodule ToreWeb.TabBarLive do
             document.querySelector("meta[name=theme-color]").content = wall
           }
           this.report()
+          this.up = () => this.el.removeAttribute("data-ducks")
+          window.addEventListener("phx:page-loading-stop", this.up)
           window.addEventListener("phx:page-loading-stop", this.report)
           window.addEventListener("tore:here", this.report)
           const tore = this.el.querySelector("#tore")
@@ -208,15 +210,17 @@ defmodule ToreWeb.TabBarLive do
           tore.addEventListener("click", () => line()?.focus())
           // Over a page he ducks behind the counter while you scroll down it, so he's never in the way of what you
           // read, and looks up again when you turn back or get to its end.
-          let last = 0
-          this.duck = () => {
-            const at = window.scrollY, end = at + innerHeight >= document.documentElement.scrollHeight - 8
+          let page = null, last = 0
+          this.duck = ({target}) => {
+            const over = target === document ? document.documentElement : target
+            if (over !== page) [page, last] = [over, 0]
+            const at = over.scrollTop, end = at + over.clientHeight >= over.scrollHeight - 8
             if (at < 40 || end || at < last - 4) this.el.removeAttribute("data-ducks")
             else if (at > last + 4) this.el.setAttribute("data-ducks", "")
             else return
             last = at
           }
-          window.addEventListener("scroll", this.duck, {passive: true})
+          document.addEventListener("scroll", this.duck, {capture: true, passive: true})
           // Said at the table: the kitchen passes it on, and shows the answer.
           this.el.addEventListener("submit", e => {
             e.preventDefault()
@@ -233,11 +237,12 @@ defmodule ToreWeb.TabBarLive do
           window.addEventListener("tore:unsaid", this.unsaid)
         },
         destroyed() {
+          window.removeEventListener("phx:page-loading-stop", this.up)
           window.removeEventListener("phx:page-loading-stop", this.report)
           window.removeEventListener("tore:here", this.report)
           window.removeEventListener("tore:mood", this.mood)
           window.removeEventListener("tore:unsaid", this.unsaid)
-          window.removeEventListener("scroll", this.duck)
+          document.removeEventListener("scroll", this.duck, {capture: true})
         }
       }
     </script>
