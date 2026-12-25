@@ -884,6 +884,9 @@
 .tb .btns:is(.six,.three) button:not(.x) {
   font-size: calc(var(--u)*3.7);
 }
+.tb .btns.six {
+  grid-template-columns: 1fr 1.32fr 1.2fr;
+}
 .tb .btns.pair {
   grid-template-columns: 1fr 1fr;
 }
