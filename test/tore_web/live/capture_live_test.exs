@@ -759,7 +759,7 @@ defmodule ToreWeb.CaptureLiveTest do
       store_pick([:open_shop])
       {:ok, lv, _html} = live(conn, ~p"/capture")
 
-      assert {:error, {:live_redirect, %{to: "/shop"}}} =
+      assert {:error, {:live_redirect, %{to: "/today?at=shop"}}} =
                lv |> element(~s([data-role="swap"]), "Inköpslistan") |> render_click()
     end
 

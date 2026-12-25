@@ -118,6 +118,7 @@ export const shop = (k) => {
           ? "Allt är med. Vi ses hemma."
           : "Listan är tom.",
       ),
+      el("button.sun", { onclick: () => page.go("/shop?scan=1") }, "Skanna"),
     );
   };
   const tell = (text, act, fn, { busy, shut } = {}) => {
@@ -238,10 +239,15 @@ export const shop = (k) => {
   };
 
   const strip = el(
-    "div.strip",
+    "div.strip.till-strip",
     {},
     till,
-    el("div.two", {}, write, el("button", { onclick: () => k.leave() }, "Till bordet")),
+    el(
+      "div.two",
+      {},
+      write,
+      el("div.ways", {}, el("button", { onclick: () => k.leave() }, "Bordet"), k.asList("/shop")),
+    ),
     bag,
   );
 

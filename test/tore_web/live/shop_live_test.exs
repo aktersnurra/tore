@@ -299,7 +299,7 @@ defmodule ToreWeb.ShopLiveTest do
     test "are linked from an empty list too, beside what's at home", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/shop")
       assert has_element?(view, ~s(a[data-role="to-deals"][href="/deals"]))
-      assert has_element?(view, ~s(a[data-role="to-pantry"][href="/pantry"]))
+      assert has_element?(view, ~s(a[data-role="to-pantry"][href="/today?at=home"]))
     end
   end
 

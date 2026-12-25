@@ -71,6 +71,16 @@ defmodule ToreWeb.KitchenLiveTest do
     assert [%{"id" => ^key, "name" => "Soppa", "min" => 30}] = data(view, "dishes")
   end
 
+  test "opens in the room its address names, and nowhere for any other", %{conn: conn} do
+    for {at, room} <- [{"shop", "shop"}, {"home", "home"}] do
+      {:ok, lv, _html} = live(conn, ~p"/today?at=#{at}")
+      assert has_element?(lv, ~s(#kitchen[data-at="#{room}"]))
+    end
+
+    {:ok, lv, _html} = live(conn, ~p"/today?at=cellar")
+    refute has_element?(lv, "#kitchen[data-at]")
+  end
+
   test "two plates change places, and Ångra puts them back", %{conn: conn} do
     soup = plan(dish("Soppa"), day(0))
     stew = plan(dish("Gryta"), day(3))

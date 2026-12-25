@@ -1113,7 +1113,7 @@ defmodule ToreWeb.RecipeLive do
           <div :if={@selected.recipe_ingredients != []} data-role="at-home">
             <dt>
               <.link
-                navigate={~p"/pantry"}
+                navigate={~p"/today?at=home"}
                 data-role="to-pantry"
                 class="press flex items-center gap-2 hover:underline"
               >
@@ -1138,7 +1138,7 @@ defmodule ToreWeb.RecipeLive do
               <.link
                 :if={@home_added}
                 id="home-added"
-                navigate={~p"/shop"}
+                navigate={~p"/today?at=shop"}
                 class="settle inline-flex items-center gap-1 font-semibold text-[color:var(--done)]"
               >
                 <.icon name="ph-check" class="size-4" /> {gettext("On the list")}

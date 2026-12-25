@@ -275,7 +275,8 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
   background: var(--surface); color: var(--text);
   transition: border-color var(--dur-fast) var(--ease-out);
 }
-.field:focus-within { border-color: var(--tag-blue-ink); }
+.add-line .field { border-color: transparent; box-shadow: var(--shadow-card); }
+.field:focus-within, .add-line .field:focus-within { border-color: var(--tag-blue-ink); }
 .field.field-invalid { border-color: var(--danger); }
 /* No fill mode: once the green has faded it's whatever the field is then, blue if still typing. */
 .field.saved-flash { animation: field-saved 1.6s var(--ease-out); }

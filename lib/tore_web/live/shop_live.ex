@@ -9,7 +9,7 @@ defmodule ToreWeb.ShopLive do
   alias Phoenix.PubSub
   alias ToreWeb.ReceiptPhoto
 
-  def mount(_params, session, socket) do
+  def mount(params, session, socket) do
     week_start = Tore.Streams.monday(Tore.Clock.today())
     scope = socket.assigns.current_scope
     list_id = Tore.Streams.shop_list(scope, week_start)
@@ -36,13 +36,17 @@ defmodule ToreWeb.ShopLive do
        spending: ToreWeb.Spending.load(scope),
        section_order: Shop.Walk.order(scope),
        scanning: false,
-       scanner: nil,
+       scanner: params["scan"] && new_scanner(),
+       # Opened from the shop in the kitchen just to scan: shutting it goes back there.
+       scan_only: params["scan"] != nil,
        making_list: false
      )
      |> ToreWeb.PiReply.init()
      |> assign_dinners()
      |> ReceiptPhoto.allow(&handle_progress/3)}
   end
+
+  defp new_scanner, do: %{lines: [], asking: nil, busy: false, camera: :ok}
 
   def handle_progress(:receipt_photo, entry, socket) do
     case ReceiptPhoto.read(socket, entry) do
@@ -200,7 +204,10 @@ defmodule ToreWeb.ShopLive do
 
   # The barcode scanner: a line per pack scanned, newest first, each with Undo.
   def handle_event("open_scanner", _params, socket),
-    do: {:noreply, assign(socket, scanner: %{lines: [], asking: nil, busy: false, camera: :ok})}
+    do: {:noreply, assign(socket, scanner: new_scanner())}
+
+  def handle_event("close_scanner", _params, %{assigns: %{scan_only: true}} = socket),
+    do: {:noreply, push_navigate(socket, to: ~p"/today?at=shop")}
 
   def handle_event("close_scanner", _params, socket), do: {:noreply, assign(socket, scanner: nil)}
 
@@ -368,7 +375,7 @@ defmodule ToreWeb.ShopLive do
       current_user={@current_user}
     >
       <.page max_width={:xl}>
-        <.place thing={:shop} title={gettext("Shop")}>
+        <.place thing={:shop} title={gettext("Shop")} back={[navigate: ~p"/today?at=shop"]}>
           <:actions :if={@total > 0}>
             <.page_menu id="shop-menu">
               <.menu_item menu="shop-menu" icon="ph-file-text" event="export_list">
@@ -386,7 +393,7 @@ defmodule ToreWeb.ShopLive do
                they buy is on offer and not on the list yet; a phone has room for the number only,
                and the label says what it counts. --%>
           <div class="mt-6 flex flex-wrap gap-2">
-            <.link navigate={~p"/pantry"} data-role="to-pantry" class="pill press">
+            <.link navigate={~p"/today?at=home"} data-role="to-pantry" class="pill press">
               <.thing name={:home} />
               {gettext("At home")}
             </.link>
@@ -422,7 +429,7 @@ defmodule ToreWeb.ShopLive do
               <form
                 id="add-item"
                 phx-submit="add_item"
-                class="pb-2"
+                class="add-line pb-2"
               >
                 <.field
                   id="add-item-name"

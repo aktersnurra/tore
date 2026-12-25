@@ -13,25 +13,27 @@ const PLACES = {
   recipes: [1, 0],
 }
 
-const placeOf = path =>
-  path === "/today" || path.endsWith("/cook") ? "table"
+const placeOf = ({pathname: path, searchParams}) =>
+  path === "/today" || path.endsWith("/cook") ? searchParams.get("at") || "table"
   : path === "/pantry" ? "home"
   : path === "/prep" ? "plan"
   : path.split("/")[1]
 
 const root = document.documentElement
-let here = placeOf(location.pathname), next = here
+let here = placeOf(new URL(location.href)), next = here
 
 window.addEventListener("phx:page-loading-start", e => {
-  if (e.detail.to) next = placeOf(new URL(e.detail.to, location.href).pathname)
+  if (e.detail.to) next = placeOf(new URL(e.detail.to, location.href))
 })
+// Inside the kitchen you walk without a page changing (./kitchen_hook.js).
+window.addEventListener("tore:here", () => { here = next = placeOf(new URL(location.href)) })
 
 // Sets off for the page about to be shown. Answers what to do when it's there.
 export const setOff = () => {
   const was = here, from = PLACES[was], to = PLACES[next]
   here = next
   if (!from || !to || from === to) return () => {}
-  root.dataset.walk = ""
+  root.dataset.walk = next
   // One way at a time: on a slant there'd be nothing in the corners.
   const across = Math.sign(to[0] - from[0])
   root.style.setProperty("--walk-x", across)

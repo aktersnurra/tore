@@ -7,6 +7,9 @@ defmodule ToreWeb.TabBarLive do
   a field and the answer comes on the table; on the other pages it opens the chat
   (`ToreWeb.CaptureLive`) over the page.
 
+  Shop and what's at home are rooms in the kitchen (`/today?at=shop`): from the table you walk there
+  without a page being fetched (`data-at`, `assets/js/kitchen_hook.js`).
+
   Going to a place is a walk there with its thing in hand (`assets/js/walk.js`).
 
   It is a sticky LiveView in `Layouts.tab_bar`, so it survives live navigation. It isn't routed, so
@@ -21,19 +24,22 @@ defmodule ToreWeb.TabBarLive do
     with {user, _scope} <- Tore.Accounts.get_session(user_id),
          do: Gettext.put_locale(ToreWeb.Gettext, user.locale)
 
-    {:ok, assign(socket, path: "/", return_to: "/"), layout: false}
+    {:ok, assign(socket, path: "/", at: nil, return_to: "/"), layout: false}
   end
 
   @impl true
-  def handle_event("here", %{"path" => path} = here, socket) when is_binary(path),
-    do: {:noreply, assign(socket, path: path, return_to: path <> (here["search"] || ""))}
+  def handle_event("here", %{"path" => path} = here, socket) when is_binary(path) do
+    search = here["search"] || ""
+    at = search |> String.trim_leading("?") |> URI.decode_query() |> Map.get("at")
+    {:noreply, assign(socket, path: path, at: at, return_to: path <> search)}
+  end
 
   # Everything but the table, in the order you'd reach for it.
   defp places(return_to) do
     [
       {:plan, ~p"/plan", gettext("Plan")},
-      {:shop, ~p"/shop", gettext("Shop")},
-      {:home, ~p"/pantry", gettext("At home")},
+      {:shop, ~p"/today?at=shop", gettext("Shop")},
+      {:home, ~p"/today?at=home", gettext("At home")},
       {:recipes, ~p"/recipes", gettext("Recipes")},
       {:deals, ~p"/deals", gettext("Offers")},
       {:budget, ~p"/budget", gettext("Weekly budget")},
@@ -42,12 +48,21 @@ defmodule ToreWeb.TabBarLive do
     ]
   end
 
-  # Prep belongs to the week's plan, and a recipe's pages to Recipes.
-  defp current?(:table, path), do: kitchen?(path)
-  defp current?(:plan, path), do: path in ["/plan", "/prep"]
-  defp current?(:home, path), do: path == "/pantry"
-  defp current?(:chats, path), do: path == "/capture"
-  defp current?(place, path), do: String.starts_with?(path, "/#{place}") and not kitchen?(path)
+  # Prep belongs to the week's plan, and a recipe's pages to Recipes. A room in the kitchen is the
+  # place its list is.
+  defp current?(place, "/today", at) when at in ["shop", "home"], do: place == String.to_atom(at)
+  defp current?(:table, path, _at), do: kitchen?(path)
+  defp current?(:plan, path, _at), do: path in ["/plan", "/prep"]
+  defp current?(:home, path, _at), do: path == "/pantry"
+  defp current?(:chats, path, _at), do: path == "/capture"
+
+  defp current?(place, path, _at),
+    do: String.starts_with?(path, "/#{place}") and not kitchen?(path)
+
+  # The kitchen's own rooms, for the kitchen to walk to when it's the page on screen.
+  defp room(:table), do: ""
+  defp room(place) when place in [:shop, :home], do: to_string(place)
+  defp room(_place), do: nil
 
   defp kitchen?(path), do: path == "/today" or String.ends_with?(path, "/cook")
 
@@ -78,14 +93,15 @@ defmodule ToreWeb.TabBarLive do
     >
       <.link
         navigate={~p"/today"}
-        aria-current={@at_table && "page"}
+        aria-current={current?(:table, @path, @at) && "page"}
+        data-at={room(:table)}
         data-role="tab-table"
         class="bar-thing press"
       >
         <.thing name={:table} />
         <span class="tab-label">{gettext("The table")}</span>
       </.link>
-      <.standing :for={place <- Enum.take(@places, 4)} place={place} path={@path} />
+      <.standing :for={place <- Enum.take(@places, 4)} place={place} path={@path} at={@at} />
       <%!-- At the table you say it here; elsewhere the chat opens over the page. --%>
       <form :if={@at_table} id="tell" data-role="tell" class="bar-tell">
         <input
@@ -107,7 +123,7 @@ defmodule ToreWeb.TabBarLive do
       >
         {gettext("Tell Tore")}
       </.link>
-      <.standing :for={place <- Enum.drop(@places, 4)} place={place} path={@path} />
+      <.standing :for={place <- Enum.drop(@places, 4)} place={place} path={@path} at={@at} />
       <button
         type="button"
         id="open-drawer"
@@ -136,7 +152,8 @@ defmodule ToreWeb.TabBarLive do
         <.link
           :for={{name, href, label} <- @places}
           navigate={href}
-          aria-current={current?(name, @path) && "page"}
+          aria-current={current?(name, @path, @at) && "page"}
+          data-at={room(name)}
           data-role={"menu-#{name}"}
           class="press"
         >
@@ -160,6 +177,7 @@ defmodule ToreWeb.TabBarLive do
           }
           this.report()
           window.addEventListener("phx:page-loading-stop", this.report)
+          window.addEventListener("tore:here", this.report)
           // Said at the table: the kitchen passes it on, and shows the answer.
           this.el.addEventListener("submit", e => {
             e.preventDefault()
@@ -173,6 +191,7 @@ defmodule ToreWeb.TabBarLive do
         },
         destroyed() {
           window.removeEventListener("phx:page-loading-stop", this.report)
+          window.removeEventListener("tore:here", this.report)
         }
       }
     </script>
@@ -181,6 +200,7 @@ defmodule ToreWeb.TabBarLive do
 
   attr :place, :any, required: true
   attr :path, :string, required: true
+  attr :at, :string, required: true
 
   # A place's thing standing on the counter, where there's room for it.
   defp standing(%{place: {name, href, label}} = assigns) do
@@ -189,7 +209,8 @@ defmodule ToreWeb.TabBarLive do
     ~H"""
     <.link
       navigate={@href}
-      aria-current={current?(@name, @path) && "page"}
+      aria-current={current?(@name, @path, @at) && "page"}
+      data-at={room(@name)}
       data-role={"stands-#{@name}"}
       class="bar-thing only-wide press"
     >

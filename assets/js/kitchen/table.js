@@ -621,6 +621,7 @@ export const mount = (root, page) => {
     near.remove();
     look();
     page.busy(!!stove);
+    page.at(null);
   };
   const lift = (key) => {
     plates[key].classList.add("mine");
@@ -1172,6 +1173,7 @@ export const mount = (root, page) => {
     if (open) home();
     lean0("home", "inside");
     larder.open();
+    page.at("home");
   };
 
   /* ---- the recipe book: every dish as a plate on the rack ---- */
@@ -1331,6 +1333,7 @@ export const mount = (root, page) => {
     if (open) home();
     lean0("bag", "inside");
     stall.open();
+    page.at("shop");
   };
   cam.prepend(counterTop);
   cam.append(bag);
@@ -1411,6 +1414,8 @@ export const mount = (root, page) => {
     emptyPan,
     fly,
     shop: () => shop(),
+    // The same things as a plain list, where they can be changed and added to.
+    asList: (href) => el("button", { "aria-label": "Visa som lista", onclick: () => page.go(href) }, "Lista"),
     find: find0,
     leave: home,
     photo: () =>
@@ -1453,8 +1458,25 @@ export const mount = (root, page) => {
     lay(on ? on.key : days[0].key, on ? null : first.dish);
   }
 
+  /* ---- the shop or the shelves, asked for from the counter or by the address; answers whether it could ---- */
+  const room = (to) => {
+    if (stove) return false;
+    if (to !== (stall.on ? "shop" : larder.on ? "home" : null) || (!to && open)) {
+      to === "shop" ? shop() : to === "home" ? enter() : home();
+    }
+    return true;
+  };
+  // Come straight to a room, you're there already.
+  if (root.dataset.at) {
+    cam.style.transition = "none";
+    room(root.dataset.at);
+    void cam.offsetWidth;
+    cam.style.transition = "";
+  }
+
   return {
     tell,
+    room,
     home: () => stove || home(),
     update() {
       scene = page.read("scene");

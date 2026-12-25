@@ -35,7 +35,7 @@ defmodule ToreWeb.HomeControllerTest do
       household_id: 1
     )
 
-    assert conn |> get(~p"/") |> redirected_to() == ~p"/shop"
+    assert conn |> get(~p"/") |> redirected_to() == ~p"/today?at=shop"
     # A fresh pick starts no new one.
     assert pi_records(log) == []
   end
@@ -45,7 +45,7 @@ defmodule ToreWeb.HomeControllerTest do
     pi_log: log
   } do
     opened = conn |> get(~p"/") |> redirected_to()
-    assert opened in [~p"/today", ~p"/shop", ~p"/plan"]
+    assert opened in [~p"/today", ~p"/today?at=shop", ~p"/plan"]
 
     assert Enum.any?(
              pi_records(log),

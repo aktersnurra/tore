@@ -254,7 +254,7 @@ defmodule ToreWeb.PantryLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page max_width={:xl}>
-        <.place thing={:home} title={gettext("At home")}>
+        <.place thing={:home} title={gettext("At home")} back={[navigate: ~p"/today?at=home"]}>
           <p class="num">{count_line(@kept, @soon)}</p>
         </.place>
 
@@ -264,6 +264,7 @@ defmodule ToreWeb.PantryLive do
             id="put-away"
             phx-submit="put_away"
             phx-hook=".ClearOnSubmit"
+            class="add-line"
           >
             <.field
               id="put-away-name"

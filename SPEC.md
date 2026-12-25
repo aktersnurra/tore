@@ -1015,7 +1015,7 @@ asking when more than one matches.
 Above the input sit up to three quick swaps from the stored home pick. A swap opens a screen or
 sends its request.
 
-### Shop (`/shop`)
+### Shop (`/today?at=shop`, as a list `/shop`)
 
 The reliability anchor. Manual add always works. The list is built from the week's plan when
 someone asks (the "Make the list" swap, or the chat), never behind their back: building replaces

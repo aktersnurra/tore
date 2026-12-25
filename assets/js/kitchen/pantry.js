@@ -201,7 +201,7 @@ export const pantry = (k) => {
       look(z[0] + z[2] / 2, -RY + z[1] + z[3] / 2, s, 0, -12);
     }
     for (const p in zones) zones[p].classList.toggle("now", at1 === p);
-    out.textContent = z ? "Se allt" : "Till bordet";
+    out.textContent = z ? "Se allt" : "Bordet";
     if (!quiet) greet();
   };
   const lean = (p) => {
@@ -360,7 +360,7 @@ export const pantry = (k) => {
       onclick: () => k.inPan.length ? k.emptyPan() : tell("Dra hit det du vill laga av."),
     }),
     cook = el("button.sun", { onclick: () => k.find() }),
-    out = el("button", { onclick: () => at1 ? lean(null) : k.leave() }, "Till bordet"),
+    out = el("button", { onclick: () => at1 ? lean(null) : k.leave() }, "Bordet"),
     bag = el(
       "button.bag",
       { "aria-label": "Påsen, till inköpslistan", onclick: () => k.shop() },
@@ -368,7 +368,13 @@ export const pantry = (k) => {
       el("span.paper"),
       el("b.slip", {}, "Köp ny"),
     );
-  const strip = el("div.strip", {}, pan, el("div.two", {}, cook, out), bag);
+  const strip = el(
+    "div.strip",
+    {},
+    pan,
+    el("div.two", {}, cook, el("div.ways", {}, out, k.asList("/pantry"))),
+    bag,
+  );
   const fry = () => {
     pan.replaceChildren(
       el("span.iron"),

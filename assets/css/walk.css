@@ -69,6 +69,11 @@ html[data-walk]::view-transition-new(root) {
   view-transition-name: var(--as);
   view-transition-class: thing;
 }
+/* In the kitchen's own shop it's the bag you pack. */
+.tb .till-strip .bag {
+  view-transition-name: thing-shop;
+  view-transition-class: thing;
+}
 @media (min-width: 64rem) {
   .kitchen-drawer[data-open] .carried {
     view-transition-name: none;
@@ -107,11 +112,13 @@ html[data-walk]::view-transition-new(*.thing):only-child {
   }
 }
 
-/* The table isn't carried: the little one grows into it, and is there again when you leave. */
-html[data-walk]::view-transition-old(thing-table):only-child {
+/* The table isn't carried, nor the shelves: the little one grows into it, and is there again when you leave. */
+html[data-walk]::view-transition-old(thing-table):only-child,
+html[data-walk="home"]::view-transition-old(thing-home):only-child {
   animation: into-table .45s ease-in both;
 }
-html[data-walk]::view-transition-new(thing-table):only-child {
+html[data-walk]::view-transition-new(thing-table):only-child,
+html[data-walk]:not([data-walk="home"])::view-transition-new(thing-home):only-child {
   animation: from-table .5s .12s cubic-bezier(.3,1.5,.5,1) both;
 }
 @keyframes into-table {
@@ -127,7 +134,9 @@ html[data-walk]::view-transition-new(thing-table):only-child {
 }
 
 /* While it's away, its print is left where it stood. */
-body:has(#kitchen) :is(#tab-bar,#drawer) [data-thing="table"],
+body:has(#kitchen:not(.inside)) :is(#tab-bar,#drawer) [data-thing="table"],
+body:has(.till-strip) :is(#tab-bar,#drawer) [data-thing="shop"],
+body:has(#kitchen.inside):not(:has(.till-strip)) :is(#tab-bar,#drawer) [data-thing="home"],
 body:has(.place-plan .place-thing) :is(#tab-bar,#drawer) [data-thing="plan"],
 body:has(.place-shop .place-thing) :is(#tab-bar,#drawer) [data-thing="shop"],
 body:has(.place-home .place-thing) :is(#tab-bar,#drawer) [data-thing="home"],
@@ -138,7 +147,9 @@ body:has(.place-settings .place-thing) :is(#tab-bar,#drawer) [data-thing="settin
   view-transition-name: none;
 }
 @media (min-width: 64rem) {
-  body:has(#kitchen) #tab-bar [data-thing="table"],
+  body:has(#kitchen:not(.inside)) #tab-bar [data-thing="table"],
+  body:has(.till-strip) #tab-bar [data-thing="shop"],
+  body:has(#kitchen.inside):not(:has(.till-strip)) #tab-bar [data-thing="home"],
   body:has(.place-plan .place-thing) #tab-bar [data-thing="plan"],
   body:has(.place-shop .place-thing) #tab-bar [data-thing="shop"],
   body:has(.place-home .place-thing) #tab-bar [data-thing="home"],

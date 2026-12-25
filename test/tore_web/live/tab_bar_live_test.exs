@@ -37,6 +37,18 @@ defmodule ToreWeb.TabBarLiveTest do
     refute has_element?(bar(view), ~s([data-role="tab-table"][aria-current]))
   end
 
+  test "a room in the kitchen is the place its list is", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/today")
+
+    for {at, place} <- [{"shop", "shop"}, {"home", "home"}] do
+      render_hook(bar(view), "here", %{"path" => "/today", "search" => "?at=#{at}"})
+      assert has_element?(bar(view), ~s([data-role="stands-#{place}"][aria-current="page"]))
+      refute has_element?(bar(view), ~s([data-role="tab-table"][aria-current]))
+      # Tore is still told on the spot.
+      assert has_element?(bar(view), "#tell")
+    end
+  end
+
   test "Tore opens the chat over the page, which it returns to, query string and all", %{
     conn: conn
   } do
@@ -54,8 +66,8 @@ defmodule ToreWeb.TabBarLiveTest do
 
       for {name, href} <- [
             plan: "/plan",
-            shop: "/shop",
-            home: "/pantry",
+            shop: "/today?at=shop",
+            home: "/today?at=home",
             recipes: "/recipes",
             deals: "/deals",
             budget: "/budget",
@@ -98,7 +110,7 @@ defmodule ToreWeb.TabBarLiveTest do
       |> Floki.parse_fragment!()
 
     assert Floki.attribute(counter, "a", "href") ==
-             ~w(/today /plan /shop /pantry /recipes /capture?return_to=%2Frecipes /deals /budget
+             ~w(/today /plan /today?at=shop /today?at=home /recipes /capture?return_to=%2Frecipes /deals /budget
                 /capture?return_to=%2Frecipes /settings)
 
     assert [_where_you_are] = Floki.find(counter, ~s([data-role="stands-recipes"][aria-current]))

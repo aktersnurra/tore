@@ -9,6 +9,10 @@ defmodule ToreWeb.KitchenLive do
   done with an event; the answer is the scene read again, so a change from another phone, from pi
   or from Plan arrives the same way.
 
+  The shop and the shelves are rooms in it, each with an address, `/today?at=shop` and `?at=home`:
+  the counter's things lead there, and the browser keeps the address as you walk about
+  (`assets/js/kitchen_hook.js`). What they hold as a plain list is `/shop` and `/pantry`.
+
   `/recipes/:id/cook` is the same page with that dish laid for cooking (`data-lay`), whether it's on
   the plan or not.
   """
@@ -43,7 +47,8 @@ defmodule ToreWeb.KitchenLive do
         lay: nil,
         undo: nil,
         bought: %{},
-        cooked: nil
+        cooked: nil,
+        at: if(params["at"] in ~w(shop home), do: params["at"])
       )
       |> PiReply.init()
       |> ReceiptPhoto.allow(&handle_progress/3)
@@ -54,6 +59,10 @@ defmodule ToreWeb.KitchenLive do
 
     {:ok, socket}
   end
+
+  # Which room you're in is the browser's to know.
+  @impl true
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
   # The dish to cook, from a recipe's Laga: laid at once, on the table for this visit only.
   defp lay(socket, %{"id" => id} = params) do
@@ -485,6 +494,7 @@ defmodule ToreWeb.KitchenLive do
       phx-update="ignore"
       data-scene={Jason.encode!(@scene)}
       data-dishes={Jason.encode!(@dishes)}
+      data-at={@at}
       data-lay={
         @lay && Jason.encode!(%{dish: Kitchen.key(@lay.recipe, @lay.servings), from: @lay.from})
       }

@@ -60,6 +60,17 @@ slot keys `sat_dinner`, `sat_lunch`, `sat_bake`). The scene names them after the
 - A bake counts on the list, last of its day, and in the week's expected cost. The weekly plan and
   Plan's empty days never suggest one.
 
+## Rooms
+
+The shelves and the shop are rooms beside the table, and the one way in to both: `/today?at=home` and `/today?at=shop`,
+from the counter, the drawer, a recipe and the app's first page. From the table you walk there with no page fetched, and
+the address follows (`assets/js/kitchen_hook.js`): a reload stays in the room, and the browser's back is the table.
+
+- **Bordet** goes back to the table. On a laptop the counter stands below and marks the room you're in.
+- **Lista** shows the same things as a plain list (`/pantry`, `/shop`), where they're added to and changed, with ‹ back.
+- From another page the room comes in the way it lies, and its thing comes along (`walk.js`): the bag lands as the bag you
+  pack, the jars grow into the shelves.
+
 ## The pantry
 
 You look up from the table and the doors swing open (`assets/js/kitchen/pantry.js`). Everything at
@@ -95,6 +106,8 @@ store (`Tore.Shop.Walk`), each with its label on the shelf's edge.
 - **The slip in the till** says what the week has cost of its budget. Pulled out it says where the week lands and what
   the month has cost (`Tore.Kitchen.till/1`, asked for only then: it prices the week's plan), and leads to a receipt's
   photo, the offers and Veckobudget. What Tore says of a receipt comes on the line over the stall.
+- **Skanna** opens the barcode scanner (`/shop?scan=1`); shutting it is back at the stall.
+
 ## A recipe as moves
 
 `Tore.Recipes.Moves`. A recipe is a list of parts, one per component, each a list of steps:

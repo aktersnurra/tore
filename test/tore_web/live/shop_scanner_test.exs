@@ -92,6 +92,12 @@ defmodule ToreWeb.ShopScannerTest do
     assert render(view) =~ "Tore kommer inte åt kameran"
   end
 
+  test "opened from the kitchen just to scan, closing it goes back there", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/shop?scan=1")
+    view |> element("button[phx-click=close_scanner]") |> render_click()
+    assert_redirect(view, "/today?at=shop")
+  end
+
   test "closing the scanner takes it away", %{conn: conn} do
     view = open(conn)
     view |> element("button[phx-click=close_scanner]") |> render_click()

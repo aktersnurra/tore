@@ -88,7 +88,7 @@ defmodule Tore.Home do
   @spec path(screen()) :: String.t()
   def path(:today), do: "/today"
   def path(:plan), do: "/plan"
-  def path(:shop), do: "/shop"
+  def path(:shop), do: "/today?at=shop"
 
   # ----- reading the pick ------------------------------------------------------------------
 

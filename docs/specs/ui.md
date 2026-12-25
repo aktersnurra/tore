@@ -161,8 +161,10 @@ places:
 ```md
 /              → The stored pick's screen (redirect)
 /today         → Bordet, the table (kitchen.md)
+/today?at=shop → Inköp, the stall: where the counter, the drawer and every link to Shop lead
+/today?at=home → Hemma, the shelves: likewise
 /plan          → Plan, the week and the month
-/shop          → Shop, with this month's spending under the list
+/shop          → Inköp as a list, with this month's spending under it, from the stall's Lista
 /recipes       → Recipes
 /capture       → Tore's chat (presents as a sheet)
 /settings      → Settings: the grouped list
@@ -174,7 +176,7 @@ places:
 /recipes?type= → Recipes on one collection, for a link to it
 /recipes/:id/cook → The table with this dish laid, ready for the stove
 /recipes/:id/cards → The same steps as plain cards, from the recipe's ⋯
-/pantry        → Hemma: what's at home, from the drawer and the At home rows
+/pantry        → Hemma as a list, from the shelves' Lista
 ```
 
 Removed on 2026-11-15: the review page (recipes save straight away with undo), the pantry

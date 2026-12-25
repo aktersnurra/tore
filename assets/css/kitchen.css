@@ -1683,6 +1683,14 @@
 .tb .two button:active {
   scale: .95;
 }
+.tb .ways {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--u)*1.5);
+}
+.tb .ways button:last-child {
+  padding-inline: calc(var(--u)*3.4);
+}
 .tb .two .sun {
   background: var(--sun);
 }
