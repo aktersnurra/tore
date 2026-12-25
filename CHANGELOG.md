@@ -37,6 +37,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - The shop's counter has a slip with what the week has cost of its budget. Pulled out, it says where the week lands, and takes a receipt's photo without leaving the kitchen. What's on offer wears its price.
 - A picture bank every household shares (`Tore.PictureBank`, new migration): what no picture fits is drawn once by pi (the nightly `draw_foods` job, at most once a week in a household; MCP `picture_bank` and `draw_food` for someone's own Claude) and is there for everyone after. A dish is drawn out of the pieces the bank has, and leaves its new ones there.
 - 31 more pictures came with the app: leek, beetroot, soy and other foods, and what isn't eaten, such as dish soap and toilet paper, which used to show a jam jar.
+- The kinds of recipe (All, Dinner, Baking, Sauces & sides, Assemblies) stand side by side at the top of Recipes and stay in sight down the page; a kind was only reached by scrolling to its shelf.
 - The laptop has no sidebar any more: every place stands on the counter at the foot of the screen, with the line to Tore in the middle. This week, favourites and collections were lists in the sidebar; the table, Plan and Recipes have them.
 - Going to a page is a walk: it slides the way the place lies from the table, and its thing is carried there from the counter or the drawer. Each thing has a small move of its own.
 - Plan lays the week on the tablecloth: seven plates with a place card each, lunches and baking on small plates beside. The month is a calendar's page.

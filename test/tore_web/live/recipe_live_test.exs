@@ -345,6 +345,14 @@ defmodule ToreWeb.RecipeLiveTest do
       assert html =~ "Kanelbullar"
       refute html =~ recipe.title
       assert has_element?(lv, ~s([data-collection="baking"][aria-selected="true"]))
+
+      # Every kind stays where it was, with how many it has.
+      assert has_element?(lv, ~s([data-collection="meal"] .num), "1")
+      assert has_element?(lv, ~s([data-collection="assembly"] .num), "0")
+
+      html = lv |> element(~s([data-collection="all"])) |> render_click()
+      assert html =~ "Kanelbullar"
+      assert html =~ recipe.title
     end
   end
 

@@ -1866,7 +1866,9 @@ Borrowed from Notion's structure, and since 2026-11-18 its look too (Papper, §4
 - **Collections** are Dinner, Baking, Sauces & sides and Assemblies, each with a Phosphor
   icon and a tag colour (orange, yellow, green, blue). Recipes groups by them under their
   tags, in a Gallery (two to a row, 4:5 pictures, the name and time on the picture) or a List (one line
-  each); a tag shows its collection alone. The view chosen is remembered per person. Only
+  each); the kinds stand side by side at the head of the page, each with
+  its picture and how many there are, and stay in sight down the shelves: one tap shows that kind
+  alone, All shows them all (2026-12-25). The view chosen is remembered per person. Only
   dinners are planned or suggested for a day.
 - **Every dish has an icon**, read from its name (Swedish or English) and otherwise its
   collection's; no model is asked (`ToreWeb.Look.icon/1`). No emoji anywhere.

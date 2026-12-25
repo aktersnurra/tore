@@ -1394,6 +1394,109 @@ body:has(.place-plan) {
 }
 
 /* ── Recept: the plates on their shelves, the book's list of them, and the book open ── */
+/* The kinds of recipe, side by side at the head of the shelves and in sight all the way down */
+.recipe-kinds {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + .5rem);
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: .2rem;
+  margin: 1.1rem -.25rem 0;
+  padding: .3rem;
+  border-radius: 1.1rem;
+  background: #fffdf6;
+  box-shadow: 0 .15rem 0 #14255c1f,0 .4rem .9rem -.2rem #14255c4d;
+}
+.recipe-kinds button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .2rem;
+  min-width: 0;
+  padding: .4rem .1rem .5rem;
+  border-radius: .85rem;
+  color: #27183f;
+  font-family: var(--font-hand);
+}
+.recipe-kinds button:not([aria-selected="true"]) {
+  background: none;
+}
+.recipe-kinds button[aria-selected="true"]:not([class*="tag-"]) {
+  background: #a9cdf5;
+}
+.recipe-kinds :is(img,.thing) {
+  transition: scale .35s var(--ease-spring),rotate .35s var(--ease-spring);
+}
+.recipe-kinds [aria-selected="true"] :is(img,.thing) {
+  scale: 1.14;
+  rotate: -5deg;
+}
+.recipe-kinds b {
+  max-width: 100%;
+  font-size: clamp(.72rem,3.1vw,.9rem);
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+.recipe-kinds .num {
+  position: absolute;
+  right: .1rem;
+  top: .15rem;
+  min-width: 1.25rem;
+  padding: 0 .3rem;
+  border-radius: 99px;
+  background: #27183f14;
+  font: 700 .72rem/1.25rem var(--font-hand);
+  text-align: center;
+}
+@media (min-width: 48rem) {
+  .recipe-kinds {
+    width: fit-content;
+    grid-template-columns: repeat(5,auto);
+    margin-inline: 0;
+  }
+  .recipe-kinds button {
+    grid-auto-flow: column;
+    align-items: center;
+    align-content: center;
+    gap: .3rem;
+    padding: .3rem .45rem;
+  }
+  .recipe-kinds :is(img,.thing) {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+  .recipe-kinds b {
+    max-width: none;
+    font-size: .92rem;
+    white-space: nowrap;
+  }
+  .recipe-kinds .num {
+    position: static;
+    font-size: .85rem;
+    line-height: 1.45rem;
+  }
+}
+@media (min-width: 64rem) {
+  .recipe-kinds button {
+    gap: .55rem;
+    padding: .3rem .9rem .3rem .6rem;
+  }
+  .recipe-kinds :is(img,.thing) {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .recipe-kinds b {
+    font-size: 1.02rem;
+  }
+}
+@media (hover: hover) {
+  .recipe-kinds button:not([aria-selected="true"]):hover {
+    background: #27183f0d;
+  }
+}
 .plate-shelves {
   display: flex;
   flex-wrap: wrap;

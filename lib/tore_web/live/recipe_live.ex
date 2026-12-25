@@ -121,7 +121,7 @@ defmodule ToreWeb.RecipeLive do
   end
 
   def handle_event("filter_type", %{"type" => type}, socket) do
-    {:noreply, socket |> assign(filter_type: parse_type(type)) |> reload_recipes()}
+    {:noreply, assign(socket, filter_type: parse_type(type))}
   end
 
   def handle_event("filter_time", %{"max" => max}, socket) do
@@ -530,7 +530,7 @@ defmodule ToreWeb.RecipeLive do
       <.page max_width={:xl}>
         <div class="mb-5" inert={@selected != nil}>
           <.place thing={:recipes} title={gettext("Recipes")}>
-            <p class="num">{recipe_count_label(@recipes)}</p>
+            <p class="num">{recipe_count_label(of_type(@recipes, @filter_type))}</p>
           </.place>
 
           <%!-- The toolbar: the two views, then search, filters and New --%>
@@ -638,7 +638,48 @@ defmodule ToreWeb.RecipeLive do
           {@error}
         </p>
 
-        <div :if={@recipes == []} class="pt-4">
+        <%!-- The kinds of recipe, every one of them always here, like the tabs down the side of a
+             cookbook. They stay in sight down the page. --%>
+        <div
+          id="recipe-kinds"
+          role="tablist"
+          aria-label={gettext("Type")}
+          phx-hook=".Kinds"
+          data-chosen={@filter_type}
+          inert={@selected != nil}
+          class="recipe-kinds"
+        >
+          <button
+            :for={type <- [:all | ToreWeb.Look.collections()]}
+            type="button"
+            role="tab"
+            phx-click="filter_type"
+            phx-value-type={type}
+            aria-selected={to_string(@filter_type == type)}
+            data-collection={type}
+            class={["press", type != :all && "tag-#{ToreWeb.Look.tint(type)}"]}
+          >
+            <.thing :if={type == :all} name={:recipes} class="size-9" />
+            <.food :if={type != :all} name={kind_picture(type)} class="size-9" />
+            <b>{type_label(type)}</b>
+            <span class="num">{length(of_type(@recipes, type))}</span>
+          </button>
+        </div>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".Kinds">
+          // Chosen from far down the page, a kind starts at its first recipe.
+          export default {
+            mounted() { this.chosen = this.el.dataset.chosen },
+            updated() {
+              if (this.chosen === this.el.dataset.chosen) return
+              this.chosen = this.el.dataset.chosen
+              const past = this.el.getBoundingClientRect().bottom + 8 -
+                document.getElementById("recipe-shelves").getBoundingClientRect().top
+              if (past > 16) window.scrollBy({top: -past, behavior: "instant"})
+            },
+          }
+        </script>
+
+        <div :if={of_type(@recipes, @filter_type) == []} class="pt-6">
           <p class="t-head">
             {gettext("No recipes here")}
           </p>
@@ -647,26 +688,24 @@ defmodule ToreWeb.RecipeLive do
           </p>
         </div>
 
-        <%!-- The library by collection. A group's tag shows that collection alone; tapped again,
-             all of them. --%>
-        <div class={["plate-shelves", @view == :list && "is-index"]} inert={@selected != nil}>
+        <%!-- The library, a shelf for each collection, or the shelf of the one chosen above. --%>
+        <div
+          id="recipe-shelves"
+          class={["plate-shelves", @view == :list && "is-index"]}
+          inert={@selected != nil}
+        >
           <section
             :for={{type, recipes} <- groups(@recipes, @filter_type)}
             class="wares"
             style={"--n: #{max(length(recipes), 2)}"}
           >
-            <button
-              type="button"
-              phx-click="filter_type"
-              phx-value-type={if @filter_type == type, do: "all", else: type}
-              aria-selected={to_string(@filter_type == type)}
-              data-collection={type}
-              class={["wares-sign press-soft", "tag-#{ToreWeb.Look.tint(type)}"]}
+            <h2
+              :if={@filter_type == :all}
+              data-shelf={type}
+              class={["wares-sign", "tag-#{ToreWeb.Look.tint(type)}"]}
             >
               {type_label(type)}
-              <span class="num">{length(recipes)}</span>
-              <.icon :if={@filter_type == type} name="ph-x" class="size-4 opacity-70" />
-            </button>
+            </h2>
 
             <%!-- Gallery: the dishes on their plates, the name under each. On a laptop the pointer on
              a plate shows its quick actions, in the order of its page's buttons. --%>
@@ -1494,7 +1533,6 @@ defmodule ToreWeb.RecipeLive do
   defp reload(socket) do
     Recipes.list(socket.assigns.current_scope,
       tags: socket.assigns.filter_tags,
-      type: socket.assigns.filter_type,
       max_minutes: socket.assigns.filter_max_min,
       sort: socket.assigns.sort
     )
@@ -1695,6 +1733,14 @@ defmodule ToreWeb.RecipeLive do
       "assembly" -> gettext("Assemblies")
     end
   end
+
+  defp of_type(recipes, :all), do: recipes
+  defp of_type(recipes, type), do: Enum.filter(recipes, &(&1.recipe_type == type))
+
+  defp kind_picture(:meal), do: "soup"
+  defp kind_picture(:baking), do: "croissant"
+  defp kind_picture(:component), do: "mayonnaise"
+  defp kind_picture(:assembly), do: "tortilla"
 
   # The recipes by collection, in the collections' order; only the chosen one when one is.
   defp groups(recipes, filter) do
