@@ -1,8 +1,6 @@
 defmodule Tore.Mcp.RecipeToolsTest do
-  @moduledoc "pi refining a saved recipe: update_recipe and draw_recipe_picture, each with undo."
+  @moduledoc "pi refining a saved recipe: update_recipe, with undo."
   use Tore.DataCase, async: false
-
-  import Tore.FakePi
 
   alias Tore.{Mcp, Recipes}
   alias Tore.Harness.{KitchenRun, Runs}
@@ -132,36 +130,5 @@ defmodule Tore.Mcp.RecipeToolsTest do
 
     assert %{"isError" => true} =
              call("update_recipe", Map.put(copy, "recipe_id", 0) |> Map.put("title", "Ny"))
-  end
-
-  describe "draw_recipe_picture" do
-    setup :fake_pi
-
-    test "draws the dish in the house style and sets it; undo puts the old picture back" do
-      Tore.Storage.Mock.reset()
-      soup = soup()
-
-      result =
-        ok("draw_recipe_picture", %{"recipe_id" => soup.id, "dish" => "Clear soup in a bowl."})
-
-      assert_received {:image_prompt, prompt}
-      assert prompt =~ "Clear soup in a bowl."
-
-      new = Recipes.get!(home_scope(), soup.id).image_path
-      assert new =~ ~r"recipes/#{soup.id}/.+\.jpg\z"
-
-      ok("undo", %{"run_id" => result["run_id"]})
-      assert Recipes.get!(home_scope(), soup.id).image_path == "old.jpg"
-    end
-  end
-
-  test "no picture is drawn for a household without AI" do
-    soup = soup()
-
-    assert %{"isError" => true, "content" => [%{"text" => text}]} =
-             call("draw_recipe_picture", %{"recipe_id" => soup.id, "dish" => "Soup."})
-
-    assert text =~ "off"
-    refute_received {:image_prompt, _}
   end
 end

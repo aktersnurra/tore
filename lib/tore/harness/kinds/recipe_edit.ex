@@ -1,7 +1,7 @@
 defmodule Tore.Harness.Kinds.RecipeEdit do
   @moduledoc """
-  pi changes a saved recipe: a revised version of it (`update_recipe`), or a new picture
-  (`draw_recipe_picture`). Submitted whole over MCP; `ctx` holds the `:edit`.
+  pi changes a saved recipe: a revised version of it (`update_recipe`). Submitted whole over MCP;
+  `ctx` holds the `:edit`.
 
   The revised recipe passes `RecipeProposalVerifier` like a new one, compared with every recipe
   but itself. Tags pi leaves out stay as they are, and running text someone wrote by hand stays
@@ -28,20 +28,15 @@ defmodule Tore.Harness.Kinds.RecipeEdit do
 
   @impl true
   def verify(%RecipeEdit{recipe_id: id} = edit, %{scope: scope}) do
-    cond do
-      Recipes.get(scope, id) == nil ->
-        {:fail, :recipe_not_found, :reject}
-
-      edit.recipe == nil ->
-        :ok
-
-      true ->
-        edit.recipe
-        |> Recipes.attrs_from_parsed()
-        |> RecipeProposal.from_attrs(:photo, nil)
-        |> RecipeProposalVerifier.verify(%{
-          existing_recipes: Recipes.catalog_fingerprints(scope, id)
-        })
+    if Recipes.get(scope, id) == nil do
+      {:fail, :recipe_not_found, :reject}
+    else
+      edit.recipe
+      |> Recipes.attrs_from_parsed()
+      |> RecipeProposal.from_attrs(:photo, nil)
+      |> RecipeProposalVerifier.verify(%{
+        existing_recipes: Recipes.catalog_fingerprints(scope, id)
+      })
     end
   end
 
@@ -56,12 +51,12 @@ defmodule Tore.Harness.Kinds.RecipeEdit do
     before = Recipes.snapshot(Recipes.get(scope, id))
 
     attrs =
-      if(edit.recipe, do: Recipes.attrs_from_parsed(edit.recipe), else: %{})
+      edit.recipe
+      |> Recipes.attrs_from_parsed()
       |> Map.delete(:image_url)
       |> drop_unless(:ingredients, recipe.parts == [])
-      |> drop_unless(:tags, edit.recipe && Map.has_key?(edit.recipe, "tags"))
+      |> drop_unless(:tags, Map.has_key?(edit.recipe, "tags"))
       |> drop_unless(:instructions, recipe.steps not in [nil, ""] or recipe.instructions == nil)
-      |> then(&if edit.image_path, do: Map.put(&1, :image_path, edit.image_path), else: &1)
 
     with {:ok, _recipe} <- Recipes.update(scope, recipe, attrs) do
       {:ok, {:steps, [{:restore_recipe, id, before}]}, [edit]}

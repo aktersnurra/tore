@@ -396,20 +396,6 @@ defmodule ToreWeb.RecipeLive do
      socket |> assign(show_recipe_menu: false) |> put_favorite(recipe.id, !recipe.favorite)}
   end
 
-  # The picture arrives on its own when pi has drawn it (`{:recipe_changed, id}`).
-  def handle_event("make_image", _params, socket) do
-    Recipes.finish(
-      socket.assigns.current_scope,
-      socket.assigns.selected.id,
-      "Draw its picture again."
-    )
-
-    {:noreply,
-     socket
-     |> assign(show_recipe_menu: false)
-     |> put_flash(:info, gettext("Making a picture. It shows up here when it's ready."))}
-  end
-
   # Back to the recipe as it was, or to the book when it was a new one.
   # What was written can be had back from the line, as long as it's up.
   def handle_event("cancel_form", _, %{assigns: %{written: true}} = socket) do
@@ -981,14 +967,6 @@ defmodule ToreWeb.RecipeLive do
               <.icon name="ph-list-bullets" class="size-[1.125rem] text-[color:var(--muted)]" />
               {gettext("The steps as cards")}
             </.link>
-            <button
-              type="button"
-              phx-click="make_image"
-              class="menu-row"
-            >
-              <.icon name="ph-image" class="size-[1.125rem] text-[color:var(--muted)]" />
-              {gettext("New picture")}
-            </button>
             <button
               type="button"
               phx-click="delete_recipe"

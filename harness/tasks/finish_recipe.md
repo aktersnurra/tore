@@ -15,9 +15,6 @@ Read it with `get_recipe`, then do what it needs and nothing else:
    them from its steps as "How moves are written" below says, and save them with `save_moves`.
 3. **Drawing.** If it has no drawing (`has_drawing` is false), read `picture_bank` for the pieces
    there are, draw the dish as "How a dish is drawn" below says, and save it with `draw_dish`.
-4. **Picture.** Only when you're told to draw its picture again: `draw_recipe_picture`, a paid
-   photo. Describe the finished dish as the recipe makes it. A recipe without one is fine, the
-   plate shows the drawing.
 
 If it has its steps, moves and drawing and nothing more is asked, do nothing. When a save is refused, fix what
 the answer names and send it again.

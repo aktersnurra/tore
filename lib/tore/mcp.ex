@@ -48,7 +48,6 @@ defmodule Tore.Mcp do
     Tools.SaveRecipe,
     Tools.SavePrepGuide,
     Tools.UpdateRecipe,
-    Tools.DrawRecipePicture,
     Tools.SaveMoves,
     Tools.PictureBank,
     Tools.DrawDish,

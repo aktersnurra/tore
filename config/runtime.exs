@@ -44,13 +44,7 @@ if config_env() == :prod do
          System.get_env("UPLOADS_DIR") ||
            raise("environment variable UPLOADS_DIR is missing. Example: /var/data/tore/uploads")
 
-  # Recipe pictures (Tore.ImageGen.OpenRouter) and Jev's guesses at which offers a household
-  # wants (Tore.Jev); every other model call goes through pi. Pictures can have a key of their
-  # own, so its OpenRouter guardrail (ZDR or not) can differ from the rest.
-  config :tore,
-         :openrouter_api_key,
-         System.get_env("OPENROUTER_IMAGE_API_KEY") || System.get_env("OPENROUTER_API_KEY")
-
+  # Jev, who sorts names and guesses (Tore.Jev); every other model call goes through pi.
   config :tore, :jev_api_key, System.get_env("OPENROUTER_API_KEY")
 
   config :tore,
@@ -58,10 +52,6 @@ if config_env() == :prod do
          System.get_env("OPENROUTER_SITE_URL", "https://tore.gustafrydholm.xyz")
 
   config :tore, :openrouter_app_name, System.get_env("OPENROUTER_APP_NAME", "Tore")
-
-  config :tore,
-         :openrouter_image_model,
-         System.get_env("OPENROUTER_IMAGE_MODEL", "microsoft/mai-image-2.7")
 
   database_path =
     System.get_env("DATABASE_PATH") ||

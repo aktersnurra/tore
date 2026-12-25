@@ -30,9 +30,8 @@ An AI-assisted meal planner built with Phoenix LiveView — named as a homage to
 |---|---|
 | Framework | Phoenix 1.8, LiveView |
 | Database | SQLite via Ecto + Exqlite |
-| LLM / vision | OpenRouter (configurable model per use-case) |
-| Image generation | OpenRouter image model |
-| Structured outputs | OpenRouter `json_schema` response format |
+| AI | [pi](https://github.com/earendil-works/pi), through Tore's own `/mcp` |
+| Sorting names, small guesses | Jev, through OpenRouter |
 | Markdown rendering | MDEx (CommonMark, Rust NIF) |
 | Scheduling | Quantum |
 | Auth | [Pocket ID](https://pocket-id.org) over OIDC, through `oidcc` |
@@ -47,7 +46,6 @@ lib/
 │   ├── accounts/         # Users, signed in from Pocket ID claims
 │   ├── auth/             # Pocket ID sign-in (OIDC with PKCE)
 │   ├── adapters/         # Req HTTP adapter, image stub
-│   ├── image_gen/        # Recipe images through the open_router library
 │   ├── capture/          # Capture: the LLM router, its tools, uploads
 │   ├── costs/            # Receipts, line items, LLM usage
 │   ├── deals/            # Deal schema, store configs, one parser per chain
@@ -105,13 +103,8 @@ TORE_PI_MODEL=anthropic/claude-sonnet-5-5    # the chat and background jobs
 TORE_PI_LIGHT_MODEL=anthropic/claude-haiku-5-5  # the home pick and learning names
 ```
 
-Recipe pictures are drawn by an image model through OpenRouter: set `OPENROUTER_API_KEY`, and
-optionally `OPENROUTER_IMAGE_MODEL` (default `microsoft/mai-image-2.7`, which allows zero data
-retention; `bytedance-seed/seedream-5-0-pro` draws more natural pictures but needs a key whose
-guardrail allows non-ZDR endpoints, see `OPENROUTER_IMAGE_API_KEY`). The same key lets Jev
-(`typesafe/jev-1.14`) guess which of the week's offers a household wants. Set
-`OPENROUTER_IMAGE_API_KEY` to give pictures a key of their own, for example one whose
-OpenRouter guardrail allows an image model that isn't zero-retention.
+`OPENROUTER_API_KEY` lets Jev (`typesafe/jev-1.14`) sort new names, guess how long food keeps and
+which of the week's offers a household wants. No image model is used: dishes are drawn by pi, as SVG.
 
 Dates and times such as "today" and "Saturday morning" use the server's local clock (`Tore.Clock`), so set `TZ` to the household's time zone.
 
@@ -158,7 +151,7 @@ bin/dev        # first run seeds .env and stops — fill it in, then re-run
 `TORE_PASS_OPENROUTER`). Run from a jj workspace (`tore.workspaces/<name>`), it uses the main
 checkout's `.env` and Garage, so every workspace shares them. Fill `.env` with:
 
-- `OPENROUTER_API_KEY` — your OpenRouter key, for recipe pictures and Jev's offer guesses.
+- `OPENROUTER_API_KEY` — your OpenRouter key, for Jev.
 - `GARAGE_ACCESS_KEY_ID` / `GARAGE_SECRET_ACCESS_KEY` — credentials you choose
   (`GK`-prefixed id + 64-char hex secret; see the comments in `.env.example`).
   `bin/garage-bootstrap.sh` imports them into Garage.

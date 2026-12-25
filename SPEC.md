@@ -69,7 +69,7 @@ Derived rules:
 │  Browser ──────────────HTTPS──▶  Phoenix + LiveView               │
 │  Pocket ID sign-in   │         │  Ecto + SQLite                   │
 └──────────────────────┘         │  pi (every model call)           │
-                                 │  OpenRouter (pictures, Jev)      │
+                                 │  OpenRouter (Jev)                │
                                  │  Garage (S3) for images          │
                                  │  Quantum scheduler               │
                                  │  EventStore (planning, groceries)│
@@ -234,7 +234,7 @@ how the other implements its half.
 |---|---|---|
 | `PlanDiff` | `:set_plan_slot_run`, `:plan_edit_run` | Per-slot changes with the recipe before and after, and the planning events to append |
 | `RecipeProposal` | `:recipe_ingestion_run`, for a recipe pi read from a link, a page or photos and saved (`save_recipe`) | A recipe to save, with its source and steps |
-| `RecipeEdit` | `:recipe_edit_run`, for a recipe pi changed (`update_recipe`) or drew a picture for (`draw_recipe_picture`) | The recipe's new fields or picture; undo restores the recipe as it was |
+| `RecipeEdit` | `:recipe_edit_run`, for a recipe pi changed (`update_recipe`) | The recipe's new fields; undo restores the recipe as it was |
 | `PantryBeliefUpdate` | `:pantry_belief_update_run` | Items added or removed, each with `provenance` |
 | `CostEntry` | `:receipt_ingestion_run` | Parsed receipt: store, date, total, line items |
 | `MemoryBatch` | `:memory_update_run` | Add, patch and remove operations on one part of the household's memory (§1) |
@@ -450,9 +450,8 @@ affordance.
 ### A.8 — Model routing
 
 Every model call goes through pi (`pi --mode rpc`, `Tore.Pi`), started per household session by
-`harness/pi-session`. Tore has no model client and writes no prompts; only recipe pictures are
-drawn by an image model (`OPENROUTER_IMAGE_MODEL`: MAI-Image-2.7 by default, Seedream 5.0 Pro on the household's server, which needs a picture key without ZDR, `OPENROUTER_IMAGE_API_KEY`) through OpenRouter (`Tore.ImageGen`), when pi calls `draw_recipe_picture`
-with its own description of the dish. There are two ways in, both an agent session with Tore's
+`harness/pi-session`. Tore has no model client and writes no prompts. The one exception is Jev
+(`Tore.Jev`, through OpenRouter), which answers small questions with fixed choices. There are two ways in, both an agent session with Tore's
 `/mcp` tools and the web, under `harness/AGENTS.md`:
 
 | Way | Used for | Session |
@@ -471,8 +470,8 @@ again.
 
 - No call site picks a model. The model is set in runtime config, per kind of session.
 - Usage is counted in `llm_usage` only, as `pi_<session kind>` (`pi_chat`, `pi_plan_week`), when a
-  session's run settles or the session stops first. A run holds none. A recipe picture is counted
-  as `recipe_picture`, at what OpenRouter says it cost.
+  session's run settles or the session stops first. A run holds none. Months
+  before January 2027 can also have `recipe_picture`, photos an image model drew.
 - A person's chat signs in to `/mcp` as that person, so what it changes is theirs; a background
   job signs in as the household.
 - The household's monthly limit (`Tore.Pi.monthly_limit_usd/0`) gates every session
@@ -1062,7 +1061,7 @@ plans must remove these explicitly — they are not deprecated, they are gone.
 | The chat bar and ≡ menu | The tab bar, with Tore in the middle (2026-11-15) |
 | Today (`home_live.ex`), the five tabs and the menu drawer | Bordet, the counter and the drawer (2026-12-25) |
 | Capture's router, `PlannerAgent` and the planner command bar | pi, through `/mcp`; the chat and the screens' sheets ask it (2026-11-19) |
-| Tore's own model client (`Tore.LLM.OpenAI`) | pi; OpenRouter draws recipe pictures only (2026-11-19) |
+| Tore's own model client (`Tore.LLM.OpenAI`) | pi (2026-11-19); OpenRouter is for Jev only (2026-12-26) |
 | `Tore.LLM`, its one-shots and `Tore.LLM.Prompts` | pi through `/mcp`: the chat or a background job (2026-11-19) |
 | `Tore.Family` context (introduced as the canonical name in the prior rewrite) | `Tore.Household` is canonical; `Tore.Family.*` deleted |
 | Onboarding questionnaire (if/when added) | Inference from events over time |
@@ -1143,8 +1142,6 @@ lib/tore/
     capsule.ex               # capsule behaviour (build, to_prompt)
     capsules/                # week_plan, pantry_beliefs: read by get_context and the home pick
     verifier/                # plan, pantry, cost_entry, recipe_proposal
-  image_gen/
-    open_router.ex           # recipe images through the open_router library
   scheduler.ex
   storage.ex
 ```
@@ -1204,8 +1201,8 @@ and paid by their plan; no MCP tool calls a model, so a household nobody sponsor
   by; nothing is saved), `suggest_swaps` (pi's swaps for the sheet before cooking; nothing is saved). Writes call `Capture.Dispatch`, with `actor: :mcp`: `set_dinner` and `change_day` (both
   take `meal: "lunch"`), `set_days_off`, `add_to_list`, `check_off`,
   `remove_from_list`, `make_list`, `add_to_pantry`, `remove_from_pantry`, `update_memory`, `mark_cooked`,
-  `delete_recipe`, `delete_receipt`, `set_budget`, `set_basics`, `update_recipe`, `draw_recipe_picture`
-  (an image call, gated). `put_together` makes a meal from recipe ids (missing parts are written with
+  `delete_recipe`, `delete_receipt`, `set_budget`, `set_basics`, `update_recipe`.
+  `put_together` makes a meal from recipe ids (missing parts are written with
   `save_recipe` first); it writes directly, like `mark_cooked`, and `delete_recipe` takes it away. For the jobs:
   `save_moves` and `draw_dish` (a recipe for the stove and the plate, written straight on it),
   `picture_bank` and `draw_food` (the drawings every household shares, read before drawing and added
@@ -1244,8 +1241,7 @@ when nobody sponsors the household (a member with `ai_enabled` who turned sponso
 started the household with the claim), and `{:error, :budget_exceeded}` once the household has
 spent `Tore.Pi.monthly_limit_usd/0` this calendar month. `Tore.Pi.refusal_text/1` is what a screen
 says for the last two, instead of "try again". Each session records its cost in `llm_usage` when a
-run settles. Image generation (`Tore.ImageGen`) runs only from `draw_recipe_picture`, inside a
-gated session, and records what OpenRouter says it cost as `recipe_picture`.
+run settles.
 
 ---
 

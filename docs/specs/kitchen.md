@@ -215,8 +215,9 @@ same everywhere. The AI reads it before drawing (`picture_bank`).
 
 ## Plates and photos
 
-A plate shows the drawing, else the photo, else an icon of what the dish is (`<.plate>`). No photo is made
-on its own: a recipe keeps its page's, and an image model draws one only from "New picture" on its page.
+A plate shows the drawing, else the photo, else an icon of what the dish is (`<.plate>`). No photo is
+ever made: a recipe keeps the one from its page, and those drawn before 2026-12-26. A dish whose drawing isn't
+right is drawn again when someone asks Tore.
 
 ## Heat
 

@@ -1,79 +1,10 @@
 defmodule Tore.RecipesTest do
   use Tore.DataCase, async: false
-  import Mox
   alias Tore.Recipes
   alias Tore.Recipes.Ingredient
 
-  setup :set_mox_from_context
-  setup :verify_on_exit!
-
   defp recipe_attrs(overrides \\ %{}) do
     Map.merge(%{title: "Test Recipe", recipe_type: :meal}, overrides)
-  end
-
-  describe "picture_prompt/2" do
-    test "sides the description names are in, and nothing else" do
-      prompt = Recipes.picture_prompt(1, "Butter chicken with rice on the side.")
-      assert prompt =~ "sides included"
-      refute prompt =~ "no other food"
-    end
-
-    # Told to vary it, pi put 44 of 70 dishes on a wooden table; a list of signs of eating was
-    # drawn all at once. Tore picks the surface, and pi names the one sign.
-    test "each recipe keeps its own surface, and neighbours differ" do
-      surface = fn id ->
-        Recipes.picture_prompt(id, "Soup.") |> String.split("\n\n") |> Enum.at(1)
-      end
-
-      assert surface.(7) == surface.(7)
-      assert 1..5 |> Enum.map(surface) |> Enum.uniq() |> length() == 5
-      refute Recipes.picture_prompt(1, "Soup.") =~ "a few crumbs"
-    end
-  end
-
-  describe "draw_picture/3" do
-    test "draws the dish in the house style and stores it, without setting it" do
-      Tore.Storage.Mock.reset()
-      {:ok, recipe} = Recipes.create(home_scope(), recipe_attrs())
-
-      assert {:ok, key} =
-               Recipes.draw_picture(home_scope(), recipe.id, "Cinnamon buns in a tin. ")
-
-      assert_received {:image_prompt, prompt}
-      assert prompt == Recipes.picture_prompt(recipe.id, "Cinnamon buns in a tin. ")
-      assert prompt =~ ~r/\ACinnamon buns in a tin\.\n\nA casual phone photo/
-      assert prompt =~ "the flat look of an unedited phone photo"
-      # Image models multiply a cut dish into a spread of slices unless told how many.
-      assert prompt =~ "exactly one piece cut"
-
-      assert key =~ ~r"\Ahouseholds/#{home_scope().household_id}/recipes/#{recipe.id}/.+\.jpg\z"
-      assert {:ok, _png} = Tore.Storage.Mock.get_object(Tore.Storage.Buckets.recipes(), key)
-      assert Recipes.get!(home_scope(), recipe.id).image_path == nil
-    end
-
-    test "makes the picture's small widths as soon as it's stored" do
-      Tore.Storage.Mock.reset()
-      {:ok, recipe} = Recipes.create(home_scope(), recipe_attrs())
-
-      assert {:ok, key} = Recipes.draw_picture(home_scope(), recipe.id, "Soup.")
-
-      for w <- Tore.Recipes.Pictures.widths() do
-        assert {:ok, _} =
-                 Tore.Storage.Mock.get_object(Tore.Storage.Buckets.recipes(), "#{key}.w#{w}.webp")
-      end
-    end
-
-    test "what drawing it cost counts toward the household's AI spend" do
-      Tore.Storage.Mock.reset()
-      {:ok, recipe} = Recipes.create(home_scope(), recipe_attrs())
-
-      assert {:ok, _key} = Recipes.draw_picture(home_scope(), recipe.id, "Soup.")
-
-      assert [{"recipe_picture", 1, cost}] =
-               Tore.Costs.llm_calls_this_month_by_feature(home_scope())
-
-      assert cost > 0
-    end
   end
 
   describe "snapshot/1 and restore/3" do
@@ -198,23 +129,6 @@ defmodule Tore.RecipesTest do
       assert Recipes.scale_quantity(Decimal.new("2.5"), 4, 4) == Decimal.new("2.5")
       assert Recipes.scale_quantity(nil, 4, 6) == nil
       assert Recipes.scale_quantity(Decimal.new(2), nil, 6) == Decimal.new(2)
-    end
-  end
-
-  describe "restyle_images/0" do
-    import Tore.FakePi
-    setup :fake_pi
-
-    test "has pi draw every recipe again, one job each", %{pi_log: log} do
-      {:ok, a} = Recipes.create(home_scope(), recipe_attrs(%{title: "A"}))
-      {:ok, b} = Recipes.create(home_scope(), recipe_attrs(%{title: "B"}))
-
-      assert :ok = Recipes.restyle_images()
-
-      prompts = for %{"type" => "prompt", "message" => m} <- pi_records(log), do: m
-
-      for recipe <- [a, b],
-          do: assert(Enum.any?(prompts, &(&1 =~ "Recipe #{recipe.id}. Draw its picture again.")))
     end
   end
 

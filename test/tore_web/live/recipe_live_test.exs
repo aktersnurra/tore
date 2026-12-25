@@ -492,17 +492,6 @@ defmodule ToreWeb.RecipeLiveTest do
   end
 
   describe "the recipe's menu" do
-    test "can ask for a new picture", %{conn: conn, user: user, recipe: recipe} do
-      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
-      render_click(lv, "select_recipe", %{"id" => to_string(recipe.id)})
-      render_click(lv, "toggle_recipe_menu")
-
-      html = lv |> element(~s(button[phx-click="make_image"])) |> render_click()
-
-      assert html =~ "Gör en bild"
-      refute has_element?(lv, ~s(button[phx-click="make_image"]))
-    end
-
     test "stars the recipe, and takes the star away", %{conn: conn, user: user, recipe: recipe} do
       {:ok, lv, _html} = live(authed(conn, user), "/recipes")
       render_click(lv, "select_recipe", %{"id" => to_string(recipe.id)})
@@ -896,7 +885,7 @@ defmodule ToreWeb.RecipeLiveTest do
     import Tore.FakePi
     setup :fake_pi
 
-    test "is finished by pi once saved: steps and a picture", %{
+    test "is finished by pi once saved: steps, moves and a drawing", %{
       conn: conn,
       user: user,
       pi_log: log

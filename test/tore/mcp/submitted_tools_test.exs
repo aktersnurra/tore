@@ -101,6 +101,15 @@ defmodule Tore.Mcp.SubmittedToolsTest do
 
     assert recipe.image_path =~ "recipes/#{recipe.id}/"
 
+    # Its small widths are made as soon as it's stored.
+    for w <- Recipes.Pictures.widths() do
+      assert {:ok, _} =
+               Tore.Storage.Mock.get_object(
+                 Tore.Storage.Buckets.recipes(),
+                 "#{recipe.image_path}.w#{w}.webp"
+               )
+    end
+
     assert Enum.find(recipe.recipe_ingredients, &(&1.ingredient.name == "Lax")).notes ==
              "utan skinn"
   end

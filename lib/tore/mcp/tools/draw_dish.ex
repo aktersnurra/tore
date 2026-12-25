@@ -1,8 +1,7 @@
 defmodule Tore.Mcp.Tools.DrawDish do
   @moduledoc """
   A recipe's finished dish as SVG pi drew by hand (`Tore.Recipes.Drawing`), replacing the drawing it
-  had. How to draw one is in `harness/tasks/finish_recipe.md`. The photo is another tool,
-  `draw_recipe_picture`, which pays an image model.
+  had. How to draw one is in `harness/tasks/finish_recipe.md`.
   """
   @behaviour Tore.Mcp.Tool
 
@@ -20,8 +19,8 @@ defmodule Tore.Mcp.Tools.DrawDish do
     replacing the one it has. `svg` is one <svg xmlns="http://www.w3.org/2000/svg" \
     viewBox="-100 -100 200 200">, written by hand: only the food, seen straight from above with \
     the middle of the plate at 0 0, in layers, back to front, in flat shapes and hex colours, with \
-    the pieces picture_bank lists and in <defs> only those it hasn't got. There's no undo. For a photo, use \
-    draw_recipe_picture. Mostly for the finish_recipe job.\
+    the pieces picture_bank lists and in <defs> only those it hasn't got. There's no undo. Mostly for \
+    the finish_recipe job.\
     """
 
   @impl true

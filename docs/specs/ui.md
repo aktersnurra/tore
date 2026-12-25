@@ -1891,13 +1891,8 @@ Borrowed from Notion's structure, and since 2026-11-18 its look too (Papper, §4
 - **Favourites:** a recipe's ⋯ stars it. Starred recipes lead Recipes and are listed in the
   menu.
 - Rows answer hover with a soft background; chrome stays quiet.
-- **Pictures** share one house style (one fixed art direction appended to every dish), so
-  the library looks like one feed: a friend's unedited phone photo, soft window daylight,
-  muted natural colour, slightly off-centre. pi names the dish, its sides, what each is really
-  served in (the tin it baked in, a board, a glazed bowl, baking paper on a tray) and one small
-  sign it's about to be eaten; only what it names is drawn, and a cake has exactly one piece
-  cut. Tore picks the surface (oak, linen, stone counter, walnut, butcher block) by recipe, since
-  pi asked to vary it chose a wooden table for most. Seedream 5.0 Pro draws them (2026-11-24).
+- **Pictures** are drawings: the dish as SVG on its plate, put together from the picture bank
+  (`docs/specs/kitchen.md`), or the photo from the recipe's own page. No image model is used.
 
 ## 16.3 Agent acts; user undoes
 

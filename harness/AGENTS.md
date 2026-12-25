@@ -73,9 +73,9 @@ Two kinds of work come to you:
   with `suggest_swaps`, which saves nothing, so cook mode can cook with them.
 - **Tore finishes every saved recipe on its own**, with a `finish_recipe` job: cook steps for one
   that has none, its moves for the kitchen on screen (`save_moves`) and a drawing of the dish
-  (`draw_dish`), out of the picture bank every household shares (`picture_bank`, `draw_food`). Use
-  `draw_recipe_picture` only when someone asks for a new picture, and leave moves
-  and drawings to the job.
+  (`draw_dish`), out of the picture bank every household shares (`picture_bank`, `draw_food`). Leave
+  moves and drawings to the job, unless someone asks for a new picture of a dish: draw it again
+  with `draw_dish`.
 
 ## The web
 
