@@ -97,7 +97,7 @@ defmodule ToreWeb.PlannerLiveTest do
       refute tonight =~ "4 portioner"
     end
 
-    test "a dinner's name opens its recipe; the rest of the row opens the day", %{
+    test "a dinner's name opens its recipe; its plate opens the day", %{
       conn: conn,
       user: user,
       recipe: recipe
@@ -552,10 +552,8 @@ defmodule ToreWeb.PlannerLiveTest do
     test "focus param highlights the named slot and not others", %{conn: conn, user: user} do
       conn = authed(conn, user)
       {:ok, _lv, html} = live(conn, "/plan?focus=mon_dinner")
-      # the highlight ring is bound to the focused row's <li>, not just present somewhere
-      assert html =~ ~r/id="slot-mon_dinner"[^>]*ring-2 ring-\[color:var\(--accent\)\]/
-      # a non-focused slot's row carries no highlight ring
-      refute html =~ ~r/id="slot-tue_dinner"[^>]*ring-2 ring-\[color:var\(--accent\)\]/
+      assert html =~ ~r/id="slot-mon_dinner"[^>]*is-focused/
+      refute html =~ ~r/id="slot-tue_dinner"[^>]*is-focused/
     end
 
     test "no focus param highlights nothing", %{conn: conn, user: user} do

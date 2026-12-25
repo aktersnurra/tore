@@ -426,7 +426,7 @@ defmodule ToreWeb.PlannerLive do
       socket={@socket}
       current_user={@current_user}
     >
-      <.page max_width={:lg}>
+      <.page max_width={:xl}>
         <%!-- The page: the week, the way to the next one, and one line with the dates and the money --%>
         <.place
           thing={:plan}
@@ -594,21 +594,24 @@ defmodule ToreWeb.PlannerLive do
           today={@today}
         />
 
-        <div :if={@view == :week} class="mt-1">
-          <ul inert={if @slot_action, do: true}>
-            <.day_row
-              :for={{day, i} <- Enum.with_index(@days)}
-              day={day}
-              date={Date.add(@week_start, i)}
-              today={@today}
-              slot_key={"#{day}_dinner"}
-              plan_state={@plan_state}
-              recipes={@recipes}
-              days={@days}
-              focused={MapSet.member?(@focused_slots, "#{day}_dinner")}
-            />
-          </ul>
-        </div>
+        <ul
+          :if={@view == :week}
+          inert={if @slot_action, do: true}
+          class="week-cloth on-cloth"
+          data-role="week"
+        >
+          <.setting
+            :for={{day, i} <- Enum.with_index(@days)}
+            day={day}
+            date={Date.add(@week_start, i)}
+            today={@today}
+            slot_key={"#{day}_dinner"}
+            plan_state={@plan_state}
+            recipes={@recipes}
+            days={@days}
+            focused={MapSet.member?(@focused_slots, "#{day}_dinner")}
+          />
+        </ul>
 
         <%!-- Tuning, not the plan itself: kept quiet below the week --%>
         <details class="mt-8">
@@ -649,37 +652,27 @@ defmodule ToreWeb.PlannerLive do
   attr :slot_key, :string, required: true
   attr :recipe, :any, required: true
 
-  # What a day has beside its dinner: the lunch above it, what's baked below.
+  # What a day has beside its dinner, on small plates: the lunch above it, what's baked below.
   defp beside(assigns) do
     ~H"""
-    <div
+    <button
+      type="button"
       id={"#{@meal}-#{@slot_key}-#{(@recipe && @recipe.id) || "open"}"}
       data-role={@meal}
       phx-click="open_slot"
       phx-value-slot_key={@slot_key}
-      class={[
-        "row-hover press-soft -mx-2 grid min-h-8 cursor-pointer grid-cols-[3rem_1fr] items-center gap-2 rounded-[var(--r-sm)] px-2",
-        if(@meal == "bake", do: "pb-1.5", else: "pt-1.5")
-      ]}
-      role="button"
-      tabindex="0"
+      class={["setting-#{@meal} press", !@recipe && "is-bare"]}
       aria-label={gettext("Edit %{label}", label: slot_label(@slot_key))}
     >
-      <span></span>
-      <span :if={@recipe} class="flex min-w-0 items-center gap-2" style="font-size: 13.5px;">
-        <span class="w-14 shrink-0 text-[color:var(--muted)]" style="font-size: 12px;">
-          {meal_name(@meal)}
-        </span>
-        <span class="truncate text-[color:var(--text)]">{@recipe.title}</span>
-      </span>
-      <span
-        :if={!@recipe}
-        class="flex items-center gap-1.5 text-[color:var(--subtle)]"
-        style="font-size: 13px;"
-      >
-        <.icon name="ph-plus" class="size-3.5" /> {meal_name(@meal)}
-      </span>
-    </div>
+      <.plate
+        :if={@recipe}
+        dish={@recipe}
+        class={["size-full", if(@meal == "bake", do: "is-stand", else: "is-lunch")]}
+      />
+      <span :if={!@recipe} class="dish-plate is-lunch size-full"></span>
+      <span class="setting-tag">{meal_name(@meal)}</span>
+      <span :if={@recipe} class="sr-only">{@recipe.title}</span>
+    </button>
     """
   end
 
@@ -692,7 +685,9 @@ defmodule ToreWeb.PlannerLive do
   attr :days, :list, required: true
   attr :focused, :boolean, default: false
 
-  defp day_row(assigns) do
+  # A day, laid on the cloth: its dinner on a plate, which opens the day, and the place card in
+  # front of it, which opens the recipe.
+  defp setting(assigns) do
     slot = Map.get(assigns.plan_state.slots, assigns.slot_key)
     recipe = recipe_by_id(assigns.recipes, slot[:recipe_id])
     is_today = assigns.date == assigns.today
@@ -719,115 +714,71 @@ defmodule ToreWeb.PlannerLive do
     ~H"""
     <li
       id={"slot-#{@slot_key}"}
-      class={[
-        "border-b border-[color:var(--hairline)]",
-        @focused && "rounded-[var(--r-md)] ring-2 ring-[color:var(--accent)]"
-      ]}
+      class={["setting", @focused && "is-focused"]}
+      style={"--i: #{Date.day_of_week(@date) - 1}"}
     >
-      <.beside
-        :if={@lunch || @offer_lunch}
-        meal="lunch"
-        slot_key={"#{@day}_lunch"}
-        recipe={@lunch}
-      />
-      <div
-        id={"day-#{@slot_key}-#{(@recipe && @recipe.id) || "open"}"}
-        phx-click="open_slot"
-        phx-value-slot_key={@slot_key}
-        class={[
-          "reveal row-hover press-soft -mx-2 grid min-h-[60px] cursor-pointer grid-cols-[3rem_1fr_auto] items-center gap-2 rounded-[var(--r-md)] px-2 py-2",
-          Date.compare(@date, @today) == :lt && "opacity-70"
-        ]}
-        style={"--i: #{Date.day_of_week(@date) - 1}"}
-        role="button"
-        tabindex="0"
-        aria-label={gettext("Edit %{label}", label: slot_label(@slot_key))}
-      >
-        <%!-- The date, like a calendar's margin; today's number in red --%>
-        <span class="leading-tight">
-          <span class="block text-[12.5px] text-[color:var(--muted)]">
-            {ToreWeb.Dates.weekday(@date) |> String.slice(0, 3) |> String.downcase()}
-          </span>
-          <span class={[
-            "num block text-[18px] font-semibold",
-            @is_today && "text-[color:var(--tag-red-ink)]",
-            !@is_today && "text-[color:var(--text)]"
-          ]}>
-            {@date.day}
-          </span>
-          <span
-            :if={@day_off}
-            data-role="day-off"
-            class="block text-[11px] text-[color:var(--muted)]"
-          >
-            {gettext("Day off")}
-          </span>
-        </span>
-
-        <%= if @recipe do %>
-          <span class="flex min-w-0 items-center gap-3">
-            <.plate dish={@recipe} class="size-14" />
-            <span class="min-w-0">
-              <%!-- The name opens the recipe; the rest of the row opens the day. --%>
-              <button
-                type="button"
-                data-role="day-title"
-                phx-click={JS.navigate(~p"/recipes?#{[id: @recipe.id]}")}
-                class="block max-w-full truncate text-left font-semibold text-[color:var(--text)] underline-offset-4 hover:underline focus-visible:underline"
-                style="font-size: 15.5px;"
-              >
-                {@recipe.title}
-              </button>
-              <span class="mt-1 flex flex-wrap items-center gap-1.5">
-                <span :if={@cooked} class="tag tag-green">
-                  <span class="tag-dot"></span>{pgettext("dinner", "Cooked")}
-                </span>
-                <span :if={@is_today and !@cooked} class="tag tag-red">
-                  <span class="tag-dot"></span>{gettext("Tonight")}
-                </span>
-                <span :if={@slot.leftover} class="tag tag-purple">
-                  <.icon name="ph-arrow-u-up-right" /> {gettext("Uses leftovers")}
-                </span>
-                <span :if={leftover_target(@plan_state, @days, @date) != nil} class="tag tag-purple">
-                  <.icon name="ph-arrow-u-up-left" />
-                  {gettext("Leftovers for %{day}", day: leftover_target(@plan_state, @days, @date))}
-                </span>
-              </span>
-            </span>
-          </span>
-        <% else %>
-          <span class="flex items-center gap-2 text-[color:var(--muted)]" style="font-size: 15px;">
+      <div class="setting-plates">
+        <button
+          type="button"
+          id={"day-#{@slot_key}-#{(@recipe && @recipe.id) || "open"}"}
+          phx-click="open_slot"
+          phx-value-slot_key={@slot_key}
+          class={["setting-dinner press", Date.compare(@date, @today) == :lt && "is-past"]}
+          aria-label={gettext("Edit %{label}", label: slot_label(@slot_key))}
+        >
+          <.plate :if={@recipe} dish={@recipe} class="size-full" />
+          <span :if={!@recipe} class="dish-plate size-full">
             <%= cond do %>
               <% @slot && @slot.leftover -> %>
-                <span class="tag tag-purple">{gettext("Leftovers")}</span>
+                <b>{gettext("Leftovers")}</b>
               <% State.eating_out?(@slot) -> %>
-                <span class="tag tag-grey">{gettext("Eating out")}</span>
+                <b>{gettext("Eating out")}</b>
               <% @slot && @slot.skipped -> %>
-                <span class="tag tag-grey">{gettext("Skipped")}</span>
+                <b>{gettext("Skipped")}</b>
               <% Date.compare(@date, @today) == :lt -> %>
-                <span class="text-[color:var(--subtle)]">—</span>
               <% true -> %>
-                <span
-                  class="flex items-center gap-1.5 text-[color:var(--subtle)]"
-                  data-role="new-dinner"
-                >
-                  <.icon name="ph-plus" class="size-4" /> {gettext("New dinner")}
-                </span>
+                <b class="is-plus" data-role="new-dinner" title={gettext("New dinner")}>+</b>
             <% end %>
           </span>
-        <% end %>
-
-        <span
-          :if={@pinned}
-          data-pinned="true"
-          title={gettext("Pinned")}
-          class="shrink-0 text-[color:var(--muted)]"
-        >
-          <.icon name="ph-lock" class="size-4" />
-        </span>
-        <span :if={!@pinned}></span>
+          <span :if={@cooked} class="setting-stamp">{pgettext("dinner", "Cooked")}</span>
+          <span class={["setting-tag num", @is_today && !@cooked && "is-today"]}>
+            {if @is_today and !@cooked, do: gettext("Tonight"), else: day_letters(@date)} {@date.day}
+          </span>
+          <span
+            :if={@pinned}
+            data-pinned="true"
+            title={gettext("Pinned")}
+            class="setting-lock"
+          >
+            <.icon name="ph-lock" class="size-3.5" />
+          </span>
+        </button>
+        <.beside
+          :if={@lunch || @offer_lunch}
+          meal="lunch"
+          slot_key={"#{@day}_lunch"}
+          recipe={@lunch}
+        />
+        <.beside :if={@bake} meal="bake" slot_key={"#{@day}_bake"} recipe={@bake} />
       </div>
-      <.beside :if={@bake} meal="bake" slot_key={"#{@day}_bake"} recipe={@bake} />
+      <div :if={@recipe || @lunch || @bake || @day_off} class="setting-card">
+        <button
+          :if={@recipe}
+          type="button"
+          data-role="day-title"
+          phx-click={JS.navigate(~p"/recipes?#{[id: @recipe.id]}")}
+        >
+          {@recipe.title}
+        </button>
+        <span :if={@slot && @slot.leftover && @recipe}>{gettext("Uses leftovers")}</span>
+        <span :if={leftover_target(@plan_state, @days, @date) != nil}>
+          {gettext("Leftovers for %{day}", day: leftover_target(@plan_state, @days, @date))}
+        </span>
+        <span :for={{meal, dish} <- [{"lunch", @lunch}, {"bake", @bake}]} :if={dish}>
+          {meal_name(meal)}: {dish.title}
+        </span>
+        <span :if={@day_off} data-role="day-off">{gettext("Day off")}</span>
+      </div>
     </li>
     """
   end
@@ -852,7 +803,7 @@ defmodule ToreWeb.PlannerLive do
     assigns = assign(assigns, :weekdays, Enum.map(0..6, &Date.add(monday, &1)))
 
     ~H"""
-    <div id="plan-month" class="mt-3">
+    <div id="plan-month" class="month-page">
       <div class="grid grid-cols-7 gap-1.5 pb-1 text-center text-[12px] text-[color:var(--muted)]">
         <span :for={date <- @weekdays}>{day_letters(date)}</span>
       </div>

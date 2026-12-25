@@ -130,7 +130,29 @@ defmodule ToreWeb.Things do
     />
     <path d="M29 18V5M69 18V5" stroke="#c9d0e2" stroke-width="4.500" stroke-linecap="round" />
     <circle cx="48" cy="58" r="20" fill="#2c5bd0" /><circle cx="48" cy="58" r="17.500" fill="#fff" />
-    <circle cx="48" cy="58" r="12" fill="#7cc142" />
+    <circle cx="48" cy="58" r="12" fill="#f3892f" />
+    <path
+      d="M40 56c3-5 11-6 15-2s1 9-4 9-5-5-1-5"
+      fill="none"
+      stroke="#fff1d6"
+      stroke-width="2.500"
+      stroke-linecap="round"
+    />
+    <path d="M52 63c2-3 6-3 7-1-2 3-5 3-7 1z" fill="#2f8f4e" />
+    <path
+      d="M18 48v22M18 48c-3 2-3 9 0 11"
+      stroke="#8a93ab"
+      stroke-width="2.500"
+      fill="none"
+      stroke-linecap="round"
+    />
+    <path
+      d="M77 46v24M74 46v7c0 3 6 3 6 0v-7"
+      stroke="#8a93ab"
+      stroke-width="2.200"
+      fill="none"
+      stroke-linecap="round"
+    />
     <g class="m-page">
       <path d="M10 30h78v52L74 94H16c-3 0-6-2-6-6z" fill="#fff" />
       <path d="M88 82 74 94V85c0-2 1-3 3-3z" fill="#cbbdd6" />
