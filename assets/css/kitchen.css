@@ -2528,6 +2528,9 @@
     color: #b3260f;
     font-weight: 700;
   }
+  .none {
+    color: #6b6257;
+  }
 }
 .tb .list .line input {
   height: calc(var(--u)*8);

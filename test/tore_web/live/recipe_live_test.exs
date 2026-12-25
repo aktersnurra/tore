@@ -149,6 +149,13 @@ defmodule ToreWeb.RecipeLiveTest do
       assert eventually(fn -> has_element?(lv, "#flash-info", "Sparade Morotssoppa.") end)
     end
 
+    test "the kitchen's way in opens the sheet at once", %{conn: conn, user: user} do
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes?new")
+
+      assert has_element?(lv, "#import-link")
+      refute has_element?(lv, "#import-error")
+    end
+
     test "something shared without a link opens the sheet and says what's missing", %{
       conn: conn,
       user: user

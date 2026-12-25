@@ -379,6 +379,9 @@ defmodule ToreWeb.ShopLiveTest do
       |> render_click()
 
       refute has_element?(view, ~s([data-item-name="gurka"]))
+      # The list is done, so it says so, and there's no list to show as text.
+      assert has_element?(view, ~s([data-role="all-bought"]))
+      refute has_element?(view, ~s([data-role="as-text"]))
       assert [%{name: "gurka"}] = Tore.Pantry.list_by_name(home_scope(), "gurka")
       assert view |> element("#undo-bar") |> render() =~ "gurka lagd hemma"
 

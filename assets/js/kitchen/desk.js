@@ -47,7 +47,7 @@ export const beside = (k) => {
         ? [el("span.more", {}, `och ${all.length - some.length} till`)]
         : all.length
         ? []
-        : [el("span.more", {}, "Inget att köpa.")]),
+        : [el("span.none", {}, "Inget att köpa")]),
     );
   };
 

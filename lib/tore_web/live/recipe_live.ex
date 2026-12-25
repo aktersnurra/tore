@@ -77,7 +77,18 @@ defmodule ToreWeb.RecipeLive do
     end
   end
 
-  # The sheet stays open when a shared link's address is cleaned up and pi couldn't take it.
+  # The kitchen's way in to a new recipe. The address drops it once the sheet is open, so reloading doesn't open it again.
+  def handle_params(%{"new" => _}, _uri, socket) do
+    socket = adding(socket)
+
+    {:noreply,
+     if(connected?(socket),
+       do: push_patch(socket, to: ~p"/recipes", replace: true),
+       else: socket
+     )}
+  end
+
+  # The sheet stays open when the address is cleaned up.
   def handle_params(_params, _uri, %{assigns: %{adding: true}} = socket), do: {:noreply, socket}
 
   # A collection picked in the menu.
@@ -133,16 +144,7 @@ defmodule ToreWeb.RecipeLive do
   end
 
   # A new recipe starts from a link; writing it in by hand is the way out.
-  def handle_event("new_recipe", _, socket) do
-    {:noreply,
-     assign(socket,
-       adding: true,
-       import_error: nil,
-       import_url: "",
-       form: nil,
-       selected: nil
-     )}
-  end
+  def handle_event("new_recipe", _, socket), do: {:noreply, adding(socket)}
 
   # Writing it in by hand. What was typed comes along: a link as the recipe's source, anything
   # else as its title.
@@ -495,6 +497,9 @@ defmodule ToreWeb.RecipeLive do
       before_cooking: false
     )
   end
+
+  defp adding(socket),
+    do: assign(socket, adding: true, import_error: nil, import_url: "", form: nil, selected: nil)
 
   defp closed(socket) do
     assign(socket,

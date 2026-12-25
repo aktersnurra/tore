@@ -1404,7 +1404,7 @@ export const mount = (root, page) => {
       foot.replaceChildren(napkin(
         null,
         null,
-        el("button.main", { onclick: () => page.go("/recipes") }, "Lägg in ett recept"),
+        el("button.main", { onclick: () => page.go("/recipes?new") }, "Lägg in ett recept"),
         forDay ? back(() => choose(forDay)) : shut(),
       ));
     const page1 = (d) =>

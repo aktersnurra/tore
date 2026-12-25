@@ -483,6 +483,13 @@ defmodule ToreWeb.ShopLive do
             </button>
           </div>
 
+          <div :if={@total > 0 and @unchecked_count == 0} data-role="all-bought" class="px-2 py-4">
+            <p class="t-head">{gettext("Everything's bought")}</p>
+            <p class="mt-1.5 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
+              {gettext("What you add above starts the list again.")}
+            </p>
+          </div>
+
           <%!-- The store's sections, each a tinted tag that folds its rows away. On a wide screen they
                  run down two columns in the store's order, each section kept whole. --%>
           <div class="boxes is-three">
@@ -505,7 +512,7 @@ defmodule ToreWeb.ShopLive do
             </.box>
           </div>
           <button
-            :if={@total > 0 and !@export_text}
+            :if={@unchecked_count > 0 and !@export_text}
             type="button"
             phx-click="export_list"
             data-role="as-text"
