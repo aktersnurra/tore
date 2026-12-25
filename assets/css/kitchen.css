@@ -15,7 +15,10 @@
   z-index: 1;
   overflow: hidden;
   isolation: isolate;
-  background: var(--wall);
+  /* in the evening the walls are dim, and the lamp lights a circle around the table */
+  background:
+    radial-gradient(circle calc(var(--u)*88) at calc(50% + var(--rail,0px)/2) 46%,rgb(255 205 130/calc(var(--evening,0)*.85)) 40%,rgb(255 180 110/0)),
+    color-mix(in oklab,#4a2456 calc(var(--evening,0)*44%),var(--wall));
   color: var(--ink1);
   color-scheme: light;
   font-family: var(--font-hand);
@@ -123,8 +126,12 @@
   background: radial-gradient(ellipse 88% 96% at calc(50% + var(--rail)/2) 46%,#ffc65a30 0 14%,#ff9d4a14 38%,#1b165038 68%,#1b1650b8 108%);
 }
 .tb:is(.inside,.reading-book) .sunlight,
-.tb:is(.inside,.reading-book) .dusk {
+.tb.reading-book .dusk {
   opacity: 0 !important;
+}
+/* where you stand with your hands in it, it's only the corners that are dark */
+.tb.inside .dusk {
+  background: radial-gradient(ellipse 100% 100% at calc(50% + var(--rail,0px)/2) 45%,#ffc65a1f 0 20%,#ff9d4a0f 50%,#1b165030 86%,#1b165078 116%);
 }
 
 /* the table and its plates */
@@ -1387,6 +1394,9 @@
 .tb .fridge .in {
   background: radial-gradient(90% 34% at 50% 0,#fffbe2,#fffbe200),linear-gradient(#e2f4fb,#bfe0ef);
   box-shadow: inset 0 0 calc(var(--u)*4) #6fa9c866;
+}
+.tb .room.open .fridge {
+  box-shadow: 0 calc(var(--u)*2) calc(var(--u)*4) #7a2b1a44,0 0 calc(var(--u)*16) rgb(226 244 255/calc(var(--evening,0)*.9));
 }
 /* the lamp comes on when the door opens */
 .tb .room:not(.open) .fridge .in {

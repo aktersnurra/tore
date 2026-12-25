@@ -20,7 +20,7 @@ export const light = (root, cloth) => {
     patch.style.setProperty("--low", low);
     patch.style.setProperty("--slant", `${turn * -.42}deg`);
     patch.style.setProperty("--x", turn * -.24);
-    dusk.style.setProperty("--evening", evening(high));
+    document.documentElement.style.setProperty("--evening", evening(high));
   };
   set();
   return set;
