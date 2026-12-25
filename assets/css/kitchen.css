@@ -1597,7 +1597,7 @@
 }
 .tb.reading-labels .kept b {
   display: block;
-  font-size: calc(var(--u)*2.7*var(--f,1));
+  font-size: calc(var(--u)*3.1*var(--f,1));
   line-height: 1;
   animation: k-pop .3s .25s var(--out) backwards;
 }

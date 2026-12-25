@@ -1,6 +1,7 @@
 defmodule ToreWeb.RecipeLive do
   use ToreWeb, :live_view
   alias Tore.Pantry.Icons
+  alias Tore.Planning.State
   alias Tore.Recipes
 
   @sorts [:recently_added, :last_used, :alphabetical]
@@ -344,6 +345,7 @@ defmodule ToreWeb.RecipeLive do
       _other ->
         %{current_scope: scope, selected: recipe, servings: servings} = socket.assigns
         socket = undo_put(socket)
+        had = Enum.find(week_days(scope), &(&1.date == date)).recipe
         plan_id = Tore.Streams.plan(scope, Tore.Streams.monday(date))
         key = Tore.Streams.slot_key(date)
         {:ok, state} = Tore.Planning.load_plan(scope, plan_id)
@@ -354,7 +356,7 @@ defmodule ToreWeb.RecipeLive do
         {:noreply,
          assign(socket,
            week: week_days(scope),
-           put: %{date: date, plan_id: plan_id, before: before}
+           put: %{date: date, plan_id: plan_id, before: before, instead: had && had.title}
          )}
     end
   end
@@ -1018,6 +1020,50 @@ defmodule ToreWeb.RecipeLive do
               <.icon name="ph-chat-circle" /> {gettext("Ask Tore")}
             </.link>
           </div>
+          <%!-- Which day: the next seven as they are on the table. The chosen one is tapped again to take it back. --%>
+          <div
+            :if={@week}
+            id="week-days"
+            phx-mounted={JS.dispatch("tore:see")}
+            class="day-plates"
+            data-role="week-days"
+          >
+            <p class="day-says" data-role={@put && "put-done"} role="status">
+              <%= if @put do %>
+                <span>
+                  {if @put.instead,
+                    do:
+                      gettext("On %{day}, instead of %{dish}.",
+                        day: ToreWeb.Dates.weekday_in_sentence(@put.date),
+                        dish: @put.instead
+                      ),
+                    else: gettext("On %{day}.", day: ToreWeb.Dates.weekday_in_sentence(@put.date))}
+                </span>
+                <button type="button" phx-click="undo_put" class="word-btn press">
+                  {gettext("Undo")}
+                </button>
+              <% else %>
+                <span>{gettext("Which day?")}</span>
+              <% end %>
+            </p>
+            <button
+              :for={day <- @week}
+              type="button"
+              phx-click="put_on"
+              phx-value-date={Date.to_iso8601(day.date)}
+              disabled={day.recipe && day.recipe.id == @selected.id && !put_on?(@put, day.date)}
+              aria-pressed={to_string(put_on?(@put, day.date))}
+              aria-label={
+                "#{ToreWeb.Dates.long(day.date)}, #{(day.recipe && day.recipe.title) || day.says || gettext("nothing yet")}"
+              }
+              data-day={Date.to_iso8601(day.date)}
+              class="press"
+            >
+              <.plate :if={day.recipe} dish={day.recipe} />
+              <span :if={!day.recipe} class="dish-plate"><b>{day.says || "+"}</b></span>
+              <span class="day-tag">{day_tag(day.date)}</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1133,57 +1179,6 @@ defmodule ToreWeb.RecipeLive do
             <dd>{ToreWeb.Dates.day(DateTime.to_date(@selected.last_used_at))}</dd>
           </div>
         </dl>
-
-        <%!-- Which day: the next seven, each with what it has now. --%>
-
-        <div :if={@week} id="week-days" class="reveal mt-4" data-role="week-days">
-          <p class="t-eyebrow mb-2">{gettext("Which day?")}</p>
-          <ul class="menu-lines">
-            <li :for={day <- @week} class="flex items-center gap-3 py-1">
-              <button
-                type="button"
-                phx-click="put_on"
-                phx-value-date={Date.to_iso8601(day.date)}
-                disabled={day.recipe_id == @selected.id and !(@put && @put.date == day.date)}
-                aria-pressed={to_string(@put != nil and @put.date == day.date)}
-                data-day={Date.to_iso8601(day.date)}
-                class="row-hover press-soft flex min-h-12 flex-1 items-center justify-between gap-3 rounded-[var(--r-md)] px-2 text-left"
-              >
-                <span class="font-semibold text-[color:var(--text)]">
-                  {ToreWeb.Dates.weekday(day.date)}
-                  <span class="num font-normal text-[color:var(--muted)]">{day.date.day}</span>
-                </span>
-                <%!-- The day just chosen is green with a tick; a day that had it before is plain --%>
-                <span class={[
-                  "flex min-w-0 items-center gap-1.5",
-                  @put && @put.date == day.date && "text-[color:var(--done)] font-semibold",
-                  !(@put && @put.date == day.date) && day.recipe_id == @selected.id &&
-                    "text-[color:var(--text)]",
-                  day.recipe_id != @selected.id && "text-[color:var(--muted)]"
-                ]}>
-                  <.icon :if={@put && @put.date == day.date} name="ph-check" class="size-4 shrink-0" />
-                  <span class="truncate">{day.title || gettext("Free")}</span>
-                </span>
-              </button>
-            </li>
-          </ul>
-          <p
-            :if={@put}
-            class="settle mt-2 flex items-center gap-3 px-2 text-[color:var(--muted)]"
-            style="font-size: 0.9375rem;"
-            data-role="put-done"
-          >
-            <.icon name="ph-check" class="size-4 text-[color:var(--done)]" />
-            {gettext("On %{day}", day: ToreWeb.Dates.weekday_in_sentence(@put.date))}
-            <button
-              type="button"
-              phx-click="undo_put"
-              class="word-btn press ml-auto"
-            >
-              {gettext("Undo")}
-            </button>
-          </p>
-        </div>
 
         <%!-- On a wide screen the ingredients sit beside the method, both in view while cooking --%>
         <div
@@ -1331,14 +1326,31 @@ defmodule ToreWeb.RecipeLive do
     planned =
       for {_, %{recipe_id: id, skipped: false}} when is_integer(id) <- slots, do: id
 
-    titles = scope |> Recipes.get_many(planned) |> Map.new(&{&1.id, &1.title})
+    recipes = scope |> Recipes.get_many(planned) |> Map.new(&{&1.id, &1})
 
     for date <- dates do
       slot = slots[{Tore.Streams.monday(date), Tore.Streams.slot_key(date)}]
       recipe_id = slot && !slot.skipped && slot.recipe_id
-      %{date: date, recipe_id: recipe_id || nil, title: recipe_id && titles[recipe_id]}
+      %{date: date, recipe: recipes[recipe_id], says: day_says(slot)}
     end
   end
+
+  # What a day without a dinner of its own has, as on the plan.
+  defp day_says(nil), do: nil
+  defp day_says(%{leftover: leftover}) when leftover not in [nil, false], do: gettext("Leftovers")
+
+  defp day_says(slot) do
+    cond do
+      State.eating_out?(slot) -> pgettext("dinner", "Out")
+      slot.skipped -> pgettext("dinner", "None")
+      true -> nil
+    end
+  end
+
+  defp put_on?(put, date), do: put != nil and put.date == date
+
+  # "Lör", as the plates on the table are marked.
+  defp day_tag(date), do: date |> ToreWeb.Dates.weekday() |> String.slice(0, 3)
 
   defp source_host(%{source_url: url}) when is_binary(url) and url != "" do
     case URI.parse(url) do

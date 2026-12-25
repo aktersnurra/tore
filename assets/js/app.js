@@ -94,6 +94,11 @@ topbar.config({barColors: {0: "#75726D"}, shadowColor: "rgba(0, 0, 0, 0)", barTh
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+// Something opened below the edge of the screen comes up into sight.
+window.addEventListener("tore:see", ({target}) => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+  requestAnimationFrame(() => target.scrollIntoView({block: "nearest", behavior: still ? "auto" : "smooth"}))
+})
 window.addEventListener("phx:reset_form", ({detail: {id}}) => {
   document.getElementById(id)?.reset()
 })

@@ -409,6 +409,26 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .setting-card span { color: #5f5470; }
 .setting.is-focused .dish-plate { box-shadow: 0 0 0 0.3125rem #ffd84d; }
 
+/* The next seven days as small plates, to lay a recipe on one of them. */
+.day-plates {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 3.75rem)); justify-content: space-between; gap: 0.75rem 0.25rem;
+  margin-top: 1.125rem; scroll-margin-block: 1rem 7.5rem; animation: settle .35s var(--ease-out);
+}
+.day-says {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem;
+  font: 700 1.0625rem/1.25 var(--font-hand);
+}
+.day-plates button { position: relative; }
+.day-plates .dish-plate { width: 100%; }
+.day-plates .dish-plate b { font: 700 0.8125rem/1 var(--font-hand); color: #2c5bd0; }
+.day-plates .day-tag {
+  position: relative; display: block; width: fit-content; margin: -0.375rem auto 0; padding: 0 0.4375rem; border-radius: 99px; background: #fff;
+  font: 700 0.75rem/1.4 var(--font-hand); white-space: nowrap; box-shadow: 0 1px 0.1875rem #14255c55;
+}
+.day-plates [aria-pressed="true"] .day-tag { background: #ffd84d; }
+.day-plates button:disabled { opacity: 1; }
+.day-plates button:disabled .dish-plate { opacity: 0.55; }
+
 /* The tablecloth, under a plate. */
 .on-cloth {
   --wall: #7f9be4; --c: 1.875rem;
