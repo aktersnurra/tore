@@ -107,10 +107,7 @@ defmodule ToreWeb.RecipeLive do
   # ── Events ─────────────────────────────────────────────────────────────────
 
   def handle_event("search", %{"query" => q}, socket) do
-    recipes =
-      if q == "", do: reload(socket), else: Recipes.search(socket.assigns.current_scope, q)
-
-    {:noreply, assign(socket, search: q, recipes: recipes)}
+    {:noreply, socket |> assign(search: q) |> reload_recipes()}
   end
 
   def handle_event("filter_tag", %{"tag" => tag}, socket) do
@@ -140,8 +137,13 @@ defmodule ToreWeb.RecipeLive do
     {:noreply, assign(socket, view: String.to_existing_atom(view), current_user: user)}
   end
 
+  # Closed, it finds nothing more: every recipe is there again.
+  def handle_event("toggle_search", _, %{assigns: %{show_search: open, search: search}} = socket)
+      when open or search != "",
+      do: {:noreply, socket |> assign(show_search: false, search: "") |> reload_recipes()}
+
   def handle_event("toggle_search", _, socket),
-    do: {:noreply, assign(socket, show_search: !socket.assigns.show_search)}
+    do: {:noreply, assign(socket, show_search: true)}
 
   def handle_event("toggle_more_filters", _, socket) do
     {:noreply, assign(socket, show_more_filters: !socket.assigns.show_more_filters)}
@@ -601,61 +603,6 @@ defmodule ToreWeb.RecipeLive do
               <.icon name="ph-plus" class="size-5" />
             </button>
           </div>
-
-          <div class="mt-3 space-y-4">
-            <%!-- Search, once asked for --%>
-            <form :if={@show_search or @search != ""} phx-change="search" class="settle">
-              <.field
-                id="recipe-search"
-                name="query"
-                value={@search}
-                placeholder={gettext("Search recipes, ingredients, or meals…")}
-                aria-label={gettext("Search recipes, ingredients, or meals…")}
-                autofocus
-              >
-                <:leading>
-                  <.icon name="ph-magnifying-glass" class="size-5 shrink-0 text-[color:var(--muted)]" />
-                </:leading>
-              </.field>
-            </form>
-
-            <%!-- Expanded filters --%>
-            <div :if={@show_more_filters} class="reveal space-y-3 pt-1">
-              <div class="flex flex-wrap gap-2">
-                <button
-                  :for={tag <- common_tags()}
-                  phx-click="filter_tag"
-                  phx-value-tag={tag}
-                  aria-pressed={to_string(tag in @filter_tags)}
-                  class="pill pill-sm press"
-                >
-                  {tag_label(tag)}
-                </button>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 text-[0.875rem] text-[color:var(--muted)]">
-                <span class="mr-1">{gettext("Time")}</span>
-                <button
-                  :for={t <- @time_filters}
-                  phx-click="filter_time"
-                  phx-value-max={t}
-                  aria-pressed={to_string(@filter_max_min == t)}
-                  class="pill pill-sm press"
-                >
-                  {if t == :any, do: gettext("Any"), else: gettext("≤ %{n} min", n: t)}
-                </button>
-                <span class="mr-1 ml-3">{gettext("Sort")}</span>
-                <button
-                  :for={s <- @sorts}
-                  phx-click="sort"
-                  phx-value-by={s}
-                  aria-pressed={to_string(@sort == s)}
-                  class="pill pill-sm press"
-                >
-                  {sort_label(s)}
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
 
         <p :if={@error} class="mb-4 text-[color:var(--danger)]" style="font-size: var(--t-meta);">
@@ -703,11 +650,89 @@ defmodule ToreWeb.RecipeLive do
           }
         </script>
 
+        <%!-- What the search and the filters need opens below the kinds, which stay where they are. --%>
+        <div
+          :if={@show_search or @search != "" or @show_more_filters}
+          inert={@selected != nil}
+          class="mt-4 space-y-4"
+        >
+          <%!-- Search, once asked for --%>
+          <form :if={@show_search or @search != ""} phx-change="search" class="settle">
+            <.field
+              id="recipe-search"
+              name="query"
+              value={@search}
+              placeholder={gettext("Search recipes, ingredients, or meals…")}
+              aria-label={gettext("Search recipes, ingredients, or meals…")}
+              phx-mounted={@show_search && JS.focus()}
+            >
+              <:leading>
+                <.icon name="ph-magnifying-glass" class="size-5 shrink-0 text-[color:var(--muted)]" />
+              </:leading>
+            </.field>
+          </form>
+
+          <%!-- Expanded filters --%>
+          <div :if={@show_more_filters} class="reveal space-y-3 pt-1">
+            <div class="flex flex-wrap gap-2">
+              <button
+                :for={tag <- common_tags()}
+                phx-click="filter_tag"
+                phx-value-tag={tag}
+                aria-pressed={to_string(tag in @filter_tags)}
+                class="pill pill-sm press"
+              >
+                {tag_label(tag)}
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[0.875rem] text-[color:var(--muted)]">
+              <span class="mr-1">{gettext("Time")}</span>
+              <button
+                :for={t <- @time_filters}
+                phx-click="filter_time"
+                phx-value-max={t}
+                aria-pressed={to_string(@filter_max_min == t)}
+                class="pill pill-sm press"
+              >
+                {if t == :any, do: gettext("Any"), else: gettext("≤ %{n} min", n: t)}
+              </button>
+              <span class="mr-1 ml-3">{gettext("Sort")}</span>
+              <button
+                :for={s <- @sorts}
+                phx-click="sort"
+                phx-value-by={s}
+                aria-pressed={to_string(@sort == s)}
+                class="pill pill-sm press"
+              >
+                {sort_label(s)}
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div :if={of_type(@recipes, @filter_type) == []} class="pt-6">
           <p class="t-head">
-            {gettext("No recipes here")}
+            {cond do
+              !narrowed?(assigns) -> gettext("No recipes here")
+              @filter_type == :all -> gettext("No recipes match.")
+              true -> gettext("Nothing under %{kind} matches.", kind: type_label(@filter_type))
+            end}
           </p>
-          <p class="mt-1 text-[color:var(--muted)]" style="font-size: var(--t-meta);">
+          <button
+            :if={narrowed?(assigns) and @filter_type != :all and @recipes != []}
+            type="button"
+            phx-click="filter_type"
+            phx-value-type="all"
+            data-role="look-in-all"
+            class="pill press mt-3"
+          >
+            {ngettext("Show the one in All", "Show the %{count} in All", length(@recipes))}
+          </button>
+          <p
+            :if={!narrowed?(assigns)}
+            class="mt-1 text-[color:var(--muted)]"
+            style="font-size: var(--t-meta);"
+          >
             {gettext("Send Tore a link or a photo of a recipe, or write one yourself.")}
           </p>
         </div>
@@ -837,6 +862,9 @@ defmodule ToreWeb.RecipeLive do
         <%!-- A recipe is a page over the list, down to the counter on a wide screen. --%>
         <div
           :if={@selected && !@form}
+          id="recipe-page"
+          phx-hook="Over"
+          tabindex="-1"
           data-role="recipe-page"
           class="book-page fixed inset-0 z-[38] overflow-y-auto lg:left-[var(--rail)]"
           phx-window-keydown={!sheet(assigns) && "close"}
@@ -1012,7 +1040,12 @@ defmodule ToreWeb.RecipeLive do
               {type_label(@selected.recipe_type)}
             </.link>
           </nav>
-          <h1 class="reveal t-hero mt-2" style="--i: 2">{@selected.title}</h1>
+          <h1
+            class={["reveal t-hero mt-2", String.length(@selected.title) > 45 && "is-long"]}
+            style="--i: 2"
+          >
+            {@selected.title}
+          </h1>
 
           <dl
             :if={total_minutes(@selected) > 0}
@@ -1555,15 +1588,18 @@ defmodule ToreWeb.RecipeLive do
 
   # ── Helpers ─────────────────────────────────────────────────────────────────
 
-  defp reload(socket) do
-    Recipes.list(socket.assigns.current_scope,
-      tags: socket.assigns.filter_tags,
-      max_minutes: socket.assigns.filter_max_min,
-      sort: socket.assigns.sort
-    )
-  end
+  # What the filters let through, and of that what's searched for.
+  defp reload_recipes(%{assigns: %{current_scope: scope, search: search}} = socket) do
+    recipes =
+      Recipes.list(scope,
+        tags: socket.assigns.filter_tags,
+        max_minutes: socket.assigns.filter_max_min,
+        sort: socket.assigns.sort
+      )
 
-  defp reload_recipes(socket), do: assign(socket, recipes: reload(socket))
+    found = if search != "", do: MapSet.new(Recipes.search(scope, search), & &1.id)
+    assign(socket, recipes: Enum.filter(recipes, &(found == nil or &1.id in found)))
+  end
 
   # A gallery tile's quick action, done as its page opens: Cook now (through the sheet before
   # cooking when something's missing, as the page's button does) or the week to put it on.
@@ -1720,6 +1756,10 @@ defmodule ToreWeb.RecipeLive do
       :error -> nil
     end
   end
+
+  # Searched or filtered, beyond the kind chosen.
+  defp narrowed?(%{search: search, filter_tags: tags, filter_max_min: max}),
+    do: search != "" or Enum.any?(tags) or max != :any
 
   defp parse_type("all"), do: :all
   defp parse_type(t), do: String.to_existing_atom(t)

@@ -29,6 +29,7 @@ import "./dish_sketch"
 import "./cooking"
 import "./into_bag"
 import Scanner from "./scanner"
+import {enter} from "./focus"
 import Sheet from "./sheet"
 import Signs from "./signs"
 import Swipe from "./swipe"
@@ -74,10 +75,16 @@ document.addEventListener("click", e => {
   card?.querySelector("img")?.style.setProperty("view-transition-name", `dish-${card.dataset.dish}`)
 }, true)
 
+// A page laid over another one.
+const Over = {
+  mounted() { this.leave = enter(this.el) },
+  destroyed() { this.leave() },
+}
+
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {Kitchen, LongPress, AutoDismiss, Scanner, Sheet, Signs, Swipe, ...colocatedHooks},
+  hooks: {Kitchen, LongPress, AutoDismiss, Over, Scanner, Sheet, Signs, Swipe, ...colocatedHooks},
   dom: {
     // A transition applies its patch a frame or more later, so patches that arrive meanwhile wait
     // behind it: applied ahead of it they'd be undone by it (the chat's history, read just after

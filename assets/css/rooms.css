@@ -979,6 +979,7 @@ html:has(.aisles) {
 }
 .key-rack.is-big {
   max-width: 44rem;
+  grid-template-columns: minmax(0,1fr);
 }
 .is-big .rack-keys {
   gap: 1.2rem 1.4rem;
@@ -1345,6 +1346,21 @@ body:has(.place-plan) {
   gap: .5rem;
   margin-top: 1.2rem;
 }
+/* a page back and forth, in the same spot whatever the page is called */
+.place-turn {
+  display: flex;
+  flex: none;
+  color: var(--on);
+}
+.place-does {
+  display: flex;
+  gap: .5rem;
+}
+@media (max-width: 47.99rem) {
+  .place-does {
+    flex: 1 0 100%;
+  }
+}
 .plan-mode {
   margin-top: 1.6rem;
   color: var(--on-soft-now);
@@ -1371,6 +1387,14 @@ body:has(.place-plan) {
     /* it stands on the page's head, which is as wide as the page */
     position: relative;
     z-index: 1;
+  }
+  /* from the same spot whether there are days to plan or not */
+  .place-bar.is-plan {
+    gap: .3rem;
+    margin-left: 18.75rem;
+  }
+  .place-plan .place-words {
+    max-width: 18.25rem;
   }
 }
 .month-page {
@@ -1477,6 +1501,12 @@ body:has(.place-plan) {
   background: #fffdf6;
   box-shadow: 0 .15rem 0 #14255c1f,0 .4rem .9rem -.2rem #14255c4d;
 }
+/* on a phone it's at the very edge, so nothing shows above it as the page goes by */
+@media (max-width: 47.99rem) {
+  .recipe-kinds {
+    top: calc(env(safe-area-inset-top) - .2rem);
+  }
+}
 .recipe-kinds button {
   position: relative;
   display: grid;
@@ -1530,16 +1560,17 @@ body:has(.place-plan) {
     grid-auto-flow: column;
     align-items: center;
     align-content: center;
-    gap: .3rem;
-    padding: .3rem .45rem;
+    gap: .25rem;
+    padding: .3rem .4rem;
   }
   .recipe-kinds :is(img,.thing) {
+    min-width: 1.9rem;
     width: 1.9rem;
     height: 1.9rem;
   }
   .recipe-kinds b {
     max-width: none;
-    font-size: .92rem;
+    font-size: .875rem;
     white-space: nowrap;
   }
   .recipe-kinds .num {

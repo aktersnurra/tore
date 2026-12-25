@@ -127,6 +127,12 @@ defmodule ToreWeb.PlannerLiveTest do
       tonight = lv |> element("#slot-#{key}") |> render()
       assert tonight =~ "Lagad"
       refute tonight =~ "Ikväll"
+
+      # What's been eaten isn't eaten out or skipped any more.
+      sheet = render_click(lv, "open_slot", %{"slot_key" => key})
+      assert sheet =~ "Byt rätt"
+      refute has_element?(lv, "#day-sheet button[phx-click=toggle_eating_out]")
+      refute has_element?(lv, "#day-sheet button[phx-click=toggle_skipped]")
     end
   end
 

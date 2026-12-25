@@ -38,6 +38,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - A picture bank every household shares (`Tore.PictureBank`, new migration): what no picture fits is drawn once by pi (the nightly `draw_foods` job, at most once a week in a household; MCP `picture_bank` and `draw_food` for someone's own Claude) and is there for everyone after. A dish is drawn out of the pieces the bank has, and leaves its new ones there.
 - 31 more pictures came with the app: leek, beetroot, soy and other foods, and what isn't eaten, such as dish soap and toilet paper, which used to show a jam jar.
 - A dinner that has been cooked says when, on the table and on Plan, and asks for nothing more. It used to say its food was missing, since cooking had used it up, and offered to put it on the list.
+- What's cooked already is warmed ("Värm", where "Laga" stands): the finished dish goes back in the pan and gets hot, in two steps. It used to be cooked from raw, and took its food from the shelf a second time.
+- Recipes keeps the kinds under its title when the search or the filters open, the search field is ready to write in, a filter narrows a search, and a search that finds nothing in one kind shows the way to what it finds in all. The recipe book on the table has the same five kinds.
+- On Plan the arrows, Vecka/Månad and "Planera" stay where they are whatever the week or month is called.
+- With a keyboard, what opens over a page has the focus and gives it back when it shuts, Tab stays inside a sheet, and the arrow keys go along a row of tabs.
+- Tore's line and the kitchen's counter are one worktop on a desk, under the same evening light.
 - Ångra on Plan goes back through each change made while the line is up. The budget has it too, and so does a recipe that was being written when it was cancelled. A sheet opened meanwhile lies over the line, whose time waits.
 - "Before you start" lays what's missing on the cloth as pictures; what you tap is at home after all.
 - A method written by hand, a line at a time, shows as numbered steps from the start.

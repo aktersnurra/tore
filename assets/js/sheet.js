@@ -1,7 +1,14 @@
+import { enter, keepIn } from "./focus";
+
 // A sheet pulled down by its head (`<.bottom_sheet>`): it follows the finger, and let go far or fast enough it closes as
 // its × does; otherwise it springs back.
 export default {
+  destroyed() {
+    this.leave();
+  },
   mounted() {
+    this.leave = enter(this.el);
+    keepIn(this.el);
     const head = this.el.querySelector(".sheet-head");
     let from = null, at = 0, since = 0;
     const put = (y, spring) => {

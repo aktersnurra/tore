@@ -73,6 +73,7 @@ defmodule ToreWeb.CaptureLive do
           recipe: recipe,
           chat: chat,
           chats: nil,
+          chats_for: "",
           recent: if(session, do: [], else: Chats.search(scope, "", 6)),
           replies: [],
           messages: [],
@@ -178,10 +179,9 @@ defmodule ToreWeb.CaptureLive do
   end
 
   def handle_event("toggle_chats", _params, %{assigns: %{chats: nil}} = socket),
-    do: {:noreply, assign(socket, chats: Chats.search(socket.assigns.current_scope, ""))}
+    do: find_chats(socket, "")
 
-  def handle_event("search_chats", %{"q" => query}, socket),
-    do: {:noreply, assign(socket, chats: Chats.search(socket.assigns.current_scope, query))}
+  def handle_event("search_chats", %{"q" => query}, socket), do: find_chats(socket, query)
 
   def handle_event("toggle_chats", _params, socket), do: close_chats(socket)
   def handle_event("close_chats", _params, socket), do: close_chats(socket)
@@ -314,6 +314,11 @@ defmodule ToreWeb.CaptureLive do
 
   defp unread_pdf,
     do: %{role: :assistant, text: gettext("Tore couldn't open that PDF. Try a photo of it.")}
+
+  defp find_chats(socket, query) do
+    chats = Chats.search(socket.assigns.current_scope, query)
+    {:noreply, assign(socket, chats: chats, chats_for: String.trim(query))}
+  end
 
   defp close_chats(socket), do: {:noreply, assign(socket, chats: nil)}
 
@@ -780,6 +785,7 @@ defmodule ToreWeb.CaptureLive do
   # search over them.
   attr :chat, :any, required: true
   attr :chats, :list, default: nil
+  attr :chats_for, :string, required: true, doc: "what was searched for among them"
 
   defp chat_title(assigns) do
     ~H"""
@@ -834,7 +840,9 @@ defmodule ToreWeb.CaptureLive do
             {gettext("New chat")}
           </button>
         </div>
-        <p :if={@chats == []} class="on-wall py-4">{gettext("No chat matches.")}</p>
+        <p :if={@chats == []} class="on-wall py-4">
+          {if @chats_for == "", do: gettext("No chats yet."), else: gettext("No chat matches.")}
+        </p>
         <.order_rail :if={@chats != []} chats={@chats} chat={@chat} class="is-all" data-scrolls />
       </div>
     </div>
@@ -930,7 +938,7 @@ defmodule ToreWeb.CaptureLive do
           <span :if={@recipe} class="chat-name">
             {gettext("About %{dish}", dish: @recipe.title)}
           </span>
-          <.chat_title :if={!@recipe} chat={@chat} chats={@chats} />
+          <.chat_title :if={!@recipe} chat={@chat} chats={@chats} chats_for={@chats_for} />
           <button
             :if={!@recipe && @chat}
             type="button"

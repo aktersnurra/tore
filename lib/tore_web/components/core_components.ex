@@ -715,6 +715,7 @@ defmodule ToreWeb.CoreComponents do
         aria-modal="true"
         aria-labelledby={"#{@id}-title"}
         phx-hook="Sheet"
+        tabindex="-1"
         class="sheet"
       >
         <header class="sheet-head">

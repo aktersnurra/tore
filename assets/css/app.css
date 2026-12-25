@@ -170,6 +170,8 @@ h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
   outline-offset: 2px;
 }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+/* what opens over a page has the keyboard in it (focus.js), but nothing in it is chosen yet */
+:is(.sheet, .book-page):focus-visible { outline: none; }
 /* Fields sharing one rounded box: the box draws the ring, not each field inside it. */
 /* The chat's box has no border, even while typing: its send icon lights up once there's
    something to send. */
@@ -522,6 +524,10 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 /* A recipe's name in its hero */
 .t-hero    { font: 700 2rem/1.08 var(--font-hand); text-wrap: balance; }
 @media (min-width: 1024px) { .t-hero { font-size: 2.5rem; } }
+.t-hero.is-long { font-size: 1.5rem; line-height: 1.15; }
+/* A very long name, where it's only to be recognised */
+.setting-card b { font: inherit; }
+.setting-card b, .dish-choice b, .day-card b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .t-eyebrow { font-size: 0.8125rem; line-height: 1.3;  font-weight: 600; color: var(--muted); }
 
 /* ── Press: everything you can tap answers at once ────────────────────────── */

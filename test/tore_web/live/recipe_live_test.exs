@@ -538,6 +538,33 @@ defmodule ToreWeb.RecipeLiveTest do
       assert html =~ "Roast chicken"
     end
 
+    test "a search that finds nothing in one kind shows the way to those it finds in all", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
+      render_click(lv, "filter_type", %{"type" => "baking"})
+      assert render_change(lv, "search", %{"query" => "roast"}) =~ "Inget under Bakning passar."
+
+      lv |> element(~s([data-role="look-in-all"]), "Visa det i Alla") |> render_click()
+      assert has_element?(lv, "#recipe-shelves", recipe.title)
+
+      # Closed, the search lets go of what it hid.
+      render_change(lv, "search", %{"query" => "xyz"})
+      refute has_element?(lv, "#recipe-shelves", recipe.title)
+      render_click(lv, "toggle_search")
+      refute has_element?(lv, "#recipe-search")
+      assert has_element?(lv, "#recipe-shelves", recipe.title)
+    end
+
+    test "a filter narrows what was searched for", %{conn: conn, user: user, recipe: recipe} do
+      {:ok, lv, _html} = live(authed(conn, user), "/recipes")
+      render_change(lv, "search", %{"query" => "xyz"})
+      render_click(lv, "sort", %{"by" => "alphabetical"})
+      refute has_element?(lv, "#recipe-shelves", recipe.title)
+    end
+
     test "empty search shows all recipes", %{conn: conn, user: user, recipe: recipe} do
       {:ok, lv, _html} = live(authed(conn, user), "/recipes")
       render_change(lv, "search", %{"query" => "xyz"})

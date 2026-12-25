@@ -194,6 +194,15 @@ defmodule ToreWeb.CaptureLiveTest do
       refute has_element?(lv, ~s(input[name="title"][value]))
     end
 
+    test "with none yet it says so, and not that a search found nothing", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/capture")
+      lv |> element(~s(button[data-role="chats"])) |> render_click()
+      assert has_element?(lv, ~s([data-role="chat-list"]), "Inga chattar än.")
+
+      lv |> form(~s([data-role="chat-search"]), %{q: "lax"}) |> render_change()
+      assert has_element?(lv, ~s([data-role="chat-list"]), "Ingen chatt passar.")
+    end
+
     test "the list can be searched by the chats' cards", %{conn: conn, user: user} do
       scope = scope_fixture(user)
       {:ok, lax} = Tore.Chats.create(scope)

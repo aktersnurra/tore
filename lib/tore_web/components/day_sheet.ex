@@ -95,6 +95,7 @@ defmodule ToreWeb.DaySheet do
         meal: meal,
         dish: find(assigns.recipes, chosen.selected_recipe_id),
         made: made(slots, chosen.slot_key, assigns.date),
+        cooked: cooked_on?(find(assigns.recipes, chosen.selected_recipe_id), assigns.date),
         planned?: Map.has_key?(slots, chosen.slot_key),
         beside:
           for(
@@ -178,7 +179,7 @@ defmodule ToreWeb.DaySheet do
           end}
         </b>
         <span :if={@made && !@slot_action.skipped}>{@made}</span>
-        <span :if={!@made && !@slot_action.skipped && cooked_on?(@dish, @date)}>
+        <span :if={!@made && !@slot_action.skipped && @cooked}>
           {pgettext("dinner", "Cooked")}
         </span>
       </p>
@@ -228,11 +229,12 @@ defmodule ToreWeb.DaySheet do
     """
   end
 
-  # Always in the same places: the dish to the left, the day to the right.
+  # Always in the same places: the dish to the left, the day to the right. A day that's been cooked
+  # isn't eaten out or skipped any more.
   defp deeds(assigns) do
     ~H"""
     <div class="day-deeds">
-      <button type="button" phx-click="flip_slot" class="pill is-main press">
+      <button type="button" phx-click="flip_slot" class={["pill press", !@cooked && "is-main"]}>
         {cond do
           !@dish -> gettext("Choose a dish")
           @meal == "bake" -> gettext("Change baking")
@@ -243,7 +245,7 @@ defmodule ToreWeb.DaySheet do
         {gettext("The recipe")}
       </.link>
       <button
-        :if={@meal == "dinner"}
+        :if={@meal == "dinner" and !@cooked}
         type="button"
         phx-click="toggle_eating_out"
         aria-pressed={to_string(@slot_action.eating_out_open)}
@@ -252,7 +254,7 @@ defmodule ToreWeb.DaySheet do
         {gettext("Eating out")}
       </button>
       <button
-        :if={@meal == "dinner" and (@dish || @slot_action.skipped)}
+        :if={@meal == "dinner" and !@cooked and (@dish || @slot_action.skipped)}
         type="button"
         phx-click="toggle_skipped"
         aria-pressed={to_string(@slot_action.skipped)}
@@ -270,7 +272,7 @@ defmodule ToreWeb.DaySheet do
       >
         {gettext("Take it off")}
       </button>
-      <.lock slot_action={@slot_action} />
+      <.lock :if={!@cooked} slot_action={@slot_action} />
     </div>
     """
   end

@@ -137,7 +137,6 @@ defmodule ToreWeb.Things do
       "a ‹ in the corner, to the page this one is a step in from: `[patch: path]` or `[navigate: path]`"
 
   slot :actions, doc: "the page's own ⋯, in the corner"
-  slot :beside, doc: "right after the title, such as the arrows to the next week"
   slot :inner_block, doc: "what's under the title"
 
   @doc """
@@ -158,10 +157,7 @@ defmodule ToreWeb.Things do
       </.link>
       <div :if={@actions != []} class="place-corner">{render_slot(@actions)}</div>
       <div class="place-words">
-        <div class="flex flex-wrap items-center gap-x-2">
-          <h1 class="t-display num" {@title_attrs}>{@title}</h1>
-          {render_slot(@beside)}
-        </div>
+        <h1 class="t-display num" {@title_attrs}>{@title}</h1>
         {render_slot(@inner_block)}
       </div>
       <.thing name={@thing} class="place-thing" />

@@ -758,9 +758,9 @@ What should the week look like?
 Plan is the week laid on the tablecloth, or the month as a calendar's page (2026-12-25):
 
 ```md
-"Vecka 52"  ‹ ›                                 the calendar, its thing
+"Vecka 52"                                       the calendar, its thing
 21–27 december · runt 612 av 1 400 kr      ← one line: the dates and the money
-[Vecka] [Månad]  [Planera 4 dagar]  [Förbered veckan]
+[Vecka] [Månad]  ‹ ›  [Förbered veckan]  [Planera 4 dagar]   ← each in its spot whatever the title says
 Tore planerade veckan själv den 5 december.  Ångra   ← a week Tore planned itself
 the cloth: seven plates, Monday first. Under each its day on a tag ("fre 25") and a place card
            with the dish's name; the lunch and what's baked on small plates at its edge
@@ -807,7 +807,8 @@ each a tap away, and next to it what can be done.
 - What's suggested is told apart: a reason all of them share isn't said, the day's own dish isn't
   offered, and what's planned elsewhere that week comes last.
 - Servings, **Rester till** a later day that week (it gets the dish under a dome, and nothing is bought or
-  cooked for it), eating out, skipping, removing, and keeping Tore's hands off the day.
+  cooked for it), eating out, skipping, removing, and keeping Tore's hands off the day. A day that's
+  been cooked isn't eaten out, skipped or kept any more.
 - **Everything saves as it's done**, and every change is answered on the undo line, in the same place
   whatever it was: "Lördagens middag är Tacos · Ångra". Ångra puts the day back exactly as it was,
   with servings and all (`Planning.slots_before/2`, `restore_slots/3`). Tapped again it goes back
@@ -1612,6 +1613,9 @@ minimum 2px visual indicator
 contrast against both element and background
 ```
 
+What opens over a page (a sheet, a recipe) takes the focus, and gives it back to what opened it
+(`assets/js/focus.js`). Tab stays inside a sheet. The arrow keys go along a `tablist`.
+
 ## Reduced motion
 
 When `prefers-reduced-motion: reduce`:
@@ -1871,7 +1875,8 @@ Borrowed from Notion's structure, and since 2026-11-18 its look too (Papper, §4
   tags, in a Gallery (two to a row, 4:5 pictures, the name and time on the picture) or a List (one line
   each); the kinds stand side by side at the head of the page, each with
   its picture and how many there are, and stay in sight down the shelves: one tap shows that kind
-  alone, All shows them all (2026-12-25). The view chosen is remembered per person. Only
+  alone, All shows them all (2026-12-25). Search and filters open below them, never above. The
+  table's recipe book has the same five. The view chosen is remembered per person. Only
   dinners are planned or suggested for a day.
 - **Every dish has an icon**, read from its name (Swedish or English) and otherwise its
   collection's; no model is asked (`ToreWeb.Look.icon/1`). No emoji anywhere.

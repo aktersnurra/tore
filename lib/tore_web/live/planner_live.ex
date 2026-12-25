@@ -500,28 +500,6 @@ defmodule ToreWeb.PlannerLive do
               else: gettext("Week %{week}", week: @week_number)
           }
         >
-          <:beside>
-            <div class="flex shrink-0 items-center">
-              <button
-                type="button"
-                phx-click={if @view == :month, do: "prev_month", else: "prev_week"}
-                class="icon-btn press"
-                aria-label={
-                  if @view == :month, do: gettext("Previous month"), else: gettext("Previous week")
-                }
-              >
-                <.icon name="ph-caret-left" class="size-5" />
-              </button>
-              <button
-                type="button"
-                phx-click={if @view == :month, do: "next_month", else: "next_week"}
-                class="icon-btn press"
-                aria-label={if @view == :month, do: gettext("Next month"), else: gettext("Next week")}
-              >
-                <.icon name="ph-caret-right" class="size-5" />
-              </button>
-            </div>
-          </:beside>
           <p
             :if={@view == :month}
             class="num"
@@ -538,15 +516,15 @@ defmodule ToreWeb.PlannerLive do
               id={"week-verdict-#{@week_start}-#{@verdict.spent}-#{@verdict.budget}"}
               data-role="week-verdict"
               class={[
-                "settle",
+                "settle max-md:block",
                 @verdict.budget && Decimal.gt?(@verdict.spent, @verdict.budget) &&
                   "font-bold underline decoration-[#ffd84d] decoration-2 underline-offset-4"
               ]}
-            > · {verdict_line(@verdict)}</span>
+            ><span class="max-md:hidden"> · </span>{verdict_line(@verdict)}</span>
             <.link
               :if={!@verdict and (@budget.estimate.total > 0 or @budget.budget)}
               navigate={~p"/budget"}
-              class="finger hover:underline"
+              class="finger hover:underline max-md:block"
             >
               <span
                 id={"week-estimate-#{@week_start}-#{@budget.expected}-#{@budget.budget}"}
@@ -557,42 +535,63 @@ defmodule ToreWeb.PlannerLive do
                     "font-bold underline decoration-[#ffd84d] decoration-2 underline-offset-4"
                 ]}
               >
-                · {estimate_line(@budget)}
+                <span class="max-md:hidden">·</span> {estimate_line(@budget)}
               </span>
             </.link>
           </p>
         </.place>
 
-        <%!-- The two views, then planning what's still open --%>
-        <div class="place-bar">
+        <%!-- The two views and the way back and forth, then what to do with the week --%>
+        <div class="place-bar is-plan">
           <.tabs
             items={[%{id: "week", label: gettext("Week")}, %{id: "month", label: gettext("Month")}]}
             active={to_string(@view)}
             event="set_plan_view"
             param="view"
           />
-          <.link
-            :if={@view == :week}
-            navigate={~p"/prep"}
-            data-role="prep-link"
-            class="pill press"
-          >
-            {gettext("Prep this week")}
-          </.link>
-          <button
-            :if={@view == :week and open_days(@plan_state, @week_start, @today) > 0}
-            type="button"
-            phx-click="plan_week"
-            disabled={@pi_working != nil}
-            data-role="plan-week"
-            class="pill pill-lamp press"
-          >
-            {ngettext(
-              "Plan %{count} day",
-              "Plan %{count} days",
-              open_days(@plan_state, @week_start, @today)
-            )}
-          </button>
+          <div class="place-turn">
+            <button
+              type="button"
+              phx-click={if @view == :month, do: "prev_month", else: "prev_week"}
+              class="icon-btn press"
+              aria-label={
+                if @view == :month, do: gettext("Previous month"), else: gettext("Previous week")
+              }
+            >
+              <.icon name="ph-caret-left" class="size-5" />
+            </button>
+            <button
+              type="button"
+              phx-click={if @view == :month, do: "next_month", else: "next_week"}
+              class="icon-btn press"
+              aria-label={if @view == :month, do: gettext("Next month"), else: gettext("Next week")}
+            >
+              <.icon name="ph-caret-right" class="size-5" />
+            </button>
+          </div>
+          <div :if={@view == :week} class="place-does">
+            <.link
+              navigate={~p"/prep"}
+              data-role="prep-link"
+              class="pill press"
+            >
+              {gettext("Prep this week")}
+            </.link>
+            <button
+              :if={open_days(@plan_state, @week_start, @today) > 0}
+              type="button"
+              phx-click="plan_week"
+              disabled={@pi_working != nil}
+              data-role="plan-week"
+              class="pill pill-lamp press"
+            >
+              {ngettext(
+                "Plan %{count} day",
+                "Plan %{count} days",
+                open_days(@plan_state, @week_start, @today)
+              )}
+            </button>
+          </div>
         </div>
 
         <%!-- Tore planned this week on its own: said once, quietly, with Ångra for what it put
@@ -811,7 +810,7 @@ defmodule ToreWeb.PlannerLive do
           data-role="day-title"
           phx-click={JS.navigate(~p"/recipes?#{[id: @recipe.id]}")}
         >
-          {@recipe.title}
+          <b>{@recipe.title}</b>
         </button>
         <span :if={@recipe && @made}>{@made}</span>
         <span :if={!@made && leftover_day(@plan_state, @recipe, @date)}>
