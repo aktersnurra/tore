@@ -1555,7 +1555,7 @@ import { FOOD, T } from "./core";
         : s.do === "pour"
         ? (s.to === "plate"
           ? "På tallriken"
-          : (/^(strö|ringla|häll) (över|på)/i.exec(s.text)?.[0] || "Häll i"))
+          : (/^(strö|ringla|häll|pressa|smula|riv|droppa) (över|på|i)(?= )/i.exec(s.text)?.[0] || "Häll i"))
         : s.do === "tip"
         ? (/^(pensla|strö|bred)/i.exec(s.text)?.[0] || (s.keep ? "Lyft över" : "Häll över"))
         : s.do === "drain"
