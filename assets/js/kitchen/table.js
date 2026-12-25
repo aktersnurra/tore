@@ -43,7 +43,7 @@ const TALL = {
   pan: [29, 66],
   make: [27, 81],
   stand: [41, 35.5, 17],
-  lean: { x: 0, y: -38, s: 66, r: 50, squash: .86 },
+  lean: { x: 0, y: -38, s: 66, r: 50, squash: .86, across: 95 },
   dial: { x: 0, y: -41 },
 };
 const WIDE = {
@@ -54,7 +54,7 @@ const WIDE = {
   pan: [70, 27],
   make: [73, 46],
   stand: [-72, 6, 20],
-  lean: { x: -46, y: -4, s: 62, r: 46, squash: 1 },
+  lean: { x: -46, y: -4, s: 62, r: 46, squash: 1, across: 92 },
   dial: { x: -45, y: 2 },
 };
 // On a desk there's room beside the table for the list and the open book (`desk.js`), and more of it the broader the
@@ -73,7 +73,7 @@ const deskOf = (W, H) => {
     pan: [x - 4, top + book + 16.5],
     make: [x, top + book + 34],
     stand: [43.5, H / 2 - 11.5, 17],
-    lean: { x: -W / 4, y: -4, s: 62, r: 46, squash: 1 },
+    lean: { x: -W / 4, y: -4, s: 62, r: 46, squash: 1, across: W / 2 + 2 },
     dial: { x: 48 - W / 2, y: 2 },
   };
 };
@@ -459,13 +459,17 @@ export const mount = (root, page) => {
     await page.push("swap", { a, b });
   };
   const serve = async (key, id) => {
-    const d = day(key);
+    const d = day(key), was = d.dish !== id && dishes[d.dish];
     asked = null;
     delete extras[key];
     keepSides();
     Object.assign(d, { dish: id, out: false, off: false, done: null });
     set();
-    say(`${T.short(dishes[id])} ${d.name}.`, "Ångra", undo);
+    say(
+      `${T.short(dishes[id])} ${d.name}${was ? `, i stället för ${low(T.short(was))}` : ""}.`,
+      "Ångra",
+      undo,
+    );
     await page.push("serve", { day: key, dish: id });
   };
   const clear = async (key, out) => {
@@ -819,29 +823,52 @@ export const mount = (root, page) => {
       some = all.length > 6 ? all.slice(0, 5) : all,
       L = P.lean,
       word = { missing: "saknas", listed: "på listan", unsure: "finns kvar?" };
-    const lay1 = some.map((p, i) => {
-      const [name, f] = fitted(p[2], 18, 3.6, .8);
-      const a = (32 + i * (all.length > 5 ? 23.5 : 29)) * RAD;
-      return el(
+    // Round the plate's lower edge from right to left, each with the room its words take, so none lies on the next.
+    const many = some.length > 4,
+      size = many ? 3 : 3.6,
+      pad = many ? 1.6 : 3,
+      parts = some.map((p) => [p, ...fitted(p[2], many ? 14 : 18, size, .85), word[p[3]] || p[1]]),
+      wide = (words) => Math.max(...words.split(/[ \u00ad]/).map(T.wide)) * size + pad + .4,
+      rooms = parts.map(([, name, f, says]) =>
+        Math.max(12, wide(name) * f, says ? T.wide(says) * size + pad : 0)
+      );
+    if (all.length > 6) rooms.push(17);
+    const total = rooms.reduce((a, b) => a + b),
+      gap = Math.min(4, (L.across - total) / (rooms.length - 1)),
+      half = (total + gap * (rooms.length - 1)) / 2,
+      flat = Math.max(L.r * L.squash, half - 3);
+    let from = half;
+    const spot1 = (i) => {
+      const x = from - rooms[i] / 2;
+      from -= rooms[i] + gap;
+      return {
+        "--x": L.x + x,
+        "--y": L.y + L.r * Math.sqrt(1 - (x / flat) ** 2),
+        "--i": i,
+        "--l": size,
+        "--p": pad / 2,
+      };
+    };
+    const lay1 = parts.map(([p, name, f, says], i) =>
+      el(
         `button.part.${p[3]}`,
         {
           "aria-label": `${p[2]}, ${word[p[3]] || p[1] || "finns hemma"}`,
-          style: { "--x": L.x + Math.cos(a) * L.r * L.squash, "--y": L.y + Math.sin(a) * L.r, "--i": i },
+          style: spot1(i),
           onclick: () => part(key, p),
         },
         food(p[0]),
         el("b", { style: { "--f": f.toFixed(2) } }, name),
-        (word[p[3]] || p[1]) && el("i", {}, word[p[3]] || p[1]),
-      );
-    });
+        says && el("i", {}, says),
+      )
+    );
     if (all.length > 6) {
-      const a = (32 + 5 * 23.5) * RAD;
       lay1.push(
         el(
           "button.part",
           {
             "aria-label": `${all.length - 5} saker till`,
-            style: { "--x": L.x + Math.cos(a) * L.r * L.squash, "--y": L.y + Math.sin(a) * L.r, "--i": 5 },
+            style: spot1(5),
             onclick: () => page.go(`/recipes?id=${dish.recipe}`),
           },
           el("span.more", {}, all.slice(5, 8).map((p) => food(p[0]))),

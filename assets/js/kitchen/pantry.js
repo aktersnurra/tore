@@ -74,6 +74,7 @@ export const fitted = (name, room, size, least) => {
   const parts = divided(name);
   return [T.cap(parts), Math.max(least, Math.min(.9, f(parts.replaceAll("\u00ad", "- "))))];
 };
+const FAR = 3.1; // a label's letters on a phone, from across the room
 const BAND = 3.4; // the shelf's front edge, where the labels are
 
 const tilt = (i, by) => (i * 53 % (2 * by + 1)) - by;
@@ -160,7 +161,7 @@ export const pantry = (k) => {
       let c = seat.c;
       const rows = () => Math.max(1, Math.floor(ih / (iw / c * 1.12 + band)));
       // Never so many that a name can't be read.
-      while (rows() * c < here.length && c < Math.max(3, Math.floor(iw / 10))) c++;
+      while (rows() * c < here.length && c < Math.max(3, Math.floor(iw / (wide ? 10 : 13)))) c++;
       seat.c = c;
       const n = rows(), fresh = here.map((it) => it.id).filter((id) => !seat.ids.includes(id));
       // What's gone leaves its place empty, until that place is needed.
@@ -256,9 +257,9 @@ export const pantry = (k) => {
     );
     // Seen from afar a name of several words that won't fit is its last: "krossade tomater" are tomatoes.
     const words = it.name.split(" "),
-      tight = words.length > 2 || Math.max(...words.map(T.wide)) * 2.7 * .75 > room,
+      tight = words.length > 2 || Math.max(...words.map(T.wide)) * FAR * .8 > room,
       [near, g] = fitted(it.name, room, zoom ? 3.3 / zoom : 2.3, .8),
-      [afar, f] = zoom ? fitted(tight ? words[words.length - 1] : it.name, room, 2.7, .75) : [near, g];
+      [afar, f] = zoom ? fitted(tight ? words[words.length - 1] : it.name, room, FAR, .8) : [near, g];
     b.style.setProperty("--f", f.toFixed(2));
     b.style.setProperty("--g", g.toFixed(2));
     b.replaceChildren(

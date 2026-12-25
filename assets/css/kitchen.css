@@ -724,13 +724,13 @@
   left: calc(var(--u)*var(--x));
   top: calc(var(--u)*var(--y));
   text-align: center;
-  font-size: calc(var(--u)*3.6);
+  font-size: calc(var(--u)*var(--l,3.6));
   line-height: 1.15;
   animation: fan .5s calc(var(--i)*45ms) var(--spring) backwards;
   transition: scale .3s,opacity .3s;
 }
 .tb .part > img {
-  width: calc(var(--u)*14);
+  width: calc(var(--u)*var(--l,3.6)*3.9);
   margin: auto;
   transition: scale .3s var(--spring);
 }
@@ -740,13 +740,13 @@
   max-width: 100%;
   margin: 0 auto;
   background: #fff;
-  padding: calc(var(--u)*.2) calc(var(--u)*1.5);
+  padding: calc(var(--u)*.2) calc(var(--u)*var(--p,1.5));
   border-radius: calc(var(--u)*1.8);
   line-height: 1.05;
-  overflow-wrap: anywhere;
+  hyphens: manual;
 }
 .tb .part b {
-  font-size: calc(var(--u)*3.6*var(--f,1));
+  font-size: calc(var(--u)*var(--l,3.6)*var(--f,1));
 }
 .tb .part i {
   position: relative;
@@ -2622,6 +2622,24 @@
 }
 .tb .spread .pick u {
   font-size: calc(var(--u)*2.2);
+}
+/* it lies on the table already, and whose day it is */
+.tb .spread .pick em {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: calc(var(--u)*.5) calc(var(--u)*1.4);
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 1px 3px #14255c55;
+  font-style: normal;
+  font-weight: 700;
+  font-size: calc(var(--u)*2.2);
+  line-height: 1.1;
+}
+.tb .spread .pick .with:has(em) > :first-child {
+  opacity: .55;
 }
 .tb .spread .pick.held {
   z-index: 20;

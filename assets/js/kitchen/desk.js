@@ -63,33 +63,40 @@ export const beside = (k) => {
       back,
       on,
     );
-  let rack = null, page0 = 0, across = 2, cell = 14, shown = "";
+  let fetched = false, page0 = 0, across = 2, cell = 14, shown = "";
   const DOWN = 2;
-  // The dinners, the starred ones first (as the page sends them), and last those on the table already.
-  const dinners = () => {
-    const all = (rack || []).filter((d) => ["meal", "assembly"].includes(d.type)),
-      out = new Set(k.days().map((d) => d.dish));
-    return [...all.filter((d) => !out.has(d.id)), ...all.filter((d) => out.has(d.id))];
-  };
+  // The dinners, the starred ones first (as the page sends them), and last those on the table when the book was opened.
+  // Then they stay put, so the one you reach for is where you saw it, and what's laid gets its day's name.
+  const lies = (id) => k.days().find((d) => d.dish === id);
+  let dinners = [];
   const turn = (by) => {
     page0 += by;
     open(by);
   };
   const open = (by = 0) => {
-    const all = dinners(), per = across * DOWN, last = Math.max(0, Math.ceil(all.length / per) - 1);
+    const all = dinners, per = across * DOWN, last = Math.max(0, Math.ceil(all.length / per) - 1);
     page0 = Math.min(last, Math.max(0, page0));
     back.disabled = page0 === 0;
     on.disabled = page0 === last;
     const some = all.slice(page0 * per, page0 * per + per),
-      looks = `${across} ${cell} ${some.map((d) => d.id)}`;
+      looks = `${across} ${cell} ${some.map((d) => [d.id, lies(d.id)?.flag])}`;
     if (looks === shown) return;
     shown = looks;
     pages.replaceChildren(...some.map((d, i) => {
-      const [name, small] = fitted(d.name, cell, 2.8, .8);
+      const [name, small] = fitted(d.name, cell, 2.8, .8), on = lies(d.id);
       const b = el(
         "button.pick",
-        { style: { "--i": by ? i % across : 0 }, "aria-label": `${d.name}, lägg på en dag` },
-        el("span.with", {}, k.face(d), d.star && el("u", { "aria-label": "favorit" }, "★")),
+        {
+          style: { "--i": by ? i % across : 0 },
+          "aria-label": `${d.name}${on ? `, ligger ${on.name}` : ""}, lägg på en dag`,
+        },
+        el(
+          "span.with",
+          {},
+          k.face(d),
+          d.star && el("u", { "aria-label": "favorit" }, "★"),
+          on && el("em", {}, on.flag),
+        ),
         el("b", { style: { "font-size": `calc(var(--u)*${(2.8 * small).toFixed(2)})` } }, name),
       );
       k.carry(b, {
@@ -102,11 +109,12 @@ export const beside = (k) => {
     if (by) k.kick(pages, "turned");
   };
   const fetch = async () => {
-    if (rack) return;
-    rack = [];
+    if (fetched) return;
+    fetched = true;
     const { dishes, cuts } = await page.push("rack", {});
     T.learnFoods(cuts);
-    rack = dishes || [];
+    const all = (dishes || []).filter((d) => ["meal", "assembly"].includes(d.type));
+    dinners = [...all.filter((d) => !lies(d.id)), ...all.filter((d) => lies(d.id))];
     open();
   };
 
@@ -127,6 +135,5 @@ export const beside = (k) => {
       fetch();
       open();
     },
-    learned: (all) => rack = all,
   };
 };
