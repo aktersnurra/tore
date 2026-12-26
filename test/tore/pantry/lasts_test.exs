@@ -7,7 +7,7 @@ defmodule Tore.Pantry.LastsTest do
   alias Tore.Pantry.{Icons, Lasts}
 
   setup do
-    for name <- ["Mjölk", "Spaghetti", "Smör"] do
+    for name <- ["Frukostdryck", "Kvällsmat", "Mackröra"] do
       {:ok, _, _, _} =
         Pantry.upsert_belief(home_scope(), %{catalogue_name: name, provenance: "manual"})
     end
@@ -17,7 +17,8 @@ defmodule Tore.Pantry.LastsTest do
 
   defp req, do: Req.new(plug: {Req.Test, __MODULE__})
 
-  # Jev, as a household would have it: milk goes in days, butter lasts weeks, pasta is for dinner.
+  # Jev, as a household would have it: what's for breakfast goes in days, what's for sandwiches lasts
+  # weeks, and what's for the evening is for dinner.
   defp jev do
     test = self()
 
@@ -33,11 +34,11 @@ defmodule Tore.Pantry.LastsTest do
 
           choice =
             cond do
-              key =~ "icon" and text =~ "mjölk" -> "milk"
-              key =~ "icon" and text =~ "smör" -> "butter"
+              key =~ "icon" and text =~ "frukostdryck" -> "milk"
+              key =~ "icon" and text =~ "mackröra" -> "butter"
               key =~ "icon" -> "pasta"
-              text =~ "mjölk" -> "days"
-              text =~ "smör" -> "weeks"
+              text =~ "frukostdryck" -> "days"
+              text =~ "mackröra" -> "weeks"
               true -> "cooking"
             end
 
@@ -73,7 +74,7 @@ defmodule Tore.Pantry.LastsTest do
     pictures = Icons.none() |> then(&[&1 | Icons.all()]) |> Enum.sort()
     assert Enum.all?(icons, fn {_key, q} -> Enum.sort(Map.keys(q["criteria"])) == pictures end)
 
-    assert half_lives() == %{"mjölk" => 3, "smör" => 21, "spaghetti" => nil}
+    assert half_lives() == %{"frukostdryck" => 3, "mackröra" => 21, "kvällsmat" => nil}
     assert [{"pantry_lasts", 1, _cost}] = Costs.llm_calls_this_month_by_feature(home_scope())
   end
 
@@ -92,7 +93,7 @@ defmodule Tore.Pantry.LastsTest do
 
     assert {:ok, 3} = Lasts.sort(home_scope(), req: req(), api_key: "k")
     assert {:ok, 0} = Lasts.sort(home_scope(), req: req(), api_key: "k")
-    assert Tore.PictureBank.undrawn(home_scope()) == ["Mjölk", "Smör", "Spaghetti"]
+    assert Tore.PictureBank.undrawn(home_scope()) == ["Frukostdryck", "Kvällsmat", "Mackröra"]
   end
 
   # "morot" alone got salt and "russin" rice: a Swedish word, out of context, is a guess.
@@ -100,19 +101,19 @@ defmodule Tore.Pantry.LastsTest do
     jev()
 
     {:ok, recipe} =
-      Tore.Recipes.create(home_scope(), %{title: "Morotskaka", ingredients: [%{name: "morot"}]})
+      Tore.Recipes.create(home_scope(), %{title: "Gryta", ingredients: [%{name: "hemlis"}]})
 
-    [%{ingredient: carrot}] =
+    [%{ingredient: secret}] =
       Tore.Repo.preload(recipe, recipe_ingredients: :ingredient).recipe_ingredients
 
-    {:ok, _} = carrot |> Ecto.Changeset.change(category: "produce") |> Tore.Repo.update()
+    {:ok, _} = secret |> Ecto.Changeset.change(category: "produce") |> Tore.Repo.update()
 
-    assert {:ok, 1} = Lasts.icons(home_scope(), [carrot.id], req: req(), api_key: "k")
+    assert {:ok, 1} = Lasts.icons(home_scope(), [secret.id], req: req(), api_key: "k")
     assert_received {:state, state}
     assert Enum.any?(state, &(&1 =~ "Swedish"))
     assert_received {:asked, questions}
-    %{"instructions" => question} = questions["icon_#{carrot.id}"]
-    assert question =~ "morot" and question =~ "produce"
+    %{"instructions" => question} = questions["icon_#{secret.id}"]
+    assert question =~ "hemlis" and question =~ "produce"
   end
 
   test "a household that hasn't chosen its language yet is asked without one" do
@@ -131,7 +132,7 @@ defmodule Tore.Pantry.LastsTest do
   # A learn job's merge can delete an ingredient while Jev is answering about it.
   test "something gone by the time Jev answers is skipped, and the rest is kept" do
     jev()
-    [butter] = for item <- Pantry.list_kept(home_scope()), item.name == "smör", do: item
+    [butter] = for item <- Pantry.list_kept(home_scope()), item.name == "mackröra", do: item
 
     Req.Test.stub(__MODULE__, fn conn ->
       :ok = Pantry.remove_item(home_scope(), butter.id)
@@ -159,20 +160,27 @@ defmodule Tore.Pantry.LastsTest do
     jev()
 
     {:ok, recipe} =
-      Tore.Recipes.create(home_scope(), %{title: "Aglio", ingredients: [%{name: "Vitlök"}]})
+      Tore.Recipes.create(home_scope(), %{
+        title: "Gryta",
+        ingredients: [%{name: "hemlis"}, %{name: "vitlök"}]
+      })
 
-    [%{ingredient: garlic}] =
-      Tore.Repo.preload(recipe, recipe_ingredients: :ingredient).recipe_ingredients
+    [secret, garlic] =
+      for %{ingredient: ingredient} <-
+            Tore.Repo.preload(recipe, recipe_ingredients: :ingredient).recipe_ingredients,
+          do: ingredient
 
-    assert {:ok, 1} = Lasts.icons(home_scope(), [garlic.id], req: req(), api_key: "k")
+    # The words in "vitlök" say what it looks like, so Jev isn't asked.
+    ids = [secret.id, garlic.id]
+    assert {:ok, 1} = Lasts.icons(home_scope(), ids, req: req(), api_key: "k")
     assert_received {:asked, questions}
-    assert Map.keys(questions) == ["icon_#{garlic.id}"]
+    assert Map.keys(questions) == ["icon_#{secret.id}"]
 
-    garlic = Tore.Repo.reload!(garlic, Tore.Scope.repo_opts(home_scope()))
-    assert garlic.icon == "pasta" and garlic.lasts == nil
+    secret = Tore.Repo.reload!(secret, Tore.Scope.repo_opts(home_scope()))
+    assert secret.icon == "pasta" and secret.lasts == nil
 
     # Once it has one, it isn't asked again.
-    assert {:ok, 0} = Lasts.icons(home_scope(), [garlic.id], req: req(), api_key: "k")
+    assert {:ok, 0} = Lasts.icons(home_scope(), [secret.id], req: req(), api_key: "k")
     refute_received {:asked, _}
   end
 
@@ -188,7 +196,21 @@ defmodule Tore.Pantry.LastsTest do
     jev()
     {:ok, 3} = Lasts.sort(home_scope(), req: req(), api_key: "k")
 
-    assert icons() == %{"mjölk" => "milk", "smör" => "butter", "spaghetti" => "pasta"}
+    assert icons() == %{"frukostdryck" => "milk", "mackröra" => "butter", "kvällsmat" => "pasta"}
+  end
+
+  test "what its name says the picture of is asked only how it's used" do
+    jev()
+    {:ok, 3} = Lasts.sort(home_scope(), req: req(), api_key: "k")
+    assert_received {:asked, _}
+
+    {:ok, _, _, _} =
+      Pantry.upsert_belief(home_scope(), %{catalogue_name: "Tomater", provenance: "manual"})
+
+    assert {:ok, 1} = Lasts.sort(home_scope(), req: req(), api_key: "k")
+    assert_received {:asked, questions}
+    assert ["lasts_" <> _] = Map.keys(questions)
+    assert {:ok, 0} = Lasts.sort(home_scope(), req: req(), api_key: "k")
   end
 
   test "a picture there isn't isn't kept, so it's asked again" do
@@ -207,7 +229,7 @@ defmodule Tore.Pantry.LastsTest do
 
     {:ok, _} = Lasts.sort(home_scope(), req: req(), api_key: "k")
 
-    assert icons() == %{"mjölk" => nil, "smör" => nil, "spaghetti" => nil}
+    assert icons() == %{"frukostdryck" => nil, "mackröra" => nil, "kvällsmat" => nil}
   end
 
   test "what's judged already is asked only for what it lacks" do
@@ -224,7 +246,7 @@ defmodule Tore.Pantry.LastsTest do
     assert {:ok, 3} = Lasts.sort(home_scope(), req: req(), api_key: "k")
     assert_received {:asked, questions}
     assert Enum.all?(Map.keys(questions), &(&1 =~ "icon"))
-    assert icons()["mjölk"] == "milk"
+    assert icons()["frukostdryck"] == "milk"
   end
 
   test "each thing is asked about once" do
@@ -239,15 +261,15 @@ defmodule Tore.Pantry.LastsTest do
   test "the household's own rhythm beats Jev's guess" do
     jev()
     {:ok, 3} = Lasts.sort(home_scope(), req: req(), api_key: "k")
-    :ok = Tore.Basics.ask(home_scope(), [%{name: "Mjölk"}])
+    :ok = Tore.Basics.ask(home_scope(), [%{name: "Frukostdryck"}])
 
-    assert %{"mjölk" => 7} = half_lives()
+    assert %{"frukostdryck" => 7} = half_lives()
   end
 
   test "a household without AI isn't asked about" do
     jev()
     unsponsored = scope_fixture(household_fixture())
-    {:ok, _} = Pantry.add_item(unsponsored, %{name: "Mjölk"})
+    {:ok, _} = Pantry.add_item(unsponsored, %{name: "Frukostdryck"})
 
     assert {:error, :ai_unavailable} = Lasts.sort(unsponsored, req: req(), api_key: "k")
     refute_received {:asked, _}

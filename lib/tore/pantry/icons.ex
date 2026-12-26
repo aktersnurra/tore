@@ -2,11 +2,13 @@ defmodule Tore.Pantry.Icons do
   @moduledoc """
   The pictures a pantry row can have, drawn by Claude for Tore in the style of its dishes. Those here
   came with the app, in `priv/static/images/food`; what nobody had a picture of is drawn when
-  someone needs it, and kept in the bank every household shares (`Tore.PictureBank`). Jev picks one
-  per ingredient (`Tore.Pantry.Lasts`), from what each stands for; until it has, or when none of them
-  fits, a row has its category's.
+  someone needs it, and kept in the bank every household shares (`Tore.PictureBank`). The words in a
+  name say which one it gets (`Tore.Pantry.PictureWords`). For a name whose words say nothing, Jev
+  picks one (`Tore.Pantry.Lasts`) from what each stands for; until it has, or when none of them fits,
+  a row has its category's.
   """
 
+  alias Tore.Pantry.PictureWords
   alias Tore.PictureBank
 
   # Each picture, by name, and what it stands for, as Jev is told: in English, then in Swedish,
@@ -15,13 +17,13 @@ defmodule Tore.Pantry.Icons do
     {"milk", "milk, filmjölk, buttermilk; mjölk, filmjölk, kärnmjölk"},
     {"cream", "cream, crème fraîche, sour cream; grädde, crème fraîche, gräddfil"},
     {"butter", "butter, margarine; smör, margarin"},
-    {"cheese", "cheese; ost, cheddar, parmesan, gräddost"},
-    {"yogurt", "yoghurt, kvarg, cottage cheese; yoghurt, kvarg, keso"},
+    {"cheese", "cheese; ost, cheddar, gräddost"},
+    {"yogurt", "yoghurt, kvarg; yoghurt, kvarg"},
     {"egg", "eggs; ägg"},
     {"tofu", "tofu, halloumi, plant protein; tofu, halloumi, vegoprotein"},
-    {"bread", "bread, a loaf, buns; bröd, limpa, bullar"},
+    {"bread", "bread, a loaf; bröd, limpa"},
     {"baguette", "baguette, white bread; baguette, vitt bröd"},
-    {"croissant", "croissant, pastries; croissant, bakverk, wienerbröd"},
+    {"croissant", "croissant, pastries, sweet buns; croissant, bakverk, wienerbröd, bullar"},
     {"tortilla", "tortillas, wraps, pita, flatbread; tortilla, wraps, pitabröd, tunnbröd"},
     {"crispbread", "crispbread (knäckebröd), rice cakes; knäckebröd, riskakor"},
     {"pancake", "pancakes, pancake mix; pannkakor, pannkaksmix"},
@@ -29,16 +31,16 @@ defmodule Tore.Pantry.Icons do
     {"noodles", "noodles; nudlar"},
     {"rice", "rice; ris"},
     {"quinoa", "quinoa, bulgur, couscous; quinoa, bulgur, couscous"},
-    {"flour", "flour, baking powder, yeast; mjöl, bakpulver, jäst"},
+    {"flour", "flour, starch; mjöl, stärkelse"},
     {"sugar", "sugar; socker, strösocker"},
     {"oats", "oats, muesli, cereal; havregryn, müsli, flingor"},
-    {"bean", "beans; bönor"},
+    {"bean", "green beans; gröna bönor, bönor"},
     {"chickpea", "chickpeas; kikärtor"},
     {"lentil", "lentils; linser"},
-    {"almond", "almonds, nuts, seeds; mandel, nötter, frön"},
+    {"almond", "almonds, nuts; mandel, nötter"},
     {"walnut", "walnuts; valnötter"},
     {"peanut", "peanuts, peanut butter; jordnötter, jordnötssmör"},
-    {"beef", "beef, steak, mince; nötkött, biff, köttfärs, nötfärs"},
+    {"beef", "beef, steak; nötkött, biff"},
     {"pork", "pork; fläskkött, fläsk"},
     {"lamb", "lamb; lamm"},
     {"ham", "ham, cold cuts; skinka, pålägg"},
@@ -51,11 +53,11 @@ defmodule Tore.Pantry.Icons do
     {"salmon", "salmon; lax"},
     {"tuna", "tuna; tonfisk"},
     {"shrimp", "shrimp, prawns; räkor"},
-    {"squid", "squid, mussels, seafood; bläckfisk, musslor, skaldjur"},
+    {"squid", "squid, seafood; bläckfisk, skaldjur"},
     {"tomato", "tomatoes; tomater"},
     {"potato", "potatoes; potatis"},
     {"carrot", "carrots, root vegetables; morot, morötter, rotfrukter"},
-    {"onion", "onion, shallot; lök, gul lök, rödlök, schalottenlök"},
+    {"onion", "onion, shallot; lök, gul lök, schalottenlök"},
     {"garlic", "garlic; vitlök"},
     {"ginger", "ginger; ingefära"},
     {"cucumber", "cucumber; gurka"},
@@ -65,13 +67,13 @@ defmodule Tore.Pantry.Icons do
     {"kale", "kale; grönkål"},
     {"broccoli", "broccoli; broccoli"},
     {"bell_pepper", "bell pepper; paprika"},
-    {"chili", "chili, hot pepper; chili, chilifrukt, chiliflingor"},
+    {"chili", "chili, hot pepper; chili, chilifrukt"},
     {"corn", "corn; majs"},
     {"mushroom", "mushrooms; svamp, champinjoner"},
     {"avocado", "avocado; avokado"},
     {"olive", "olives; oliver"},
     {"basil", "basil; basilika"},
-    {"parsley", "parsley, dill; persilja, dill"},
+    {"parsley", "parsley; persilja"},
     {"cilantro", "coriander; koriander"},
     {"mint", "mint; mynta"},
     {"rosemary", "rosemary; rosmarin"},
@@ -79,10 +81,9 @@ defmodule Tore.Pantry.Icons do
     {"oregano", "oregano, dried herbs; oregano, torkade örter"},
     {"salt", "salt; salt"},
     {"olive_oil", "olive oil, cooking oil; olivolja, matolja, rapsolja"},
-    {"vinegar", "vinegar, bottled sauces; vinäger, ättika, flasksåser"},
-    {"mayonnaise", "mayonnaise, ketchup, sauces in tubes; majonnäs, ketchup, tubsåser"},
-    {"jar",
-     "a jar: jam, pesto, mustard, pickles, jarred sauces; burk: sylt, marmelad, pesto, senap, inlagt, burksåser"},
+    {"vinegar", "vinegar; vinäger, ättika"},
+    {"mayonnaise", "mayonnaise, dressing, cold sauces; majonnäs, dressing, kalla såser"},
+    {"jar", "a jar: jam, marmalade, jarred sauces; burk: sylt, marmelad, burksåser"},
     {"tin",
      "a tin: crushed tomatoes, coconut milk, tinned food; konservburk: krossade tomater, kokosmjölk, konserver"},
     {"honey", "honey; honung"},
@@ -92,7 +93,7 @@ defmodule Tore.Pantry.Icons do
     {"orange", "oranges, clementines; apelsiner, clementiner"},
     {"lemon", "lemons; citroner"},
     {"lime", "limes; lime"},
-    {"grape", "grapes, raisins; vindruvor, russin"},
+    {"grape", "grapes; vindruvor"},
     {"strawberry", "strawberries; jordgubbar"},
     {"blueberry", "blueberries, berries; blåbär, svarta vinbär, bär"},
     {"watermelon", "melon; melon, vattenmelon"},
@@ -113,10 +114,9 @@ defmodule Tore.Pantry.Icons do
     {"water", "bottled or sparkling water; vatten, kolsyrat vatten"},
     {"beer", "beer; öl"},
     {"wine", "wine; vin, rött vin, vitt vin"},
-    {"leek", "leek, spring onion; purjolök, salladslök"},
+    {"leek", "leek; purjolök"},
     {"cauliflower", "cauliflower; blomkål"},
-    {"cabbage",
-     "cabbage, white cabbage, red cabbage, Brussels sprouts; vitkål, rödkål, spetskål, brysselkål"},
+    {"cabbage", "cabbage, white cabbage, red cabbage; vitkål, rödkål, spetskål"},
     {"beetroot", "beetroot; rödbeta, rödbetor"},
     {"sweet_potato", "sweet potato; sötpotatis"},
     {"eggplant", "aubergine, eggplant; aubergine"},
@@ -127,9 +127,90 @@ defmodule Tore.Pantry.Icons do
     {"raspberry", "raspberries; hallon"},
     {"pineapple", "pineapple; ananas"},
     {"mango", "mango; mango"},
-    {"spices",
-     "pepper, ground spices, stock cubes; peppar, kryddor, kryddblandning, spiskummin, buljongtärningar"},
+    {"spices", "ground spices, spice mixes; kryddor, kryddblandning"},
     {"soy", "soy sauce, fish sauce; soja, sojasås, fisksås"}
+  ]
+
+  # Those the stove cooks as something else, which that is, and what they stand for.
+  @kept_apart [
+    {"mince", "beef", "mince; köttfärs, nötfärs, färs"},
+    {"marrow_bone", "beef", "marrow bones; märgben"},
+    {"ribs", "pork", "ribs, spare ribs; revben, revbensspjäll"},
+    {"salami", "sausage", "salami, pepperoni; salami, pepperoni"},
+    {"drumstick", "chicken",
+     "chicken legs, thighs and wings; kycklinglår, kycklingklubba, vingar"},
+    {"whole_chicken", "chicken", "a whole chicken, duck; hel kyckling, anka"},
+    {"anchovy", "fish", "anchovies, sardines; ansjovis, sardeller, sardiner"},
+    {"roe", "jar", "fish roe, caviar; löjrom, stenbitsrom, kaviar"},
+    {"mussel", "squid", "mussels, clams, oysters; musslor, ostron"},
+    {"crayfish", "shrimp", "crayfish, lobster, crab; kräftor, hummer, krabba"},
+    {"mozzarella", "cheese", "mozzarella, burrata; mozzarella, burrata"},
+    {"feta", "cheese", "feta, goat's cheese; fetaost, salladsost, chèvre"},
+    {"parmesan", "cheese", "parmesan, pecorino; parmesan, pecorino, hårdost"},
+    {"soft_cheese", "cream",
+     "cream cheese, ricotta, mascarpone, cottage cheese; färskost, ricotta, mascarpone, keso"},
+    {"red_onion", "onion", "red onion; rödlök"},
+    {"spring_onion", "leek", "spring onion; salladslök, vårlök"},
+    {"chives", "leek", "chives, lemongrass; gräslök, citrongräs"},
+    {"celery", "leek", "celery; selleri, stjälkselleri"},
+    {"celeriac", "carrot", "celeriac, swede; rotselleri, kålrot"},
+    {"parsnip", "carrot",
+     "parsnip, parsley root, horseradish; palsternacka, persiljerot, pepparrot"},
+    {"radish", "carrot", "radishes; rädisor, rättika"},
+    {"fennel", "onion", "fennel; fänkål"},
+    {"brussels_sprout", "cabbage", "Brussels sprouts; brysselkål"},
+    {"jalapeno", "chili", "jalapeño, green chili; jalapeño, grön chili"},
+    {"dried_chili", "chili", "dried chili, chili flakes; torkad chili, chiliflingor"},
+    {"black_bean", "chickpea", "black beans, kidney beans; svarta bönor, kidneybönor"},
+    {"white_bean", "chickpea", "white beans, butter beans; vita bönor, smörbönor"},
+    {"dill", "parsley", "dill; dill"},
+    {"sage", "basil", "sage; salvia"},
+    {"tarragon", "thyme", "tarragon; dragon"},
+    {"bay_leaf", "oregano", "bay leaves; lagerblad"},
+    {"pepper", "spices", "pepper, peppercorns, allspice; peppar, pepparkorn, kryddpeppar"},
+    {"paprika_powder", "spices", "ground paprika, cayenne; paprikapulver, cayennepeppar"},
+    {"curry", "spices", "curry powder, turmeric; curry, gurkmeja"},
+    {"cinnamon", "spices", "cinnamon; kanel"},
+    {"star_anise", "spices", "star anise; stjärnanis"},
+    {"nutmeg", "spices", "nutmeg; muskot"},
+    {"clove", "spices", "cloves; kryddnejlika"},
+    {"cumin", "spices",
+     "cumin, coriander seeds, fennel seeds; spiskummin, kummin, korianderfrön, fänkålsfrön"},
+    {"saffron", "spices", "saffron; saffran"},
+    {"vanilla", "spices", "vanilla; vanilj"},
+    {"cardamom", "spices", "cardamom; kardemumma"},
+    {"stock", "spices", "stock cubes, stock, broth; buljong, buljongtärning, fond"},
+    {"sesame", "almond", "sesame and other seeds; sesamfrön, linfrön, solroskärnor"},
+    {"cashew", "almond", "cashews; cashewnötter"},
+    {"pistachio", "almond", "pistachios; pistagenötter"},
+    {"hazelnut", "almond", "hazelnuts; hasselnötter"},
+    {"coconut", "almond", "coconut, coconut flakes; kokos, kokosflingor"},
+    {"baking_powder", "flour",
+     "baking powder, baking soda, gelatine; bakpulver, bikarbonat, gelatin"},
+    {"yeast", "flour", "yeast; jäst"},
+    {"breadcrumbs", "flour", "breadcrumbs, panko; ströbröd, panko"},
+    {"mustard", "jar", "mustard; senap"},
+    {"pesto", "jar", "pesto; pesto"},
+    {"paste", "jar", "curry paste, miso, tahini; currypasta, miso, tahini"},
+    {"pickles", "cucumber", "pickled gherkins; ättiksgurka, saltgurka, cornichoner"},
+    {"capers", "olive", "capers; kapris"},
+    {"ketchup", "mayonnaise", "ketchup; ketchup"},
+    {"hot_sauce", "vinegar", "chili sauce, hot sauce; chilisås, sriracha, sambal"},
+    {"tomato_paste", "tin", "tomato purée; tomatpuré"},
+    {"pomegranate", "grape", "pomegranate; granatäpple"},
+    {"plum", "grape", "plums, prunes; plommon, katrinplommon"},
+    {"cherry", "grape", "cherries; körsbär"},
+    {"raisins", "grape", "raisins, dates, figs; russin, dadlar, fikon"},
+    {"lingonberry", "blueberry",
+     "lingonberries, cranberries, currants; lingon, tranbär, röda vinbär"},
+    {"peach", "apple", "peaches, nectarines, apricots; persika, nektarin, aprikos"},
+    {"kiwi", "apple", "kiwi; kiwi"},
+    {"rhubarb", "apple", "rhubarb; rabarber"},
+    {"bun", "bread", "burger buns, rolls; hamburgerbröd, korvbröd, frallor"},
+    {"porridge", "oats", "porridge, rice pudding; gröt, risgrynsgröt"},
+    {"gratin", "potato", "a gratin, lasagne; gratäng, lasagne"},
+    {"cider", "juice", "cider; cider"},
+    {"spirits", "wine", "spirits, liqueur; whisky, vodka, snaps, likör"}
   ]
 
   # What a household keeps and nobody eats.
@@ -149,14 +230,21 @@ defmodule Tore.Pantry.Icons do
     {"battery", "batteries, light bulbs; batterier, glödlampor"},
     {"candle", "candles, matches; stearinljus, värmeljus, tändstickor"},
     {"flowers", "flowers, plants; blommor, krukväxter"},
-    {"medicine", "medicine, vitamins, plasters; medicin, vitaminer, plåster"}
+    {"medicine", "medicine, vitamins, plasters; medicin, vitaminer, plåster"},
+    {"gift", "presents, wrapping paper; presenter, presentpapper"},
+    {"cotton_buds", "cotton buds, cotton wool; bomullspinnar, bomull"}
   ]
 
-  # For what's in no section of the shop.
+  # For something to eat that nothing is known of, and for what isn't groceries at all.
+  @bag "bag"
   @box "box"
 
   @foods Enum.map(@icons, &elem(&1, 0))
-  @own Map.new(@icons ++ @things)
+  @kinds Map.new(@kept_apart, fn {name, kind, _stands_for} -> {name, kind} end)
+  @own Map.new(
+         @icons ++
+           @things ++ for({name, _kind, stands_for} <- @kept_apart, do: {name, stands_for})
+       )
 
   # What Jev answers when no picture fits (`Tore.Pantry.Lasts`).
   @none "none"
@@ -172,18 +260,29 @@ defmodule Tore.Pantry.Icons do
     Map.take(all, names)
   end
 
+  @doc """
+  The food the stove takes the picture `name` for: red onion is cooked as onion, and mince as beef.
+  Most are their own, and so is a food drawn since.
+  """
+  @spec kind(String.t()) :: String.t()
+  def kind(name), do: Map.get(@kinds, name, name)
+
   @doc "Every picture there is, by name."
   @spec all() :: [String.t()]
   def all, do: Map.keys(criteria())
 
-  @doc "The pictures of something to cook with, by name."
+  @doc "The pictures of what the stove can cook with, by name."
   @spec to_cook_with() :: [String.t()]
-  def to_cook_with, do: @foods ++ Map.keys(PictureBank.foods())
+  def to_cook_with, do: @foods ++ Enum.reject(Map.keys(PictureBank.foods()), &own?/1)
+
+  @doc "The foods the stove came with, by name (`assets/js/kitchen/draw.js`)."
+  @spec stove() :: [String.t()]
+  def stove, do: @foods
 
   @doc "Whether there's a picture called `name`."
   @spec known?(term()) :: boolean()
   def known?(name),
-    do: own?(name) or name == @box or (is_binary(name) and PictureBank.food(name) != nil)
+    do: own?(name) or name in [@bag, @box] or (is_binary(name) and PictureBank.food(name) != nil)
 
   @doc "Whether the picture called `name` came with the app."
   @spec own?(term()) :: boolean()
@@ -193,68 +292,28 @@ defmodule Tore.Pantry.Icons do
   @spec none() :: String.t()
   def none, do: @none
 
-  @doc "The picture a row shows: Jev's pick, or its category's while there's none that fits."
-  @spec shown(String.t() | nil, String.t() | nil) :: String.t()
-  def shown(icon, category) when icon in [nil, @none], do: for_category(category)
-  def shown(icon, _category), do: icon
-
-  # More words stores use, for `guess/1` alone.
-  @more ~w(
-    fish:sill fish:strömming fish:makrill fish:sej fish:kolja fish:löjrom fish:kaviar fish:caviar
-    pork:revben pork:kotlett pork:karré pork:griskött pork:grisfötter
-    beef:nötst beef:entrecote beef:entrecôte beef:högrev beef:oxfilé beef:lövbiff beef:blandfärs
-    ham:sylta ham:kassler ham:salami ham:leverpastej
-    cheese:grevé cheese:präst cheese:herrgård cheese:svecia cheese:babybel cheese:mozzarella
-    tofu:grilloumi milk:havredryck milk:mandeldryck milk:sojadryck
-    croissant:smördeg croissant:pajdeg baguette:baguetter crispbread:knäcke
-    orange:citrus orange:clementin orange:satsuma strawberry:jordgubb beetroot:rödbets
-    lettuce:sallater soda:julmust soda:påskmust soda:tonic soda:energidryck
-    beer:öl beer:folköl beer:lättöl wine:glögg wine:cider coffee:kaffe
-    cookie:pepparkakor cookie:pepparkaka cookie:digestive candy:bilar chocolate:praliner
-    mayonnaise:såser mayonnaise:dressing jar:sylt pet_food:tuggben candle:marschall
-    flowers:bukett toothpaste:tandborst detergent:tvätt soap:deo
-  )
-        |> Enum.map(fn pair ->
-          [name, word] = String.split(pair, ":")
-          {word, name}
-        end)
-
-  # The Swedish words for each picture, the longest first, so "jordnötssmör" is not butter.
-  @words @icons
-         |> Kernel.++(@things)
-         |> Enum.flat_map(fn {name, says} ->
-           [_english | swedish] = String.split(says, ";")
-
-           for word <- swedish |> Enum.join(",") |> String.split([",", ":"]),
-               word = String.trim(word),
-               String.length(word) > 2,
-               do: {word, name}
-         end)
-         |> then(&(@more ++ &1))
-         |> Enum.sort_by(&(-String.length(elem(&1, 0))))
+  @doc """
+  The picture of what's called `name`: the one drawn for it, or what its words ask for, or `icon`,
+  Jev's pick, or its category's.
+  """
+  @spec shown(String.t() | nil, String.t() | nil, String.t()) :: String.t()
+  def shown(icon, category, name) do
+    pick = if icon != @none, do: icon
+    if(pick && not own?(pick), do: pick, else: guess(name) || pick) || for_category(category)
+  end
 
   @doc """
-  The picture for a product nobody has bought, by the words in its name, or nil. Nobody is asked:
-  it's for what's only looked at, such as an offer.
+  The picture the words in a name ask for (`Tore.Pantry.PictureWords`), or nil.
 
       iex> Tore.Pantry.Icons.guess("Kronfågel Kycklinglårfilé")
-      "chicken"
+      "drumstick"
       iex> Tore.Pantry.Icons.guess("Arla Mellanmjölk")
       "milk"
-      iex> Tore.Pantry.Icons.guess("Presentkort")
+      iex> Tore.Pantry.Icons.guess("Tidning")
       nil
   """
   @spec guess(String.t()) :: String.t() | nil
-  def guess(product) do
-    words = product |> String.downcase() |> String.split(~r/[^\p{L}]+/u, trim: true)
-
-    Enum.find_value(@words, fn {word, name} ->
-      if Enum.any?(words, &about?(&1, word)), do: name
-    end)
-  end
-
-  defp about?(said, "öl"), do: said == "öl"
-  defp about?(said, word), do: String.starts_with?(said, word) or String.ends_with?(said, word)
+  defdelegate guess(name), to: PictureWords, as: :picture
 
   @doc "A category's picture, for a row Jev hasn't been asked about."
   @spec for_category(String.t() | nil) :: String.t()
@@ -271,5 +330,5 @@ defmodule Tore.Pantry.Icons do
   def for_category("canned"), do: "tin"
   def for_category("condiments"), do: "jar"
   def for_category("household"), do: "cleaner"
-  def for_category(_category), do: @box
+  def for_category(_category), do: @bag
 end

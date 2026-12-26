@@ -3,7 +3,7 @@ defmodule Tore.Recipes.Moves do
   A recipe as moves: what the kitchen on screen acts out at the stove, step by step.
 
   A move says what is done (`do`: chop, drop, pour, flip, mix, wait, tip, drain, roll, layer, bake
-  or show), to which food (`food`, names from `Tore.Pantry.Icons`), in which gear (`to`, `from`),
+  or show), to which food (`food`, a kind the stove knows: `Tore.Pantry.Icons.kind/1`), in which gear (`to`, `from`),
   with the cook's own instruction as `text` and the amounts as `how`. The full list of moves and
   gear is in `docs/specs/kitchen.md`; `assets/js/kitchen/scores.js` reads it.
 
@@ -130,7 +130,7 @@ defmodule Tore.Recipes.Moves do
   defp keep_known(step) do
     step
     |> Map.take(~w(do food to from text how min bg keep times color out))
-    |> Map.put("food", foods(step))
+    |> Map.put("food", step |> foods() |> Enum.map(&Icons.kind/1))
   end
 
   # ── Amounts for another number of servings ────────────────────────────────
@@ -270,13 +270,19 @@ defmodule Tore.Recipes.Moves do
   end
 
   # What the recipe takes: `words` are its name's, each with its stem, and `like` the stems of what
-  # its picture stands for.
+  # its picture and its kind stand for.
   defp things(recipe, servings) do
-    shown = &Icons.shown(&1.ingredient.icon, &1.ingredient.category)
-    like = recipe.recipe_ingredients |> Enum.map(shown) |> Icons.stand_for()
+    shown = &Icons.shown(&1.ingredient.icon, &1.ingredient.category, &1.ingredient.name)
+
+    like =
+      recipe.recipe_ingredients
+      |> Enum.map(shown)
+      |> Enum.flat_map(&[&1, Icons.kind(&1)])
+      |> Icons.stand_for()
 
     for ri <- recipe.recipe_ingredients do
-      icon = shown.(ri)
+      picture = shown.(ri)
+      kind = Icons.kind(picture)
       name = ri.ingredient.name
 
       %{
@@ -287,8 +293,13 @@ defmodule Tore.Recipes.Moves do
             byte_size(word) > 2,
             do: {word, stem(word)}
           ),
-        like: like |> Map.get(icon, "") |> String.downcase() |> words() |> Enum.map(&stem/1),
-        icon: icon,
+        like:
+          for(
+            looks <- Enum.uniq([picture, kind]),
+            word <- like |> Map.get(looks, "") |> String.downcase() |> words(),
+            do: stem(word)
+          ),
+        icon: kind,
         amount:
           Tore.Shop.amount_label(%{
             quantity: Recipes.scale_quantity(ri.quantity, recipe.base_servings, servings),
@@ -435,7 +446,8 @@ defmodule Tore.Recipes.Moves do
   }
 
   # The things a word names: "löken" is the onion, and the garlic (vitlök) only if there is no
-  # onion. "Kycklingen" is the kycklinglårfilé, "färsen" the nötfärs, "köttet" whatever meat it is,
+  # onion. What a compound ends with says more than what it begins with, so "mjölet" is the vetemjöl
+  # and not the mjölk. "Kycklingen" is the kycklinglårfilé, "färsen" the nötfärs, "köttet" whatever meat it is,
   # and "pastan" the spaghetti, whose picture stands for that (`Tore.Pantry.Icons`).
   defp named_by(stem, things) do
     if String.length(stem) < 3 or verb_of(stem) do
@@ -444,11 +456,8 @@ defmodule Tore.Recipes.Moves do
       [
         fn t -> t.words != [] and called?(List.last(t.words), stem) end,
         fn t -> Enum.any?(t.words, &called?(&1, stem)) end,
-        fn t ->
-          Enum.any?(t.words, fn {word, _stem} ->
-            String.starts_with?(word, stem) or String.ends_with?(word, stem)
-          end)
-        end,
+        fn t -> Enum.any?(t.words, fn {word, _stem} -> String.ends_with?(word, stem) end) end,
+        fn t -> Enum.any?(t.words, fn {word, _stem} -> String.starts_with?(word, stem) end) end,
         fn t -> t.icon in Map.get(@kinds, stem, []) or stem in t.like end
       ]
       |> Enum.find_value([], fn fits ->

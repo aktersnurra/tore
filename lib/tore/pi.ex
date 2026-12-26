@@ -1,7 +1,7 @@
 defmodule Tore.Pi do
   @moduledoc """
   Tore's client for pi, the harness every AI request goes through. Tore has no model client of
-  its own (image generation aside): it hands pi a prompt for a household, and pi reaches Tore
+  its own: it hands pi a prompt for a household, and pi reaches Tore
   through `/mcp` with a token for that household only (`Tore.Mcp.SessionToken`).
 
   A household has named sessions, each its own pi process (`Tore.Pi.Session`) and pi's own

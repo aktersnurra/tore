@@ -5,6 +5,7 @@
 @import "./kitchen.css";
 @import "./walk.css";
 @import "./rooms.css";
+@import "./say.css";
 @source "../css";
 @source "../js";
 @source "../../lib/tore_web";
@@ -152,12 +153,8 @@ h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
 /* what opens over a page has the keyboard in it (focus.js), but nothing in it is chosen yet */
 :is(.sheet, .book-page):focus-visible { outline: none; }
-/* Fields sharing one rounded box: the box draws the ring, not each field inside it. */
-/* The chat's box has no border, even while typing: its send icon lights up once there's
-   something to send. */
-.field-group input:focus-visible, .field-group textarea:focus-visible { outline: none; }
-.field-group [data-role="send"], .field [data-role="send"] { transition: color var(--dur-fast) var(--ease-out); }
-.field-group textarea:not(:placeholder-shown) ~ [data-role="send"],
+/* A field's send icon lights up once there's something to send. */
+.field [data-role="send"] { transition: color var(--dur-fast) var(--ease-out); }
 .field > input:not(:placeholder-shown) ~ [data-role="send"] { color: var(--text); }
 
 /* The chat is open (CaptureLive's KeyboardInset): the page under it doesn't scroll, so on iOS a
@@ -449,11 +446,6 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
   position: absolute; right: 0.875rem; bottom: -1rem; width: 6rem; aspect-ratio: 1; object-fit: cover; rotate: 5deg;
   border: 0.3125rem solid #fff; border-bottom-width: 0.875rem; border-radius: 0.25rem; box-shadow: 0 0.25rem 0.875rem #14255c59;
 }
-.on-cloth-btn {
-  display: grid; place-items: center; width: 2.625rem; height: 2.625rem; border-radius: 50%;
-  background: #fff; color: #27183f; box-shadow: 0 2px 0.375rem #14255c40;
-}
-
 /* ── Type ─────────────────────────────────────────────────────────────────
    Bold and tight at the top, calm below. Three sizes do most of the work. */
 .t-display { font: 700 2rem/1.08 var(--font-hand); letter-spacing: -0.005em; text-wrap: balance; }
@@ -511,13 +503,16 @@ html.tray-open, html.tray-open body { overflow: hidden; overscroll-behavior: non
 .word-link { text-decoration: underline; text-decoration-color: var(--subtle); text-underline-offset: 0.25rem; }
 @media (hover: hover) { .word-link:hover { text-decoration-color: var(--text); } }
 
-/* What a ⋯ or a chat's name opens: a small paper with its rows */
-.menu { overflow: hidden; padding: 0.5rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-pop); }
-.menu-row {
-  display: flex; width: 100%; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: var(--r-lg);
-  font-size: 0.9375rem; text-align: left; color: var(--text);
+/* A slip of paper with a word on it, lying on the page: the way back, the chat's name */
+.paper-slip {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-width: 0; max-width: 100%; padding: 0.45rem 0.75rem 0.5rem; border-radius: 0.3rem;
+  background: #fff; color: #27183f; box-shadow: 0 0.12rem 0.3rem #27183f40; font: 700 1.0625rem/1.2 var(--font-hand); white-space: nowrap; rotate: -1.5deg;
 }
-@media (hover: hover) { .menu-row:hover { background: var(--sunken); } }
+.paper-slip [class*="ph-"] { width: 1rem; height: 1rem; margin-left: -0.25rem; flex: none; }
+a.paper-slip, button.paper-slip { position: relative; }
+:is(a,button).paper-slip::after { content: ""; position: absolute; inset: -0.35rem -0.5rem; }
+@media (hover: hover) { :is(a,button).paper-slip:hover { rotate: 0deg; } }
+.paper-slip { transition: rotate var(--dur-base) var(--ease-spring), transform var(--dur-press) var(--ease-out); }
 
 /* One thing seen several ways: the open one lies on the track (<.tabs>) */
 .segs { display: inline-flex; max-width: 100%; padding: 0.1875rem; border-radius: var(--r-pill); background: var(--sunken); }
@@ -629,6 +624,8 @@ html:not([data-theme]) .segs [data-phx-theme="system"], html[data-theme="light"]
 .props dt { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--muted); }
 .props dt [class*="ph-"] { width: 1rem; height: 1rem; flex: none; }
 .props dd { font-size: 0.9375rem; color: var(--text); min-width: 0; }
+/* A word to tap begins where the words above it do. */
+.props dd > .word-btn { margin-inline: -0.625rem 0; }
 
 /* A small round button for steppers. */
 .step-btn {

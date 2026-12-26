@@ -229,7 +229,7 @@ defmodule ToreWeb.KitchenLiveTest do
     test "what a dish lacks goes on the list once", %{conn: conn} do
       plan(dish("Gryta", ["lök", "grädde"]), day(0))
       {:ok, view, _html} = live(conn, ~p"/today")
-      assert [_, _] = for([_, _, name, "missing", _] <- parts(view), do: name)
+      assert [_, _] = for([_, _, name, "missing", _, _] <- parts(view), do: name)
 
       send_event(view, "add_items", %{names: ["lök", "grädde"]})
       send_event(view, "add_items", %{names: ["lök", "grädde"]})
@@ -237,7 +237,7 @@ defmodule ToreWeb.KitchenLiveTest do
       assert ["grädde", "lök"] =
                data(view, "scene")["bag"] |> Enum.map(& &1["name"]) |> Enum.sort()
 
-      assert [_, _] = for([_, _, name, "listed", _] <- parts(view), do: name)
+      assert [_, _] = for([_, _, name, "listed", _, _] <- parts(view), do: name)
     end
   end
 
@@ -336,9 +336,9 @@ defmodule ToreWeb.KitchenLiveTest do
     {:ok, view, _html} = live(conn, ~p"/today")
 
     send_event(view, "have", %{name: "lök"})
-    assert [[_, _, "lök", "home", nil]] = parts(view)
+    assert [[_, _, "lök", "home", nil, _]] = parts(view)
     send_event(view, "undo", %{})
-    assert [[_, _, "lök", "missing", nil]] = parts(view)
+    assert [[_, _, "lök", "missing", nil, _]] = parts(view)
   end
 
   test "something Tore isn't sure of is still there, or gone", %{conn: conn} do
@@ -347,14 +347,14 @@ defmodule ToreWeb.KitchenLiveTest do
 
     plan(dish("Gryta", ["lök"]), day(0))
     {:ok, view, _html} = live(conn, ~p"/today")
-    assert [[_, _, "lök", "unsure", id]] = parts(view)
+    assert [[_, _, "lök", "unsure", id, _]] = parts(view)
     assert id == item.id
 
     send_event(view, "still_there", %{id: id})
-    assert [[_, _, "lök", "home", nil]] = parts(view)
+    assert [[_, _, "lök", "home", nil, _]] = parts(view)
 
     send_event(view, "gone", %{id: id})
-    assert [[_, _, "lök", "missing", nil]] = parts(view)
+    assert [[_, _, "lök", "missing", nil, _]] = parts(view)
   end
 
   describe "cooking" do

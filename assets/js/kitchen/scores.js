@@ -67,7 +67,8 @@ import { FOOD, T } from "./core";
   T.boils = boils;
   // Without Claude, a made-up dish gets its moves from what its food can do.
   T.guess = (d) => {
-    const out = d.parts.map(([k, a]) => {
+    const out = d.parts.map((p) => {
+      const k = T.kind(p), a = p[1];
       const n = sv[k] || k, to = boils.includes(k) ? "saucepan" : "pan";
       return pours.includes(k)
         ? s("pour", k, to, `Häll i ${n}.`, a)
@@ -105,7 +106,7 @@ import { FOOD, T } from "./core";
       to = from ? T.gear[from].kind : "pan",
       name = T.gear[to].name,
       had = from ? main(from) : [],
-      food = (had.length ? had : d.parts.map((p) => p[0]).filter((k) => FOOD[k])).slice(0, 3);
+      food = (had.length ? had : d.parts.map(T.kind).filter((k) => FOOD[k])).slice(0, 3);
     return one(
       s("drop", food, to, `Lägg den färdiga rätten i ${name}.`, to === "dish" ? "" : "Medelvärme. Lite vatten gör den mjuk"),
       to === "dish"

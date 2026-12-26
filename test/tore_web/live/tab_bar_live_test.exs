@@ -21,29 +21,31 @@ defmodule ToreWeb.TabBarLiveTest do
     end
   end
 
-  test "at the table Tore is told on the spot; elsewhere the chat opens", %{conn: conn} do
+  test "at the table Tore is told on the spot; elsewhere what's said goes to the chat", %{
+    conn: conn
+  } do
     {:ok, view, _html} = live(conn, ~p"/today")
 
     render_hook(bar(view), "here", %{"path" => "/today"})
-    assert has_element?(bar(view), ~s(#tell input[name="text"]))
-    refute has_element?(bar(view), ~s([data-role="tab-tore"]))
+    assert has_element?(bar(view), "#tell[data-at-table]")
     assert has_element?(bar(view), ~s([data-role="tab-table"][aria-current="page"]))
 
     render_hook(bar(view), "here", %{"path" => "/recipes/4/cook"})
     assert has_element?(bar(view), ~s([data-role="tab-table"][aria-current="page"]))
 
     render_hook(bar(view), "here", %{"path" => "/plan"})
-    refute has_element?(bar(view), "#tell")
+    refute has_element?(bar(view), "#tell[data-at-table]")
     refute has_element?(bar(view), ~s([data-role="tab-table"][aria-current]))
   end
 
-  test "Tore stands behind his line on every page", %{conn: conn} do
+  test "the line to Tore, and Tore behind it, are on every page", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/today")
 
     for path <- ["/today", "/plan", "/settings"] do
       render_hook(bar(view), "here", %{"path" => path})
       assert has_element?(bar(view), ".bar-line #tore svg")
-      assert has_element?(bar(view), ".bar-line .bar-tell")
+      assert has_element?(bar(view), ~s(.bar-line #tell textarea[name="text"]))
+      assert has_element?(bar(view), ~s(#tell input[type="file"][accept*=".pdf"]))
     end
   end
 
@@ -55,17 +57,17 @@ defmodule ToreWeb.TabBarLiveTest do
       assert has_element?(bar(view), ~s([data-role="stands-#{place}"][aria-current="page"]))
       refute has_element?(bar(view), ~s([data-role="tab-table"][aria-current]))
       # Tore is still told on the spot.
-      assert has_element?(bar(view), "#tell")
+      assert has_element?(bar(view), "#tell[data-at-table]")
     end
   end
 
-  test "Tore opens the chat over the page, which it returns to, query string and all", %{
+  test "the chat opens over the page, which it returns to, query string and all", %{
     conn: conn
   } do
     {:ok, view, _html} = live(conn, ~p"/recipes")
     render_hook(bar(view), "here", %{"path" => "/recipes", "search" => "?tag=fisk"})
 
-    assert bar(view) |> element(~s([data-role="tab-tore"])) |> render() =~
+    assert bar(view) |> element(~s(#tell [data-role="to-chat"])) |> render() =~
              ~s(href="/capture?return_to=%2Frecipes%3Ftag%3Dfisk")
   end
 

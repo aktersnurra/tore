@@ -454,7 +454,6 @@ import { T } from "./core";
         done: new Set(),
         running: {},
         gear: {},
-        rests: [],
         tries: 300,
         seed: 7,
         ...o,
@@ -556,28 +555,13 @@ import { T } from "./core";
       return out;
     };
 
-    /* one after the other, with the breaks said out loud */
+    /* one after the other, with the breaks between them */
     let cursor = live ? st.now : order.length ? D + best.get(order[0]) : D;
-    const skip = new Set(), breaks = [];
+    const skip = new Set();
     const pause = (until, need = until) => {
       const min = until - cursor;
       if (min < .7 || (min < 2.5 && need <= cursor + .4)) return;
-      const s = {
-        do: "rest",
-        food: [],
-        to: null,
-        from: null,
-        text: "",
-        how: "",
-        min,
-        at: cursor,
-        hands: min,
-        free: 0,
-        tasks: [],
-        line: -1,
-      };
-      breaks.push(s);
-      steps.push(s);
+      steps.push(T.pause(min, cursor));
       cursor = until;
     };
     const ran = {},
@@ -640,23 +624,6 @@ import { T } from "./core";
         ),
       ),
     );
-    const kinds = ["duka", "diska", "sitt"].filter((k) => !st.rests.includes(k)),
-      words = {
-        duka: ["Duka bordet.", "plate"],
-        diska: ["Diska det du är klar med.", "bowl"],
-        sitt: ["Sätt dig en stund.", "coffee"],
-      };
-    breaks.forEach((s, i) => {
-      const lastOne = i === breaks.length - 1;
-      s.rest = s.min >= 25
-        ? "sitt"
-        : lastOne && kinds.includes("duka")
-        ? "duka"
-        : kinds.includes("diska") && !breaks.slice(0, i).some((b) => b.rest === "diska") && (live || i)
-        ? "diska"
-        : "sitt";
-      s.text = s.min < 3 ? "Andas. Snart är det dags." : words[s.rest][0];
-    });
     const nth = {}, of = {}, group = (t) => ids.length > 1 ? t.line : t.part;
     for (const t of all) nth[t.id] = of[group(t)] = (of[group(t)] || 0) + 1;
     for (const s of steps) {
@@ -711,17 +678,16 @@ import { T } from "./core";
   // When a dinner is eaten unless someone says otherwise.
   const SIX = 18 * 60;
   // A new plan, for a dinner that hasn't started: at six, or as soon as it can be, or when you say.
-  // A break of `min` minutes, before the first step.
-  T.pause = (min, text) => ({
+  // A break of `min` minutes: everything looks after itself, and nothing has to be done.
+  T.pause = (min, at = T.today) => ({
     do: "rest",
     food: [],
     to: null,
     from: null,
-    text,
+    text: "Paus.",
     how: "",
-    rest: "sitt",
     min,
-    at: T.today,
+    at,
     hands: min,
     free: 0,
     tasks: [],

@@ -124,7 +124,7 @@ import { T } from "./core";
   }
   // What is offered to a dish: nothing it already has. The household's own sides come first, then the simple ones.
   T.sidesFor = (id, have = []) => {
-    const own = new Set(T.dishes[id].parts.map((p) => p[0])),
+    const own = new Set(T.dishes[id].parts.map(T.kind)),
       dup = {
         gronsallad: ["lettuce"],
         kokris: ["rice", "pasta", "noodles", "potato", "tortilla"],

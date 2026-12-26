@@ -208,7 +208,7 @@ defmodule ToreWeb.BeforeCooking do
   defp pictures(recipe),
     do:
       Map.new(recipe.recipe_ingredients, fn %{ingredient: ingredient} ->
-        {ingredient.name, Icons.shown(ingredient.icon, ingredient.category)}
+        {ingredient.name, Icons.shown(ingredient.icon, ingredient.category, ingredient.name)}
       end)
 
   @impl true

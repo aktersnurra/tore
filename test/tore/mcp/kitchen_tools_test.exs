@@ -109,11 +109,18 @@ defmodule Tore.Mcp.KitchenToolsTest do
     assert "carrot-slice" in pieces and "dish_soap" in foods
     refute Map.has_key?(bank, "how")
 
+    # Its words ask for no picture, and Jev found none.
     [%{ingredient: ingredient} | _] = Recipes.get!(home_scope(), id).recipe_ingredients
-    ingredient |> Ecto.Changeset.change(icon: "none") |> Repo.update!()
 
-    assert %{"undrawn" => [name], "how" => how} = ok("picture_bank", %{})
-    assert name == ingredient.name
+    ingredient
+    |> Ecto.Changeset.change(
+      name: "krusbär",
+      key: Tore.Recipes.Ingredient.to_key("krusbär"),
+      icon: "none"
+    )
+    |> Repo.update!()
+
+    assert %{"undrawn" => ["krusbär" = name], "how" => how} = ok("picture_bank", %{})
     assert how =~ "viewBox=\"-50 -50 100 100\"" and how =~ "Light comes from the top left"
 
     svg =

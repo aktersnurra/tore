@@ -219,6 +219,8 @@ export const T = {
     n.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
     return n;
   },
+  // What the stove takes one of a dish's parts for: its picture is a red onion's, and it cooks as onion.
+  kind: (part) => part[5] || part[0],
   src: (key) => `/images/food/${key}.svg`,
   food: (key, cls = "") => {
     const i = T.el("img", { src: T.src(key), alt: "", draggable: "false" });

@@ -275,11 +275,12 @@ defmodule Tore.Kitchen do
             end
 
           [
-            icon(ri),
+            (swap && Icons.guess(swap.use)) || icon(ri),
             amount(ri, recipe, servings),
             if(swap, do: swap.use, else: name),
             state,
-            unsure[name]
+            unsure[name],
+            Icons.kind(icon(ri))
           ]
         end,
       moves: moves,
@@ -347,15 +348,15 @@ defmodule Tore.Kitchen do
   defp cuts(foods), do: foods |> Enum.concat() |> Enum.uniq() |> PictureBank.cuts()
 
   # A dish's foods, as pictures: what the dish is, before what it's cooked with.
-  @basics ~w(water salt olive_oil butter sugar flour jar vinegar garlic lemon lime wine)
+  @basics ~w(water salt spices olive_oil butter sugar flour jar vinegar soy garlic lemon lime wine)
 
   defp art(recipe) do
-    icons = recipe.recipe_ingredients |> Enum.map(&icon/1) |> Enum.uniq()
+    icons = recipe.recipe_ingredients |> Enum.map(&Icons.kind(icon(&1))) |> Enum.uniq()
     {basics, food} = Enum.split_with(icons, &(&1 in @basics))
     food ++ basics
   end
 
-  defp icon(ri), do: Icons.shown(ri.ingredient.icon, ri.ingredient.category)
+  defp icon(%{ingredient: of}), do: Icons.shown(of.icon, of.category, of.name)
 
   defp amount(ri, recipe, servings) do
     quantity = Recipes.scale_quantity(ri.quantity, recipe.base_servings, servings)
@@ -421,7 +422,12 @@ defmodule Tore.Kitchen do
       %{
         id: item.id,
         name: item.name,
-        icon: Icons.shown(item.ingredient && item.ingredient.icon, PantryItem.section(item)),
+        icon:
+          Icons.shown(
+            item.ingredient && item.ingredient.icon,
+            PantryItem.section(item),
+            item.name
+          ),
         amount: Shop.amount_label(item) || "",
         place: PantryItem.kept_in(item),
         soon: soon(item.expires_at, today),
@@ -488,23 +494,27 @@ defmodule Tore.Kitchen do
   defp short(store),
     do: String.replace(store, ~r/\s(Supermarket|Kvantum|Nära|Maxi|Stormarknad)(?=\s)/u, "")
 
-  @doc "The pictures of what the household has bought or cooked with before, by key, for `icon/3`."
-  @spec icons(Scope.t(), [String.t()]) :: %{String.t() => String.t()}
+  @typep picks :: %{String.t() => {pick :: String.t() | nil, category :: String.t() | nil}}
+
+  @doc """
+  What Tore knows of the pictures of what the household has bought or cooked with before, by key,
+  for `icon/3`.
+  """
+  @spec icons(Scope.t(), [String.t()]) :: picks()
   def icons(%Scope{} = scope, names) do
     keys = Enum.map(names, &Ingredient.to_key/1)
 
-    from(i in Ingredient, where: i.key in ^keys, select: {i.key, i.icon, i.category})
+    from(i in Ingredient, where: i.key in ^keys, select: {i.key, {i.icon, i.category}})
     |> Repo.all(Scope.repo_opts(scope))
-    |> Enum.reject(fn {_key, icon, _category} -> icon in [nil, Icons.none()] end)
-    |> Map.new(fn {key, icon, category} -> {key, Icons.shown(icon, category)} end)
+    |> Map.new()
   end
 
-  @doc "The picture of `name`: its own, one its words give away, or its shop section's."
-  @spec icon(%{String.t() => String.t()}, String.t(), atom() | String.t() | nil) :: String.t()
-  def icon(icons, name, section \\ nil),
-    do:
-      icons[Ingredient.to_key(name)] || Icons.guess(name) ||
-        Icons.for_category(to_string(section))
+  @doc "The picture of `name`, which is in `section` of the shop when nothing else is known of it."
+  @spec icon(picks(), String.t(), atom() | String.t() | nil) :: String.t()
+  def icon(icons, name, section \\ nil) do
+    {pick, category} = Map.get(icons, Ingredient.to_key(name), {nil, nil})
+    Icons.shown(pick, category || to_string(section), name)
+  end
 
   @doc """
   What the label of something on the list says when it's turned over: its amount and whether that
@@ -578,7 +588,7 @@ defmodule Tore.Kitchen do
       for {name, icon, category} <- found,
           do: %{
             name: name,
-            icon: Icons.shown(icon, category),
+            icon: Icons.shown(icon, category, name),
             listed: Ingredient.to_key(name) in listed,
             home: name in have
           }

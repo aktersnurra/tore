@@ -78,7 +78,6 @@ import { FOOD, T } from "./core";
       dish: [55, 41],
       plate: [33, 33],
       board: [60, 47],
-      scene: [58, 45],
       food: [30, 30],
       crowd: [50, 32],
     },
@@ -177,16 +176,6 @@ import { FOOD, T } from "./core";
   T.likes = learnt.likes || {};
   const learn = () => T.keep("stove", { hob: T.hob, likes: T.likes });
   const REAL = T.rate === 1;
-
-  // What you do while everything looks after itself.
-  const SCENE = {
-    duka:
-      '<svg viewBox="0 0 120 92"><rect x="8" y="6" width="104" height="80" rx="7" fill="#fff"/><path fill="#2c5bd0" opacity=".32" d="M8 16h104v9H8zM8 41h104v9H8zM8 66h104v9H8zM22 6h9v80h-9zM55 6h9v80h-9zM88 6h9v80h-9z"/><circle cx="61" cy="49" r="27" fill="#14255c" opacity=".2"/><circle cx="60" cy="46" r="27" fill="#fff"/><circle cx="60" cy="46" r="25" fill="none" stroke="#2c5bd0" stroke-width="1.8"/><circle cx="60" cy="46" r="17" fill="none" stroke="#dfe5f3" stroke-width="1.6"/><g class="fork"><path d="M20 24v12c0 4 2.2 6 4.4 6.6L23.6 72c0 3 5.2 3 5.2 0L28 42.600c2.200-.6 4.400-2.600 4.400-6.600V24h-2.400v11h-2V24h-2.400v11h-2V24z" fill="#8f97a8"/></g><g class="kniv"><path d="M92 22c7 4 9 16 7 27h-4l1 23c0 3-5 3-5 0z" fill="#8f97a8"/></g><g class="glas"><circle cx="94.500" cy="15.500" r="9.500" fill="#14255c" opacity=".2"/><circle cx="94" cy="14" r="9.500" fill="#dff0fb"/><circle cx="94" cy="14" r="6.800" fill="#a5d3ff"/><path d="M89 11c1.500-2.500 4-3.500 6.500-3" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round"/></g></svg>',
-    diska:
-      '<svg viewBox="0 0 120 92"><rect x="8" y="8" width="104" height="78" rx="14" fill="#c9d0dc"/><rect x="14" y="14" width="92" height="66" rx="10" fill="#8ccbe8"/><path d="M18 30c12-8 24 6 38-1s26-7 46 2v40c0 5-3 8-8 8H26c-5 0-8-3-8-8z" fill="#a9dcf2"/><g class="skal"><circle cx="54" cy="50" r="22" fill="#14255c" opacity=".16"/><circle cx="52" cy="47" r="22" fill="#ffd84d"/><circle cx="52" cy="47" r="18" fill="#fff"/><path d="M41 41c2-5 7-8 12-8" stroke="#efe4c4" stroke-width="3" fill="none" stroke-linecap="round"/></g><g class="svamp"><rect x="66" y="40" width="28" height="18" rx="5" fill="#2b8568" transform="rotate(18 80 49)"/><rect x="66" y="37" width="28" height="13" rx="5" fill="#ffd24a" transform="rotate(18 80 44)"/></g><g class="bubb" fill="#fff"><circle cx="28" cy="30" r="6"/><circle cx="37" cy="24" r="4"/><circle cx="24" cy="66" r="7"/><circle cx="35" cy="72" r="4.500"/><circle cx="90" cy="27" r="7"/><circle cx="80" cy="22" r="4"/><circle cx="92" cy="68" r="5.500"/><circle cx="82" cy="73" r="3.500"/></g></svg>',
-    sitt:
-      '<svg viewBox="0 0 120 92"><circle cx="62" cy="51" r="37" fill="#14255c" opacity=".2"/><circle cx="60" cy="47" r="37" fill="#fff"/><circle cx="60" cy="47" r="33.500" fill="none" stroke="#c5281a" stroke-width="2"/><circle cx="62" cy="50" r="22" fill="#14255c" opacity=".14"/><path d="M78 36c8-7 19-3 18 6s-12 11-18 7z" fill="none" stroke="#c5281a" stroke-width="5"/><circle cx="60" cy="47" r="22" fill="#c5281a"/><circle cx="60" cy="47" r="18" fill="#4a2a18"/><g class="kaffe"><path d="M60 47c-8-9 4-16 9-8s-3 17-12 15-13-14-4-20" stroke="#c98f4e" stroke-width="3.400" fill="none" stroke-linecap="round"/></g><g class="kaka"><circle cx="31" cy="69" r="11" fill="#14255c" opacity=".18"/><circle cx="30" cy="67" r="11" fill="#d9a55f"/><circle cx="29" cy="65.500" r="8.500" fill="#ecc081"/><circle cx="26" cy="63" r="1.800" fill="#5a3420"/><circle cx="33" cy="66" r="1.900" fill="#5a3420"/><circle cx="28" cy="70" r="1.700" fill="#5a3420"/></g></svg>',
-  };
 
   // what: a dish, or a whole dinner from T.dinner (plan.js).
   // from: a dinner that was left on the stove (`T.stove`), to go on where it stood.
@@ -320,7 +309,6 @@ import { FOOD, T } from "./core";
       deg = el("b.deg"),
       oven = el("div.oven", {}, el("i"), el("i"), deg),
       glass = el("div.glass"),
-      scene = el("div.scene", { "aria-hidden": "true" }),
       due = el("b.due");
     knife.innerHTML = SVG;
     const board = el("button.chopping.off", { "aria-label": "Hacka" }),
@@ -379,7 +367,6 @@ import { FOOD, T } from "./core";
       oven,
       board,
       Object.values(v),
-      scene,
       glass,
       spoon,
       fx,
@@ -469,28 +456,31 @@ import { FOOD, T } from "./core";
     };
     const baking = (g) => jobs[g] && jobs[g].oven && !jobs[g].out;
     const stage = (i, roof = -99) => {
-      const s = steps[i]; // At most four things at once: what this step uses, then what comes back soonest. The rest wait out of sight.
+      const resting = steps[i].do === "rest",
+        // In a break with nothing out yet, the first thing you'll need stands ready.
+        bare = resting && !oven0 && !kit.some((g) => alive(g, i)) &&
+          steps.find((q, j) => j > i && kit.some((g) => uses(q, g))),
+        s = bare || steps[i];
+      // At most four things at once: what this step uses, then what comes back soonest. The rest wait out of sight.
       const soon = (g) => uses(s, g) ? -1 : steps.findIndex((t, j) => j > i && uses(t, g)) + 1 || 999,
-        live = kit.filter((g) => alive(g, i)).sort((a, b) => soon(a) - soon(b)).filter((g, n) =>
+        live = kit.filter((g) => bare ? uses(s, g) : alive(g, i)).sort((a, b) => soon(a) - soon(b)).filter((g, n) =>
           soon(g) < 0 || n < (s.do === "serve" ? 12 : 4)
         );
       for (const g of live) if (baking(g) && i > jobs[g].i && uses(s, g)) jobs[g].out = true;
-      const resting = s.do === "rest",
-        inOven = s.do === "bake"
+      const inOven = s.do === "bake"
           ? s.to
           : resting || s.heats === "oven"
           ? kit.filter(baking).sort((a, b) => jobs[a].left - jobs[b].left)[0] || null
           : null,
-        lit = inOven || s.heats === "oven",
+        // or the oven, getting hot for what goes in next
+        lit = inOven || s.heats === "oven" || (resting && !bare && !live.length && oven0 > 0),
         seen = live.filter((g) => g !== inOven && !baking(g)),
         stove = seen.filter((g) => GEAR[g].on && !(star && inOven)),
         bench = seen.filter((g) => !GEAR[g].on && (!star || (uses(s, g) && !frying)));
-      const hand = (resting && !(inOven && stove.length)) || s.do === "roll" ||
-          (["chop", "drop", "pour", "show"].includes(s.do) && s.food.length),
+      const hand = s.do === "roll" ||
+          ((bare ? ["chop"] : ["chop", "drop", "pour", "show"]).includes(s.do) && s.food.length),
         lead = {
-          size: resting
-            ? "scene"
-            : ["chop", "roll"].includes(s.do)
+          size: ["chop", "roll"].includes(s.do)
             ? "board"
             : s.food.length > 1 || many[s.food[0]]
             ? "crowd"
@@ -505,7 +495,7 @@ import { FOOD, T } from "./core";
         ];
       if (!stove.length) up = bench;
       if (lit) {
-        up = resting && hand ? ["hand"] : stove.length || resting ? stove : bench;
+        up = stove.length || resting ? stove : bench;
         down = ["oven"];
       }
       const low = star ? half() - 71 : 0,
@@ -526,19 +516,11 @@ import { FOOD, T } from "./core";
           n.style.setProperty("--y", y);
           n.style.setProperty("--h", h);
         }
-        deg.textContent = s.heats === "oven" && s.temp ? `${s.temp}°` : "";
+        const to = s.heats === "oven" ? s.temp : inOven ? 0 : oven0;
+        deg.textContent = to ? `${to}°` : "";
         if (inOven) pos[inOven] = { x: 0, y: y + h * .08, s: Math.min(68 / a, h * .52 / b, 1.4) };
       } else Object.assign(pos, fit(down, ...B0, lead));
       kk.classList.toggle("bake", !!lit);
-      kk.classList.toggle("resting", resting);
-      if (resting && pos.hand) {
-        if (scene.dataset.is !== s.rest) {
-          scene.dataset.is = s.rest;
-          scene.innerHTML = SCENE[s.rest] || SCENE.sitt;
-        }
-        put(scene, pos.hand);
-      }
-      scene.classList.toggle("on", !!(resting && pos.hand));
       kk.classList.toggle("scaled", !!star);
       kk.classList.toggle("stove", stove.length > 0);
       hob.style.setProperty("--y", T0[0]);
@@ -569,7 +551,7 @@ import { FOOD, T } from "./core";
           });
           n.classList.add("off");
         }
-        n.classList.toggle("hot", !!GEAR[g].on && !!here && s.do !== "serve" && !(baking(g) || inOven === g));
+        n.classList.toggle("hot", !!GEAR[g].on && !!here && !bare && s.do !== "serve" && !(baking(g) || inOven === g));
         n.classList.toggle("inoven", baking(g) || inOven === g);
         if (knob[g]) {
           knob[g].style.setProperty("--x", here && inOven !== g ? here.x : -aside());
@@ -1317,7 +1299,7 @@ import { FOOD, T } from "./core";
     // after that the clocks go on, slowly, while you read. If that makes you late, the plan moves.
     // away: seconds the page was gone, for the clock that starts again when you are back.
     let t = plan.start, spent = 0, oven0 = 0, rev = 0, away = 0;
-    const heat = {}, rests = [], snap = {};
+    const heat = {}, snap = {};
     const NAME = (g) => {
       const s = steps[jobs[g] ? jobs[g].i : first[g]] || steps[0], side = s.line > 0;
       return side ? T.short(dishes[s.dish]) : partOf(s) || T.cap(T.sv[s.main] || GEAR[g].name);
@@ -1385,7 +1367,6 @@ import { FOOD, T } from "./core";
           done,
           running,
           gear: old.gear,
-          rests,
           oven: oven0,
           order: old.order,
           tries: 60,
@@ -1590,7 +1571,6 @@ import { FOOD, T } from "./core";
         oven0,
         plan,
         steps: [...steps],
-        rests: [...rests],
         heat: { ...heat },
         jobs: Object.fromEntries(Object.entries(jobs).map(([g, j]) => [g, { ...j }])),
       };
@@ -1601,7 +1581,7 @@ import { FOOD, T } from "./core";
       frying = false;
       pick(s);
       stage(i);
-      setText(s);
+      setText(s.do === "rest" ? { text: `${i ? "Paus till" : "Börja"} ${T.clock(t + s.min)}.` } : s);
       measure();
       faces();
       T.playing && T.playing({
@@ -1870,7 +1850,7 @@ import { FOOD, T } from "./core";
         ? crowd(s.food, s.text)
         : [];
       if (!quick) held = [];
-      if (s.do === "rest") return void rests.push(s.rest);
+      if (s.do === "rest") return;
       if (s.heats) {
         for (const k of s.tasks) heat[k] = t + s.free;
         if (s.heats === "oven") oven0 = s.temp;
@@ -2423,10 +2403,9 @@ import { FOOD, T } from "./core";
     // Where the clocks stand at a step you haven't been to: where the plan says.
     const planned = (i) => {
       const T0 = steps[i].at,
-        st = { t: T0, oven0: 0, plan, steps: [...steps], rests: [], heat: {}, jobs: {} };
+        st = { t: T0, oven0: 0, plan, steps: [...steps], heat: {}, jobs: {} };
       for (let j = 0; j < i; j++) {
         const s = steps[j];
-        if (s.do === "rest") st.rests.push(s.rest);
         if (s.heats) {
           for (const k of s.tasks) st.heat[k] = s.at + s.hands + s.free;
           if (s.heats === "oven") st.oven0 = s.temp;
@@ -2462,7 +2441,6 @@ import { FOOD, T } from "./core";
       oven0 = st.oven0;
       plan = st.plan;
       steps.splice(0, steps.length, ...st.steps);
-      rests.length = 0;
       for (const k in heat) delete heat[k];
       rev++;
       fetch();
@@ -2485,7 +2463,6 @@ import { FOOD, T } from "./core";
         if (!s.bg && !alight.has(j) && GEAR[s.to] && (s.min || s.fries)) settle(s.to, s.do === "bake");
       }
       Object.assign(heat, st.heat);
-      rests.splice(0, rests.length, ...st.rests);
       for (const g in st.jobs) jobs[g] ??= { ...st.jobs[g] };
       alight = new Map();
       fill();

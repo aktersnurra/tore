@@ -36,7 +36,6 @@ defmodule ToreWeb.RecipeLive do
        time_filters: @time_filters,
        show_more_filters: false,
        ingredient_rows: [],
-       show_recipe_menu: false,
        before_cooking: false,
        written: false,
        undo: nil,
@@ -233,7 +232,7 @@ defmodule ToreWeb.RecipeLive do
 
     rows =
       Enum.map(recipe.recipe_ingredients, fn %{ingredient: ingredient} = ri ->
-        icon = Icons.shown(ingredient.icon, ingredient.category)
+        icon = Icons.shown(ingredient.icon, ingredient.category, ingredient.name)
         RecipeForm.row(ingredient.name, to_string(ri.quantity || ""), ri.unit || "", icon)
       end)
 
@@ -243,8 +242,7 @@ defmodule ToreWeb.RecipeLive do
        written: false,
        undo: nil,
        ingredient_rows: RecipeForm.rows(rows),
-       error: nil,
-       show_recipe_menu: false
+       error: nil
      )}
   end
 
@@ -373,10 +371,6 @@ defmodule ToreWeb.RecipeLive do
 
   def handle_event("undo_put", _, socket), do: {:noreply, undo_put(socket)}
 
-  def handle_event("toggle_recipe_menu", _, socket) do
-    {:noreply, assign(socket, show_recipe_menu: !socket.assigns.show_recipe_menu)}
-  end
-
   # The star on a gallery tile.
   def handle_event("toggle_favorite", %{"id" => id}, socket) do
     recipe = Enum.find(socket.assigns.recipes, &(&1.id == String.to_integer(id)))
@@ -388,8 +382,7 @@ defmodule ToreWeb.RecipeLive do
     recipe = socket.assigns.selected
     :ok = Recipes.set_favorite(socket.assigns.current_scope, recipe.id, !recipe.favorite)
 
-    {:noreply,
-     socket |> assign(show_recipe_menu: false) |> put_favorite(recipe.id, !recipe.favorite)}
+    {:noreply, put_favorite(socket, recipe.id, !recipe.favorite)}
   end
 
   # Back to the recipe as it was, or to the book when it was a new one.
@@ -504,7 +497,6 @@ defmodule ToreWeb.RecipeLive do
       opened: id,
       form: nil,
       error: nil,
-      show_recipe_menu: false,
       before_cooking: false
     )
   end
@@ -523,7 +515,6 @@ defmodule ToreWeb.RecipeLive do
       compose: nil,
       import_error: nil,
       error: nil,
-      show_recipe_menu: false,
       before_cooking: false
     )
   end
@@ -905,75 +896,24 @@ defmodule ToreWeb.RecipeLive do
     <%!-- The book, open: on a laptop the dish and what can be done with it on the left page, what
          goes in and how on the right one; on a phone one page after the other. --%>
     <article class="cookbook">
-      <span class="book-ribbon" aria-hidden="true"></span>
-      <%!-- Back and ⋯ on the cloth, above the plate --%>
-      <div class="book-tools">
-        <.link
-          patch={~p"/recipes"}
-          aria-label={gettext("Back")}
-          data-role="recipe-close"
-          class="on-cloth-btn press"
-        >
-          <.icon name="ph-caret-left" class="size-5" />
-        </.link>
-        <div class="relative" id="recipe-actions">
-          <button
-            type="button"
-            phx-click="toggle_recipe_menu"
-            aria-label={gettext("More")}
-            aria-expanded={to_string(@show_recipe_menu)}
-            class="on-cloth-btn press"
-          >
-            <.icon name="ph-dots-three" class="size-5" />
-          </button>
-          <div
-            :if={@show_recipe_menu}
-            phx-click-away="toggle_recipe_menu"
-            class="menu rise-in absolute top-12 right-0 z-10 w-60 origin-top-right"
-          >
-            <button
-              type="button"
-              phx-click="toggle_favorite"
-              data-role="toggle-favorite"
-              class="menu-row"
-            >
-              <.icon
-                name={if @selected.favorite, do: "ph-star-fill", else: "ph-star"}
-                class="size-[1.125rem] text-[color:var(--muted)]"
-              />
-              {if @selected.favorite,
-                do: gettext("Remove from favourites"),
-                else: gettext("Add to favourites")}
-            </button>
-            <button
-              type="button"
-              phx-click="edit_recipe"
-              class="menu-row"
-            >
-              <.icon name="ph-pencil-simple" class="size-[1.125rem] text-[color:var(--muted)]" />
-              {gettext("Edit")}
-            </button>
-            <.link
-              navigate={
-                ~p"/recipes/#{@selected.id}/cards?#{[servings: @servings, from: "/recipes?id=#{@selected.id}"]}"
-              }
-              data-role="step-cards"
-              class="menu-row"
-            >
-              <.icon name="ph-list-bullets" class="size-[1.125rem] text-[color:var(--muted)]" />
-              {gettext("The steps as cards")}
-            </.link>
-            <button
-              type="button"
-              phx-click="delete_recipe"
-              class="menu-row text-[color:var(--danger)]!"
-            >
-              <.icon name="ph-trash" class="size-[1.125rem]" />
-              {gettext("Delete")}
-            </button>
-          </div>
-        </div>
-      </div>
+      <.back to={[patch: ~p"/recipes"]} data-role="recipe-close" class="book-back">
+        {gettext("Recipes")}
+      </.back>
+      <%!-- A favourite has its ribbon hanging out of the book; a tap tucks it in again. --%>
+      <button
+        type="button"
+        phx-click="toggle_favorite"
+        data-role="toggle-favorite"
+        data-out={@selected.favorite}
+        aria-label={
+          if @selected.favorite,
+            do: gettext("Remove from favourites"),
+            else: gettext("Add to favourites")
+        }
+        class="book-ribbon"
+      >
+        <span><.icon name={if @selected.favorite, do: "ph-star-fill", else: "ph-star"} /></span>
+      </button>
 
       <%!-- The hero: the dish on its plate on the cloth, and its photograph leaning by it when
            there is one. The words follow; on a laptop they stand to the left. --%>
@@ -1000,13 +940,9 @@ defmodule ToreWeb.RecipeLive do
           <nav
             aria-label={gettext("Collection")}
             data-role="collection"
-            class="reveal t-eyebrow relative z-1 flex items-center gap-1"
+            class="reveal t-eyebrow relative z-1"
             style="--i: 1"
           >
-            <.link patch={~p"/recipes"} class="finger hover:text-[color:var(--text)]">
-              {gettext("Recipes")}
-            </.link>
-            <.icon name="ph-caret-right" class="size-3" />
             <.link
               patch={~p"/recipes?#{[type: @selected.recipe_type]}"}
               class="finger hover:text-[color:var(--text)]"
@@ -1024,21 +960,24 @@ defmodule ToreWeb.RecipeLive do
           <dl
             :if={total_minutes(@selected) > 0}
             data-role="times"
-            class="reveal num mt-4 flex flex-wrap items-center gap-x-5 gap-y-1"
+            class="reveal num mt-4 flex flex-wrap items-center gap-x-4 gap-y-1"
             style="--i: 3; font-size: 0.9375rem;"
           >
-            <.icon name="ph-clock" class="size-5 text-[color:var(--muted)]" />
+            <%!-- All of it first, by the clock; what it's made up of after, when there's both. --%>
+            <div class="flex items-center gap-1.5">
+              <dt>
+                <.icon name="ph-clock" class="size-5 align-middle text-[color:var(--muted)]" />
+                <span class="sr-only">{gettext("Total:")}</span>
+              </dt>
+              <dd class="font-semibold">{ToreWeb.Dates.duration(total_minutes(@selected))}</dd>
+            </div>
             <div :if={@selected.prep_time_minutes} class="flex gap-1">
-              <dt class="font-semibold">{gettext("Prep:")}</dt>
+              <dt class="text-[color:var(--muted)]">{gettext("Prep:")}</dt>
               <dd>{ToreWeb.Dates.duration(@selected.prep_time_minutes)}</dd>
             </div>
             <div :if={@selected.cook_time_minutes} class="flex gap-1">
-              <dt class="font-semibold">{gettext("Cook:")}</dt>
+              <dt class="text-[color:var(--muted)]">{gettext("Cook:")}</dt>
               <dd>{ToreWeb.Dates.duration(@selected.cook_time_minutes)}</dd>
-            </div>
-            <div class="flex gap-1">
-              <dt class="font-semibold">{gettext("Total:")}</dt>
-              <dd>{ToreWeb.Dates.duration(total_minutes(@selected))}</dd>
             </div>
           </dl>
 
@@ -1054,7 +993,7 @@ defmodule ToreWeb.RecipeLive do
           <%!-- On a phone the main action is the width of the page, the others a row under it. --%>
           <div
             data-role="actions"
-            class="reveal mt-6 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap [&>:first-child]:col-span-2 [&>:nth-child(2):last-child]:col-span-2"
+            class="reveal mt-6 flex flex-wrap gap-2 max-lg:[&>*]:grow max-lg:[&>*]:px-3! max-lg:[&>:first-child]:w-full max-lg:[&>:not(:first-child)]:text-base!"
             style="--i: 4"
           >
             <.link
@@ -1259,6 +1198,21 @@ defmodule ToreWeb.RecipeLive do
             <dt><.icon name="ph-calendar-blank" /> {gettext("Last made")}</dt>
             <dd>{ToreWeb.Dates.day(DateTime.to_date(@selected.last_used_at))}</dd>
           </div>
+          <div>
+            <dt><.icon name="ph-pencil-simple" /> {gettext("The recipe")}</dt>
+            <dd class="flex flex-wrap gap-x-3">
+              <button type="button" phx-click="edit_recipe" class="word-btn press">
+                {gettext("Edit")}
+              </button>
+              <button
+                type="button"
+                phx-click="delete_recipe"
+                class="word-btn press text-[color:var(--danger)]!"
+              >
+                {gettext("Delete")}
+              </button>
+            </dd>
+          </div>
         </dl>
 
         <%!-- On a wide screen the ingredients sit beside the method, both in view while cooking --%>
@@ -1296,7 +1250,7 @@ defmodule ToreWeb.RecipeLive do
             :if={@selected.parts != [] and is_nil(@selected.steps)}
             data-role="part-methods"
           >
-            <h2 class="t-head mb-1">{gettext("Method")}</h2>
+            <.method_head recipe={@selected} servings={@servings} />
             <p class="mb-5 text-[color:var(--muted)]" style="font-size: 0.9375rem;">
               {gettext("Tore puts the parts in one order when you start cooking.")}
             </p>
@@ -1326,7 +1280,7 @@ defmodule ToreWeb.RecipeLive do
             (@selected.steps || @selected.instructions) &&
               !(@selected.parts != [] and is_nil(@selected.steps))
           }>
-            <h2 class="t-head mb-4">{gettext("Method")}</h2>
+            <.method_head recipe={@selected} servings={@servings} />
             <%= if (groups = grouped_steps(@selected)) != [] do %>
               <div :for={{phase, steps} <- groups} class="mb-7 last:mb-0">
                 <h3 :if={phase} class="t-eyebrow mb-3">{phase}</h3>
@@ -1354,6 +1308,27 @@ defmodule ToreWeb.RecipeLive do
     """
   end
 
+  attr :recipe, :map, required: true
+  attr :servings, :integer, required: true
+
+  # How it's made, which can be read a step at a time too.
+  defp method_head(assigns) do
+    ~H"""
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h2 class="t-head">{gettext("Method")}</h2>
+      <.link
+        navigate={
+          ~p"/recipes/#{@recipe.id}/cards?#{[servings: @servings, from: "/recipes?id=#{@recipe.id}"]}"
+        }
+        data-role="step-cards"
+        class="word-btn press -mr-2.5"
+      >
+        {gettext("The steps as cards")}
+      </.link>
+    </div>
+    """
+  end
+
   attr :ri, :map, required: true
   attr :base, :integer, default: nil
   attr :servings, :integer, required: true
@@ -1362,7 +1337,9 @@ defmodule ToreWeb.RecipeLive do
     ~H"""
     <li>
       <img
-        src={~p"/images/food/#{Icons.shown(@ri.ingredient.icon, @ri.ingredient.category) <> ".svg"}"}
+        src={
+          ~p"/images/food/#{Icons.shown(@ri.ingredient.icon, @ri.ingredient.category, @ri.ingredient.name) <> ".svg"}"
+        }
         alt=""
       />
       <span>{@ri.ingredient.name}</span>

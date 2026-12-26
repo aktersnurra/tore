@@ -60,7 +60,7 @@ export default {
       mood: mood => window.dispatchEvent(new CustomEvent("tore:mood", {detail: mood})),
       // Up with the line to Tore, to write on; `left` when it's been left.
       line: left => {
-        const line = document.querySelector("#tell input")
+        const line = document.querySelector("#tell textarea")
         line.addEventListener("blur", left, {once: true})
         line.focus({preventScroll: true})
       },

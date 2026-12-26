@@ -529,11 +529,11 @@ defmodule ToreWeb.CaptureLiveTest do
 
     lv |> form("#chat-form", %{message: "Planera veckan"}) |> render_submit()
     assert has_element?(lv, ~s([data-role="stop"]))
-    refute has_element?(lv, ~s(button[type="submit"]))
+    refute has_element?(lv, ~s(#chat-form [data-role="send"]))
 
     lv |> element(~s([data-role="stop"])) |> render_click()
     refute has_element?(lv, ~s([data-role="stop"]))
-    assert has_element?(lv, ~s(button[type="submit"]))
+    assert has_element?(lv, ~s(#chat-form [data-role="send"]))
 
     release(log)
     assert eventually(fn -> Enum.any?(pi_records(log), &(&1["type"] == "abort")) end)

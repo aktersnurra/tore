@@ -11,6 +11,7 @@ defmodule ToreWeb.DealsLive do
   alias Tore.{Deals, Money, Shop, Streams}
   alias Tore.Deals.Deal
   alias Tore.Pantry.Icons
+  alias Tore.Recipes.Ingredient
   alias ToreWeb.{Look, Rooms}
 
   @impl true
@@ -428,7 +429,7 @@ defmodule ToreWeb.DealsLive do
         entry={entry}
         i={i}
         logos={@logos}
-        icon={@icons[Tore.Recipes.Ingredient.to_key(entry.name)] || picture(entry.deal)}
+        icon={picture(entry, @icons)}
         put?={Map.has_key?(@put, entry.deal.id)}
       />
     </Rooms.wares>
@@ -447,12 +448,14 @@ defmodule ToreWeb.DealsLive do
   defp group_role({:section, section}), do: group_role(section)
   defp group_role(group), do: group |> to_string() |> String.replace("_", "-")
 
-  # What it looks like, by its name, or as what else is in its department when that's near enough:
-  # not a carrot for a pomegranate. A box holds anything.
-  defp picture(%Deal{section: "home"}), do: "box"
+  # What it looks like: as the household's own does, or by the product's name, or as what else is in
+  # its department when that's near enough, not a carrot for a pomegranate. A box holds anything.
+  defp picture(%{deal: %Deal{section: "home"}}, _icons), do: "box"
 
-  defp picture(%Deal{section: section, product_name: name}) do
-    Icons.guess(name) ||
+  defp picture(%{name: name, deal: %Deal{section: section, product_name: product}}, icons) do
+    {pick, _category} = Map.get(icons, Ingredient.to_key(name), {nil, nil})
+
+    if(pick && Icons.known?(pick), do: Icons.shown(pick, nil, name)) || Icons.guess(product) ||
       if(section in ~w(meat fish deli bread frozen), do: Icons.for_category(section))
   end
 
@@ -499,7 +502,7 @@ defmodule ToreWeb.DealsLive do
           end
         }
       >
-        <.food name={@icon || "box"} class="ware-food" />
+        <.food name={@icon || "bag"} class="ware-food" />
         <span :if={@entry.on_list?} class="ware-in">{gettext("On the list")}</span>
         <span class="shelf-price">
           <span class="price num">{Deal.tag(@entry.deal)}</span>

@@ -42,7 +42,7 @@ defmodule Tore.PictureBank do
   @doc "Of `names`, the foods drawn since the app's own, each with the piece it becomes when cut (its markup, or nil)."
   @spec cuts([String.t()]) :: %{String.t() => String.t() | nil}
   def cuts(names) do
-    names = Enum.reject(names, &Icons.own?/1)
+    names = Enum.reject(names, &(&1 in Icons.stove()))
 
     foods =
       if names == [],
@@ -122,11 +122,15 @@ defmodule Tore.PictureBank do
 
   @most_at_once 12
 
-  @doc "The household's ingredients that no picture fits, by name: Jev looked, and there was none."
+  @doc """
+  The household's ingredients that no picture fits, by name: Jev looked, and there was none, and
+  their words still ask for none.
+  """
   @spec undrawn(Scope.t()) :: [String.t()]
   def undrawn(%Scope{} = scope) do
     from(i in Ingredient, where: i.icon == ^Icons.none(), order_by: i.name, select: i.name)
     |> Repo.all(Scope.repo_opts(scope))
+    |> Enum.reject(&Icons.guess/1)
   end
 
   @doc """

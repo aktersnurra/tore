@@ -1123,7 +1123,7 @@ export const mount = (root, page) => {
       if (spare < -1) return T.dinner([id, ...mine], eat);
       if (spare < 2) return plan;
       if (spare > 30) return T.shift(plan, plan.soon);
-      return { ...plan, start: T.today, steps: [T.pause(spare, "Du har gott om tid."), ...plan.steps] };
+      return { ...plan, start: T.today, steps: [T.pause(spare), ...plan.steps] };
     };
     const when = (m) => {
       m = Math.max(plan.soon, Math.min(23 * 60 + 30, m));

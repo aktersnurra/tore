@@ -34,23 +34,23 @@ defmodule Tore.PictureBankTest do
     test "is drawn once, for every household" do
       other = scope_fixture(household_fixture())
       undrawn(home_scope(), "kålrabbi")
-      undrawn(home_scope(), "bläckfisk")
+      undrawn(home_scope(), "okra")
       undrawn(other, "kålrabbi")
 
-      assert PictureBank.undrawn(home_scope()) == ["bläckfisk", "kålrabbi"]
+      assert PictureBank.undrawn(home_scope()) == ["kålrabbi", "okra"]
 
       assert PictureBank.add_food(home_scope(), food(%{shown_on: ["Kålrabbi", "okänd"]})) ==
                {:ok, ["kålrabbi"]}
 
       # On it at once here, and Jev is asked again where it wasn't known what it's for.
       assert icon(home_scope(), "kålrabbi") == "kohlrabi"
-      assert PictureBank.undrawn(home_scope()) == ["bläckfisk"]
+      assert PictureBank.undrawn(home_scope()) == ["okra"]
       assert icon(other, "kålrabbi") == nil
 
       assert Icons.known?("kohlrabi")
       assert Icons.criteria()["kohlrabi"] == "kohlrabi; kålrabbi"
       assert "kohlrabi" in Icons.to_cook_with()
-      assert Icons.shown("kohlrabi", "produce") == "kohlrabi"
+      assert Icons.shown("kohlrabi", "produce", "kålrabbi") == "kohlrabi"
       assert PictureBank.food("kohlrabi") == @kohlrabi
     end
 

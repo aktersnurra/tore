@@ -99,7 +99,11 @@ defmodule ToreWeb.PrepLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page>
-        <.place thing={:plan} title={gettext("Prep Guide")} back={[navigate: ~p"/plan"]}>
+        <.place
+          thing={:plan}
+          title={gettext("Prep Guide")}
+          back={{gettext("Plan"), navigate: ~p"/plan"}}
+        >
           <p class="num">
             {ToreWeb.Dates.range(@week_start, Date.add(@week_start, 6))}<span :if={@total_min > 0}> · {gettext("%{duration} total", duration: format_duration(@total_min))}</span>
           </p>

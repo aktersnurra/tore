@@ -19,7 +19,8 @@ defmodule ToreWeb do
 
   def static_paths,
     do:
-      ~w(assets fonts images favicon.ico favicon-32.png apple-touch-icon.png robots.txt manifest.webmanifest)
+      ~w(assets fonts images favicon.ico favicon.svg apple-touch-icon.png icon-192.png icon-512.png
+           icon-maskable-512.png robots.txt manifest.webmanifest)
 
   def router do
     quote do
@@ -83,7 +84,7 @@ defmodule ToreWeb do
       # Core UI components
       import ToreWeb.CoreComponents
       import ToreWeb.Look, only: [box: 1, dome: 1, food: 1, plate: 1]
-      import ToreWeb.Things, only: [place: 1, thing: 1, tore: 1, tore_hands: 1]
+      import ToreWeb.Things, only: [back: 1, place: 1, thing: 1, tore: 1, tore_hands: 1]
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

@@ -6,9 +6,9 @@ defmodule Tore.Pantry.Lasts do
   coffee). What's eaten between meals gets a half-life from it (`half_life_days/1`), so Tore
   believes it's being eaten without being told; what's only for cooking changes only when a
   dinner or the household says so. The household's own rhythm, once Basics has learned it, beats
-  the guess (`Tore.Pantry.list_inventory/1`). In the same call Jev picks the picture its pantry row
-  shows (`Tore.Pantry.Icons`), or finds that none fits, and then one is drawn
-  (`Tore.PictureBank.draw_undrawn/0`).
+  the guess (`Tore.Pantry.list_inventory/1`). In the same call Jev picks a picture for what's called
+  something no picture answers to (`Tore.Pantry.Icons.guess/1`), or finds that none fits, and then
+  one is drawn (`Tore.PictureBank.draw_undrawn/0`).
 
   Spent from the household's AI budget, as pi is, and needs the same sponsor.
   """
@@ -91,6 +91,7 @@ defmodule Tore.Pantry.Lasts do
     with :ok <- Jev.check(scope) do
       from(i in Ingredient, where: i.id in ^ingredient_ids and is_nil(i.icon), order_by: i.name)
       |> Repo.all(Scope.repo_opts(scope))
+      |> Enum.filter(&no_picture?/1)
       |> case do
         [] ->
           {:ok, 0}
@@ -110,7 +111,12 @@ defmodule Tore.Pantry.Lasts do
       order_by: i.name
     )
     |> Repo.all(Scope.repo_opts(scope))
+    |> Enum.filter(&(&1.lasts == nil or no_picture?(&1)))
   end
+
+  # Nobody has picked one, and its name doesn't say.
+  defp no_picture?(%Ingredient{icon: icon, name: name}),
+    do: icon == nil and Icons.guess(name) == nil
 
   defp ask(scope, ingredients, opts, questions_for) do
     state = state(scope)
@@ -138,7 +144,7 @@ defmodule Tore.Pantry.Lasts do
            "How does this household use #{name}, and how long does a pack of it last them?",
            @criteria
          )},
-      ingredient.icon == nil && icon_question(ingredient)
+      no_picture?(ingredient) && icon_question(ingredient)
     ]
     |> Enum.filter(& &1)
   end

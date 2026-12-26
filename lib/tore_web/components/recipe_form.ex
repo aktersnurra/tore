@@ -28,7 +28,7 @@ defmodule ToreWeb.RecipeForm do
     if rows != [] and List.last(rows).name == "", do: rows, else: rows ++ [row("")]
   end
 
-  @doc "A line. `icon` is its picture when that's known; otherwise it's guessed from the name."
+  @doc "A line. `icon` is its picture when that's known; otherwise it's the one its name asks for."
   @spec row(String.t(), String.t(), String.t(), String.t() | nil) :: row()
   def row(name, quantity \\ "", unit \\ "", icon \\ nil),
     do: %{name: name, quantity: quantity, unit: unit, icon: icon || Icons.guess(name)}
@@ -56,17 +56,9 @@ defmodule ToreWeb.RecipeForm do
         phx-hook=".NextLine"
         autocomplete="off"
       >
-        <span class="book-ribbon" aria-hidden="true"></span>
-        <div class="book-tools">
-          <button
-            type="button"
-            phx-click="cancel_form"
-            aria-label={gettext("Cancel")}
-            class="on-cloth-btn press"
-          >
-            <.icon name="ph-x" class="size-5" />
-          </button>
-        </div>
+        <button type="button" phx-click="cancel_form" class="paper-slip press book-back">
+          {gettext("Cancel")}
+        </button>
 
         <section class="book-dish">
           <div class="on-cloth recipe-cloth">

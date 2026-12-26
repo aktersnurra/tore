@@ -491,15 +491,18 @@ defmodule ToreWeb.RecipeLiveTest do
     end
   end
 
-  describe "the recipe's menu" do
-    test "stars the recipe, and takes the star away", %{conn: conn, user: user, recipe: recipe} do
+  describe "the ribbon in the book" do
+    test "hangs out by a favourite, and is tucked in again", %{
+      conn: conn,
+      user: user,
+      recipe: recipe
+    } do
       {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
-      render_click(lv, "toggle_recipe_menu")
+      refute has_element?(lv, ~s([data-role="toggle-favorite"][data-out]))
 
       lv |> element(~s([data-role="toggle-favorite"])) |> render_click()
       assert %{favorite: true} = Recipes.get(home_scope(), recipe.id)
-
-      render_click(lv, "toggle_recipe_menu")
+      assert has_element?(lv, ~s([data-role="toggle-favorite"][data-out]))
 
       assert lv |> element(~s([data-role="toggle-favorite"])) |> render() =~
                "Ta bort från favoriter"
@@ -507,6 +510,18 @@ defmodule ToreWeb.RecipeLiveTest do
       lv |> element(~s([data-role="toggle-favorite"])) |> render_click()
       assert %{favorite: false} = Recipes.get(home_scope(), recipe.id)
     end
+  end
+
+  test "a recipe says where back leads, and what can be done with it has a place of its own", %{
+    conn: conn,
+    user: user,
+    recipe: recipe
+  } do
+    {:ok, lv, _html} = live(authed(conn, user), "/recipes?id=#{recipe.id}")
+
+    assert lv |> element(~s([data-role="recipe-close"])) |> render() =~ "Recept"
+    assert has_element?(lv, ~s(.book-text button[phx-click="edit_recipe"]), "Redigera")
+    assert has_element?(lv, ~s(.book-text button[phx-click="delete_recipe"]), "Ta bort")
   end
 
   describe "filter_type" do

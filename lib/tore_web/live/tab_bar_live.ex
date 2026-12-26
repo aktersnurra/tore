@@ -4,9 +4,9 @@ defmodule ToreWeb.TabBarLive do
   (`ToreWeb.Things`): Plan, Shop, what's at home, Recipes, offers, the weekly budget, the chats and
   Settings. On a phone it's the counter at the foot of the screen, with the things in a drawer on the
   right, which opens and closes in the browser. On a desk the things stand on a shelf along the left
-  wall and Tore has a bit of counter below it (`kitchen.css`, `--rail`). At the table the line is
-  a field and the answer comes on the table; on the other pages it opens the chat
-  (`ToreWeb.CaptureLive`) over the page.
+  wall and Tore has a bit of counter below it (`kitchen.css`, `--rail`). What he's told at the table
+  he answers there; from the other pages, or with a photo, it goes on to the chat
+  (`ToreWeb.CaptureLive`, `assets/js/composer.js`).
 
   Shop and what's at home are rooms in the kitchen (`/today?at=shop`): from the table you walk there
   without a page being fetched (`data-at`, `assets/js/kitchen_hook.js`).
@@ -23,6 +23,8 @@ defmodule ToreWeb.TabBarLive do
   """
 
   use ToreWeb, :live_view
+
+  alias ToreWeb.Composer
 
   @impl true
   def mount(_params, %{"user_id" => user_id}, socket) do
@@ -108,29 +110,34 @@ defmodule ToreWeb.TabBarLive do
         <span class="tab-label">{gettext("The table")}</span>
       </.link>
       <.standing :for={place <- Enum.take(@places, 4)} place={place} path={@path} at={@at} />
-      <%!-- At the table you say it here; elsewhere the chat opens over the page. --%>
+      <%!-- At the table he answers there; from another page what you say opens the chat. --%>
       <div class="bar-line">
         <div id="tore" phx-update="ignore" class="tore" aria-hidden="true"><.tore /></div>
-        <form :if={@at_table} id="tell" data-role="tell" class="bar-tell">
-          <input
-            name="text"
-            placeholder={gettext("Tell Tore")}
-            aria-label={gettext("Tell Tore")}
-            autocomplete="off"
-            enterkeyhint="send"
-          />
-          <button type="submit" aria-label={gettext("Send")} class="press">
-            <.icon name="ph-arrow-up" class="size-5" />
-          </button>
-        </form>
-        <.link
-          :if={!@at_table}
-          navigate={~p"/capture?#{[return_to: @return_to]}"}
-          data-role="tab-tore"
-          class="bar-tell press press-soft"
+        <Composer.composer
+          id="tell"
+          name="text"
+          placeholder={gettext("Tell Tore")}
+          photo="tell-photo"
+          folds
+          data-role="tell"
+          data-at-table={@at_table}
         >
-          {gettext("Tell Tore")}
-        </.link>
+          <input
+            type="file"
+            id="tell-photo"
+            accept={Enum.join(Composer.accepts(), ",")}
+            multiple
+            hidden
+          />
+          <.link
+            navigate={~p"/capture?#{[return_to: @return_to]}"}
+            data-role="to-chat"
+            tabindex="-1"
+            aria-hidden="true"
+            hidden
+          >
+          </.link>
+        </Composer.composer>
         <.tore_hands />
       </div>
       <.standing :for={place <- Enum.drop(@places, 4)} place={place} path={@path} at={@at} />
@@ -187,7 +194,7 @@ defmodule ToreWeb.TabBarLive do
           window.addEventListener("phx:page-loading-stop", this.report)
           window.addEventListener("tore:here", this.report)
           const tore = this.el.querySelector("#tore")
-          const line = () => this.el.querySelector("#tell input")
+          const line = () => this.el.querySelector("#tell textarea")
           // Late at night he has nodded off, until there's something to hear.
           const rest = () => [23, 0, 1, 2, 3, 4].includes(new Date().getHours()) ? "asleep" : ""
           this.mood = e => {
@@ -205,7 +212,7 @@ defmodule ToreWeb.TabBarLive do
             if (tore.dataset.mood === "listen") tore.dataset.mood = ""
           })
           // His eyes follow what you write.
-          this.el.addEventListener("input", e =>
+          this.el.addEventListener("input", e => e.target === line() &&
             tore.style.setProperty("--look", Math.min(e.target.value.length, 24) / 24))
           tore.addEventListener("click", () => line()?.focus())
           // Over a page he ducks behind the counter while you scroll down it, so he's never in the way of what you
@@ -221,17 +228,6 @@ defmodule ToreWeb.TabBarLive do
             last = at
           }
           document.addEventListener("scroll", this.duck, {capture: true, passive: true})
-          // Said at the table: the kitchen passes it on, and shows the answer.
-          this.el.addEventListener("submit", e => {
-            e.preventDefault()
-            const input = e.target.elements.text
-            const text = input.value.trim()
-            if (!text) return
-            input.value = ""
-            tore.style.setProperty("--look", 0)
-            input.blur()
-            window.dispatchEvent(new CustomEvent("tore:tell", {detail: {text}}))
-          })
           // He wasn't in: what you wrote is still there.
           this.unsaid = e => { if (line() && !line().value) line().value = e.detail }
           window.addEventListener("tore:unsaid", this.unsaid)

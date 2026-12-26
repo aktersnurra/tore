@@ -298,9 +298,9 @@ defmodule Tore.KitchenTest do
       {:ok, _} = Shop.add_item(home_scope(), Kitchen.list_id(home_scope()), "grädde", nil, nil, 1)
 
       assert [
-               [_, "2 st", "lök", "home", nil],
-               [_, "3 dl", "grädde", "listed", nil],
-               [_, "4 dl", "ris", "missing", nil]
+               [_, "2 st", "lök", "home", nil, _],
+               [_, "3 dl", "grädde", "listed", nil, _],
+               [_, "4 dl", "ris", "missing", nil, _]
              ] =
                served(stew, 4).parts
     end
@@ -317,7 +317,7 @@ defmodule Tore.KitchenTest do
 
       swaps = [%{for: "vitlök", use: "vitlökspulver", note: nil}]
 
-      assert %{parts: [[_, _, "vitlökspulver", "home", _]], moves: [%{"steps" => [step]}]} =
+      assert %{parts: [[_, _, "vitlökspulver", "home", _, _]], moves: [%{"steps" => [step]}]} =
                served(stew, 4, swaps)
 
       assert step["text"] == "Finhacka vitlökspulver."

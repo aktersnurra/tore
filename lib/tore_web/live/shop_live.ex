@@ -368,7 +368,11 @@ defmodule ToreWeb.ShopLive do
       current_user={@current_user}
     >
       <.page>
-        <.place thing={:shop} title={gettext("Shop")} back={[navigate: ~p"/today?at=shop"]}>
+        <.place
+          thing={:shop}
+          title={gettext("Shop")}
+          back={{gettext("The kitchen"), navigate: ~p"/today?at=shop"}}
+        >
           <p class="num">
             {gettext("%{count} left · week %{week}", count: @unchecked_count, week: @week_number)}
           </p>

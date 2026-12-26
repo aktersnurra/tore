@@ -131,12 +131,10 @@ defmodule ToreWeb.Things do
   attr :title, :string, required: true
   attr :title_attrs, :map, default: %{}
 
-  attr :back, :list,
+  attr :back, :any,
     default: nil,
-    doc:
-      "a ‹ in the corner, to the page this one is a step in from: `[patch: path]` or `[navigate: path]`"
+    doc: "the page this one is a step in from, and the way there: `{name, navigate: path}`"
 
-  slot :actions, doc: "the page's own ⋯, in the corner"
   slot :inner_block, doc: "what's under the title"
 
   @doc """
@@ -146,22 +144,31 @@ defmodule ToreWeb.Things do
   def place(assigns) do
     ~H"""
     <header class={["place", "place-#{@thing}"]}>
-      <.link
-        :if={@back}
-        {@back}
-        aria-label={gettext("Back")}
-        data-role="place-back"
-        class="place-back icon-btn press"
-      >
-        <span class="ph-caret-left size-5"></span>
-      </.link>
-      <div :if={@actions != []} class="place-corner">{render_slot(@actions)}</div>
+      <.back :if={@back} to={elem(@back, 1)} data-role="place-back" class="place-back">
+        {elem(@back, 0)}
+      </.back>
       <div class="place-words">
         <h1 class="t-display num" {@title_attrs}>{@title}</h1>
         {render_slot(@inner_block)}
       </div>
       <.thing name={@thing} class="place-thing" />
     </header>
+    """
+  end
+
+  attr :to, :list, required: true, doc: "`[patch: path]` or `[navigate: path]`"
+  attr :class, :string, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true, doc: "the name of the page it leads to"
+
+  @doc "The way back from a page that's a step in: a slip of paper that says where it leads."
+  def back(assigns) do
+    ~H"""
+    <.link {@to} class={["paper-slip press", @class]} {@rest}>
+      <span class="ph-caret-left"></span>
+      <span class="sr-only">{gettext("Back to")}</span>
+      {render_slot(@inner_block)}
+    </.link>
     """
   end
 

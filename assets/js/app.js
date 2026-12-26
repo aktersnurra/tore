@@ -24,6 +24,7 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/tore"
 import LongPress from "./long_press"
+import Composer from "./composer"
 import Kitchen from "./kitchen_hook"
 import "./dish_sketch"
 import "./cooking"
@@ -84,7 +85,7 @@ const Over = {
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {Kitchen, LongPress, AutoDismiss, Over, Scanner, Sheet, Signs, Swipe, ...colocatedHooks},
+  hooks: {Composer, Kitchen, LongPress, AutoDismiss, Over, Scanner, Sheet, Signs, Swipe, ...colocatedHooks},
   dom: {
     // A transition applies its patch a frame or more later, so patches that arrive meanwhile wait
     // behind it: applied ahead of it they'd be undone by it (the chat's history, read just after

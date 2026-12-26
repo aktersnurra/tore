@@ -22,6 +22,7 @@ defmodule ToreWeb.CaptureLive do
 
   alias Tore.{Chats, Home, Pi}
   alias Tore.Harness.Runs
+  alias ToreWeb.Composer
 
   # How much of the conversation the tray shows when it opens.
   @history_bubbles 60
@@ -35,7 +36,7 @@ defmodule ToreWeb.CaptureLive do
      |> assign(session: nil)
      # A PDF (a receipt a shop mailed) goes to pi as pictures of its pages (`Tore.Pdf`).
      |> allow_upload(:chat_photos,
-       accept: ~w(.jpg .jpeg .png .pdf),
+       accept: Composer.accepts(),
        max_entries: 5,
        max_file_size: 10_000_000
      )}
@@ -158,6 +159,9 @@ defmodule ToreWeb.CaptureLive do
     do: {:noreply, assign(socket, input: text)}
 
   def handle_event("validate", _params, socket), do: {:noreply, socket}
+
+  def handle_event("drop_photo", %{"ref" => ref}, socket),
+    do: {:noreply, cancel_upload(socket, :chat_photos, ref)}
 
   def handle_event("close_tray", _params, socket) do
     {:noreply, push_navigate(socket, to: socket.assigns.return_to)}
@@ -799,10 +803,10 @@ defmodule ToreWeb.CaptureLive do
         maxlength="60"
         autocomplete="off"
         phx-blur="rename"
-        class="chat-name"
+        class="paper-slip chat-name"
       />
     </form>
-    <span :if={!@chat} class="chat-name">{gettext("New chat")}</span>
+    <span :if={!@chat} class="paper-slip chat-name">{gettext("New chat")}</span>
     <div class="ml-auto" phx-click-away={@chats && "close_chats"}>
       <button
         type="button"
@@ -935,7 +939,7 @@ defmodule ToreWeb.CaptureLive do
         phx-key="Escape"
       >
         <header class="chat-head">
-          <span :if={@recipe} class="chat-name">
+          <span :if={@recipe} class="paper-slip chat-name">
             {gettext("About %{dish}", dish: @recipe.title)}
           </span>
           <.chat_title :if={!@recipe} chat={@chat} chats={@chats} chats_for={@chats_for} />
@@ -1063,85 +1067,37 @@ defmodule ToreWeb.CaptureLive do
             </button>
           </div>
 
-          <script :type={Phoenix.LiveView.ColocatedHook} name=".Composer">
-            // The box grows with what's written, up to a point. Enter sends and Shift+Enter starts a
-            // new line; once sent, the box empties for the next message. What was sent goes in
-            // `sent` first: with a photo, LiveView reads the form only when the upload is done.
-            export default {
-              mounted() {
-                this.grow = () => {
-                  this.el.style.height = "auto"
-                  this.el.style.height = Math.min(this.el.scrollHeight, 192) + "px"
-                }
-                this.el.addEventListener("input", this.grow)
-                this.el.addEventListener("keydown", (e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-                    e.preventDefault()
-                    // While pi works, Enter waits: Stop is where send was.
-                    if (!this.el.form.querySelector('[data-role="stop"]')) this.el.form.requestSubmit()
-                  }
-                })
-                // Before LiveView hears of it (it listens on the window).
-                this.el.form.addEventListener("submit", () => {
-                  this.el.form.elements.sent.value = this.el.value
-                  this.el.value = ""
-                  this.grow()
-                })
-                this.grow()
-              },
-              updated() { this.grow() },
-            }
-          </script>
-          <form id="chat-form" phx-submit="send_message" phx-change="validate">
-            <div :if={@uploads.chat_photos.entries != []} class="chat-files">
-              <span :for={entry <- @uploads.chat_photos.entries} class="num">
-                <.icon name="ph-image" class="size-4" />
-                {entry.client_name} · {entry.progress}%
-              </span>
-            </div>
-            <div class="chat-line field-group">
-              <label
-                for={@uploads.chat_photos.ref}
-                aria-label={gettext("Attach a photo or PDF")}
-                title={gettext("Attach a photo or PDF")}
-                class="icon-btn press shrink-0 cursor-pointer"
-              >
-                <.icon name="ph-camera" class="size-5" />
-              </label>
-              <textarea
-                id="chat-input"
-                name="message"
-                rows="1"
-                phx-hook=".Composer"
-                placeholder={gettext("Message Tore…")}
-                aria-label={gettext("Message Tore…")}
-                autocomplete="off"
-              >{@input}</textarea>
-              <button
-                :if={not @loading}
-                type="submit"
-                aria-label={gettext("Send")}
-                title={gettext("Send")}
-                data-role="send"
-                class="chat-send press"
-              >
-                <.icon name="ph-arrow-up" class="size-5" />
-              </button>
-              <button
-                :if={@loading}
-                type="button"
-                phx-click="stop"
-                data-role="stop"
-                aria-label={gettext("Stop")}
-                title={gettext("Stop")}
-                class="chat-send is-stop press"
-              >
-                <.icon name="ph-stop-fill" class="size-4" />
-              </button>
-            </div>
+          <Composer.composer
+            id="chat-form"
+            name="message"
+            value={@input}
+            placeholder={gettext("Message Tore…")}
+            photo={@uploads.chat_photos.ref}
+            working={@loading}
+            phx-submit="send_message"
+            phx-change="validate"
+          >
+            <:files>
+              <ul :if={@uploads.chat_photos.entries != []} class="say-files">
+                <li :for={entry <- @uploads.chat_photos.entries} class="settle">
+                  <.live_img_preview :if={entry.client_type != "application/pdf"} entry={entry} />
+                  <span :if={entry.client_type == "application/pdf"}>PDF</span>
+                  <i style={"scale: #{entry.progress / 100} 1"}></i>
+                  <button
+                    type="button"
+                    phx-click="drop_photo"
+                    phx-value-ref={entry.ref}
+                    aria-label={gettext("Remove %{name}", name: entry.client_name)}
+                    class="press"
+                  >
+                    <.icon name="ph-x" class="size-3.5" />
+                  </button>
+                </li>
+              </ul>
+            </:files>
             <input type="hidden" id="chat-sent" name="sent" phx-update="ignore" />
             <.live_file_input upload={@uploads.chat_photos} class="hidden" />
-          </form>
+          </Composer.composer>
         </div>
       </div>
     </Layouts.app>

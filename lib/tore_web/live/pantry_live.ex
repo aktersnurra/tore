@@ -157,8 +157,7 @@ defmodule ToreWeb.PantryLive do
     assign(socket, undo: %{id: item.id, was: was, text: text}, sheet: nil, asking: nil)
   end
 
-  # One row: where it belongs, its picture (Jev's pick, otherwise its category's), a line under
-  # the name, and what to say about it.
+  # One row: where it belongs, its picture, a line under the name, and what to say about it.
   defp row(%PantryItem{} = item, today, now) do
     belief = PantryItem.effective_belief(item, now, today)
     category = (item.ingredient && item.ingredient.category) || item.category
@@ -166,7 +165,7 @@ defmodule ToreWeb.PantryLive do
     %{
       item: item,
       group: if(belief == :missing, do: :gone, else: group(item)),
-      icon: Icons.shown(item.ingredient && item.ingredient.icon, category),
+      icon: Icons.shown(item.ingredient && item.ingredient.icon, category, item.name),
       status: status(item, belief, today)
     }
   end
@@ -255,7 +254,11 @@ defmodule ToreWeb.PantryLive do
     ~H"""
     <Layouts.app flash={@flash} socket={@socket} current_user={@current_user}>
       <.page>
-        <.place thing={:home} title={gettext("At home")} back={[navigate: ~p"/today?at=home"]}>
+        <.place
+          thing={:home}
+          title={gettext("At home")}
+          back={{gettext("The kitchen"), navigate: ~p"/today?at=home"}}
+        >
           <p class="num">{count_line(@kept, @soon)}</p>
         </.place>
 

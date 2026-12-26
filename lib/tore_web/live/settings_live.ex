@@ -320,7 +320,7 @@ defmodule ToreWeb.SettingsLive do
         <.place
           thing={:settings}
           title={if @section, do: section_title(@section), else: gettext("Settings")}
-          back={@section && [patch: ~p"/settings"]}
+          back={@section && {gettext("Settings"), patch: ~p"/settings"}}
         >
           <p :if={@section}>{@household.name}</p>
         </.place>
