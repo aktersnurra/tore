@@ -42,6 +42,7 @@
 - **2026-12-25:** Bordet: the app as one kitchen seen from above (`docs/specs/kitchen.md`). `/today` is a table with the next seven dinners, the pantry's shelf, the shopping bag, the recipe book and a stove that acts out each step with only the gear it needs; the dinner and its sides are timed backwards from when you eat. `Tore.Kitchen` reads it all from the plan, pantry and list, and stores nothing. Lunches have plates of their own, what's baked stands on a cake stand (`:bake`, a third place on a day), and above the table is the pantry to look and reach into, where each package is a thing of its own (§4). Two new recipe columns: `moves` (the recipe as steps the stove can act out; read from the step text by `Tore.Recipes.Moves` when pi hasn't written them) and `drawing` (the dish as SVG pi writes). The tab bar and its menu became a counter with the table, a line to Tore and a drawer. HomeLive is gone.
 - **2026-12-25:** What nothing used is gone. Tore makes no pictures with an image model any more: dishes are drawn by `finish_recipe`, and a photo is the page's own or one the household took. Runs no longer wait for someone (`review_question/1`, `Runs.confirm/3`, the weekly sweep): no kind had asked since 2026-11-15. daisyUI, `Tore.PlanHealth`, the unread metrics and the node clustering went too.
 - **2026-12-26:** What a page needs is read once and handed on: `Tore.Kitchen.stock/1` for the dishes on a table, `Tore.Prices.known/4` for several weeks' prices, `Tore.EventStore.load_many/4` for several streams.
+- **2026-12-26:** An ingredient's picture is read from its name's words, with 75 more pictures to choose from; Jev is asked only when the words say nothing (§4). The line to Tore is a field on every page, for words and photos (§Interfaces). ⋯ menus are gone.
 
 ---
 
@@ -686,7 +687,8 @@ household says so. Spent from the household's AI budget, with its sponsor; witho
 by itself. Slut (Gone) teaches it: how long the pack lasted since it was bought moves a basic's
 `interval_days` halfway there (so the list follows too), or else the ingredient's own `lasts_days`,
 which then comes between the rhythm and Jev's guess. What's only for cooking learns nothing.
-The same call picks each ingredient's picture for its Hemma row (`ingredients.icon`, a name), from
+An ingredient's picture is read from the words in its name (`Tore.Pantry.PictureWords`,
+2026-12-26). For one whose words say nothing the same call picks it (`ingredients.icon`, a name), from
 those `Tore.Pantry.Icons` has (drawn by Claude in the dishes' style, 2026-12-25), each with what
 it stands for in English and in Swedish ("grapes, raisins; vindruvor, russin"), since Jev guesses at
 a Swedish name it doesn't know (2026-11-21: "morot" got salt, "russin" rice). It's also told the
@@ -924,16 +926,16 @@ A stored pick is narrowed when it is read. A household that can't use pi now get
 ### The counter and the drawer (every main screen)
 
 `ToreWeb.TabBarLive`, a sticky LiveView at the bottom of every main screen: the table (`/today`), a line
-to Tore, and the drawer with every other page. At the table the line is a field, and what's typed goes
-to the scene; elsewhere it opens Capture over the current screen, whose Close returns there, query
-string and all. Prep counts as Plan, and a recipe's pages as Recipes. The drawer opens in the
+to Tore, and the drawer with every other page. The line is a field on every page (`ToreWeb.Composer`), for words and
+photos. At the table what's said goes to the scene; elsewhere it's carried into Capture over the current screen, whose
+Close returns there, query string and all. Prep counts as Plan, and a recipe's pages as Recipes. The drawer opens in the
 browser, without the server.
 
 From 1024 px every place stands on the counter itself, and there is no drawer. Going to a place is a walk
 there with its thing in hand, drawn with view transitions (`assets/js/walk.js`).
 
-A page starts with its wall (`<.place>`, `ToreWeb.Things`), which holds the title and the page's own
-actions behind ⋯.
+A page starts with its wall (`<.place>`, `ToreWeb.Things`), which holds the title and, on a page a step in, a slip that
+says where back leads. No page has actions behind a ⋯.
 
 ### Bordet (`/today`)
 
@@ -986,7 +988,7 @@ actions behind ⋯.
 - **Baking** (slot key `<day>_bake`, 2026-12-25) is planned beside a dinner, from the baking recipes, and
   is one line below it. Never offered on its own; any day's sheet adds one. pi plans it with
   `set_dinner` and `meal: "bake"`. It counts on the list and in the week's cost as a lunch does.
-- "Prep this week" behind ⋯ (§9).
+- "Förbered veckan" opens the prep guide (§9).
 
 ### Capture (`/capture`)
 

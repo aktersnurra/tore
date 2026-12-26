@@ -211,6 +211,14 @@ same everywhere. The AI reads it before drawing (`picture_bank`).
 - **Foods** are things as they're kept, for shelves, lists and a recipe's moves: the app's own
   (`Tore.Pantry.Icons`), and those drawn when no picture fitted (`draw_food`), at the same path,
   `/images/food/<name>.svg`. A food's drawing may hold the piece it becomes when cut.
+- **Which food a name gets** is read from its words, with no model (`Tore.Pantry.PictureWords`): the last part of a
+  compound says what it is ("vitlöksbaguetter" is a baguette), what comes before "med" or "från" says more than what
+  comes after, and what a thing has been made into (juice, sauce, bread) more than what it's of or tastes of. Only a name
+  whose words say nothing is Jev's to pick for, and only one with nothing fitting is drawn. A picture drawn for a thing
+  goes before its words.
+- **A food's kind** is what the stove cooks it as (`Icons.kind/1`): there's a red onion on the shelf, and it's cut and
+  browned as onion. So a new picture needs no moves, pieces or heat of its own; `Moves` and the scene know kinds only,
+  and a dish's part has both (`parts` in `Tore.Kitchen.dish/4`).
 - The first of a name stays. Only the picture and a plain name are kept, never whose it was.
 
 ## Plates and photos
@@ -264,6 +272,10 @@ two hands, one oven, as few gaps as possible. The plate says when to start. Whil
 itself, the next dish's step comes up and every clock stays in sight. Late, early and paused all move
 the rest along.
 
+When nothing needs you there's a break: "Paus till 18:15.", with what comes next beneath it. It shows what's on the
+stove or in the oven and nothing else, no pictures of what to do meanwhile. Before the first step it says when to
+begin, and what that step needs stands ready.
+
 A part waits for the gear it uses, and for a part its words name: "Bred på fyllningen" comes after the
 part called Fyllning, though the step doesn't say which bowl it's in (the bowl is then `with`).
 
@@ -288,7 +300,7 @@ hook (`assets/js/kitchen_hook.js`) loads `assets/js/kitchen/index.js` the first 
 
 `/today` is the table; `/recipes/:id/cook` is the table with that dish laid, planned or not.
 `/recipes/:id/cards` has the same steps as plain cards, for a screen reader or a recipe the stove
-reads badly, from the recipe's ⋯.
+reads badly, from "Stegen som kort" by the recipe's method.
 
 ## Not yet
 

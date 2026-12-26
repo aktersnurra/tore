@@ -1,181 +1,144 @@
-# Tore
+<p align="center">
+  <img src="priv/static/images/logo.svg" alt="" width="128">
+</p>
 
-![tore](priv/static/images/logo.svg)
+<h1 align="center">Tore</h1>
 
-An AI-assisted meal planner built with Phoenix LiveView — named as a homage to [Tore Wretman](https://sv.wikipedia.org/wiki/Tore_Wretman), the father of modern Swedish cuisine.
+<p align="center">
+  Plans the week's dinners, writes the shopping list, knows what's at home, and cooks along with you.<br>
+  One kitchen on your phone or your desk, for you and whoever you live with.
+</p>
 
----
+![The kitchen: seven plates on a table, the cupboard above it, the shopping bag and the recipe book beside it](docs/images/table.webp)
+
+Tore is a self-hosted web app in Swedish. (A household can choose English, which covers every page
+but the kitchen itself.) It's named after [Tore Wretman](https://sv.wikipedia.org/wiki/Tore_Wretman), who taught Sweden to cook.
 
 ## What it does
 
-- **Opens where you need it** — the app opens on the screen you most likely want now, such as tonight's dinner, the list on Saturday morning or next week's plan on Sunday evening, picked ahead of time by a decision model. A chat box with a few suggested next steps sits at the bottom of every screen, and a menu lists every page.
-- **Weekly meal planning** — fills open dinners on Saturdays from your recipe catalog, respecting the pantry, current deals and what it remembers about your household. Tell it what to change in plain words, or tap. It can also find a recipe on the web or adapt one of yours, for you to save or discard.
-- **Recipes** — import from a link or a photo, review before it's saved, and browse your collection. Recipes come in your household's language.
-- **Pantry as a belief** — Tore keeps a rough idea of what you have from checked-off groceries, shelf photos and what you tell it. It guesses shelf life, and uses that in planning and on the list.
-- **Shopping list** — built from the week's plan, aggregated by ingredient. Adding by hand always works.
-- **Capture** — send text or photos. A photo can be a receipt, a recipe, a shelf or your fridge. Most changes it makes come with Undo, and it can delete a recipe, a receipt or a shopping item when you ask.
-- **Household memory** — a short profile and notes Tore keeps about how you eat, from what you tell Capture and a weekly look at the plan. You can read and remove entries in Settings.
-- **Deals** — add a store by pasting a link to its offers; the planner reads them. ICA only so far, and the fetch has known problems (see `SPEC.md` §8).
-- **Costs** — one page with the month's total, recent receipts and eating out.
-- **Eating out** — mark a day and it cancels the recipe, with an optional place and amount.
-- **Prep guide** — optional, on demand, from the week's plan.
-- **Language** — chosen once for the household, with a full Swedish UI through Gettext.
-- **Several households** — friends can share one server, each in a household of their own. Members add each other by Pocket ID username, and someone in two households switches in Settings. Nothing crosses households except deals.
+- **The week is a table.** Seven plates, tonight in the middle. Drag a plate to another day, set a
+  lunch beside it, or tap a day and pick a dish. On Friday to Sunday Tore can fill the empty ones
+  for next week, from your recipes, what's at home and what's on offer.
+- **The list writes itself** from the plan, less what's at home. In the shop you tap what you've put
+  in the bag, and the shelves learn the order you walk your store in.
+- **It knows about what's at home** from what you bought, cooked and told it. What goes off soonest
+  is on the shelf in front of you, and what has probably run out says "slut?".
+- **It cooks with you.** Every step is acted out: the knife, the pan, the pot and how brown the fish
+  should be. Everything is timed to be ready together.
+- **Recipes** come from a link, a photo or a conversation. Every dish is drawn from what's in it.
+- **Say it to Tore.** "Swap Thursday for something with fish", or a photo of a receipt, a recipe or
+  the fridge. Most of what Tore changes can be undone.
+- **What it costs.** A budget for the week, receipts read from a photo or a PDF, and the offers in
+  your stores (ICA so far).
+- **Your own Claude can do it too.** Tore is an MCP server: plan, shop and cook from the Claude app,
+  on your own plan. See [docs/guides/mcp.md](docs/guides/mcp.md).
+- **Several households** can share one server. They share the bank of drawings and the stores'
+  offers, and nothing else.
 
----
+![On a phone: the shop, what's at home, a recipe, and the salmon in the pan](docs/images/phone.webp)
 
-## Tech stack
+## Try it
 
-| Layer | Choice |
+You need Elixir 1.20 with Erlang/OTP 29, and Node for the assets.
+
+```sh
+mix setup        # dependencies, database, assets
+mix phx.server   # http://localhost:4000
+```
+
+Sign in with the dev sign-in on the first page. Everything works but the AI and the recipes' own
+photos; those need the next step.
+
+## With everything on
+
+```sh
+bin/dev
+```
+
+The first run writes a `.env` and stops, so that you can fill it in. After that it starts
+[Garage](https://garagehq.deuxfleurs.fr/) (S3-compatible storage for photos, in Docker), makes its
+bucket, and starts Tore with AI on. Besides Docker with Compose, it uses:
+
+| | For |
 |---|---|
-| Framework | Phoenix 1.8, LiveView |
-| Database | SQLite via Ecto + Exqlite |
-| AI | [pi](https://github.com/earendil-works/pi), through Tore's own `/mcp` |
-| Sorting names, small guesses | Jev, through OpenRouter |
-| Markdown rendering | MDEx (CommonMark, Rust NIF) |
-| Scheduling | Quantum |
-| Auth | [Pocket ID](https://pocket-id.org) over OIDC, through `oidcc` |
+| [`pi`](https://github.com/earendil-works/pi) 1.12 or later, and `jq` | everything AI |
+| `vipsthumbnail` (libvips) | small versions of photos. Without it they're shown in full size |
+| `pdftoppm` (poppler) | receipts that are PDFs. Without it, photos of receipts still work |
 
----
+`.env` holds the two Garage credentials, which you make up yourself (its comments say how they
+look), and the model keys. Keys it leaves out are read from
+[`pass`](https://www.passwordstore.org), if you use it: `anthropic/api_key_tore` and
+`openrouter_api_key`, or the entries named in `TORE_PASS_ANTHROPIC` and `TORE_PASS_OPENROUTER`.
 
-## Architecture
+To start over with empty storage: `docker compose down -v`, then `bin/dev`. In a jj workspace
+(`tore.workspaces/<name>`), `bin/dev` uses the main checkout's `.env` and Garage.
 
-```
-lib/
-├── tore/
-│   ├── accounts/         # Users, signed in from Pocket ID claims
-│   ├── auth/             # Pocket ID sign-in (OIDC with PKCE)
-│   ├── adapters/         # Req HTTP adapter, image stub
-│   ├── capture/          # Capture: the LLM router, its tools, uploads
-│   ├── costs/            # Receipts, line items, LLM usage
-│   ├── deals/            # Deal schema, store configs, one parser per chain
-│   ├── harness/          # Runs: the runs table, kinds, artifacts, capsules, verifiers, undo
-│   ├── household/        # Household, preferences, memory
-│   ├── llm/              # LLM facade, prompts, planner agent and tools
-│   ├── pantry/           # Pantry beliefs and expiry
-│   ├── planning/         # Weekly plan decider (event-sourced), commands, events, state
-│   ├── prep/             # Prep guides
-│   ├── recipes/          # Recipe, Ingredient (with canonical keys), Tag
-│   └── shop/             # Shopping list decider (event-sourced)
-└── tore_web/
-    ├── components/       # Core UI components, layouts
-    ├── controllers/      # Session, review, images, error controllers
-    ├── live/             # LiveViews (home, planner, capture, shop, recipe, settings, …)
-    └── plugs/            # Auth, locale
-```
+## Settings
 
-### Key patterns
+All of them are environment variables. In production the ones in bold must be set.
 
-**Event sourcing** — planning and shopping list state are derived from an append-only event log (`Tore.EventStore`). The `Decider` pattern: `decide(command, state) → events`, `evolve(state, event) → state`.
+| Variable | |
+|---|---|
+| **`SECRET_KEY_BASE`**, **`PHX_HOST`**, **`DATABASE_PATH`** | Phoenix's own, and the SQLite file |
+| **`OIDC_ISSUER`**, **`OIDC_CLIENT_ID`**, **`OIDC_CLIENT_SECRET`** | signing in, below |
+| `GARAGE_HOST`, `GARAGE_PORT`, `GARAGE_ACCESS_KEY_ID`, `GARAGE_SECRET_ACCESS_KEY` | where photos are kept |
+| `TORE_PI_COMMAND` | starts pi: `harness/pi-session`, or an ssh command to another machine. Without it all AI is off |
+| `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` | the model key, in the environment pi starts in |
+| `OPENROUTER_API_KEY` | in Tore's own environment: Jev, a small model that sorts new names and picks offers |
+| `TORE_PI_MODEL` | the chat and the jobs, `anthropic/claude-sonnet-5-6` unless set |
+| `TORE_PI_LIGHT_MODEL` | small jobs, `anthropic/claude-haiku-5-5` unless set |
+| `TORE_PI_MCP_URL` | `/mcp` as pi reaches it, when that isn't the app's own address |
+| `MCP_OIDC_AUDIENCE` | lets people's own Claude in: `https://<your host>/mcp` |
+| `TZ` | the household's time zone. "Tonight" and "Saturday" go by the server's clock |
 
-**Harness** — every state-changing AI action is a run, one row in the `runs` table: pi proposes through an MCP tool, a pure verifier checks, the change applies in one transaction with its undo, and you get a receipt. A kind of run implements `Tore.Harness.Kind`, and `Tore.Harness.Runs` drives it. See `SPEC.md` §A.2.
+### Signing in
 
-**Context modules** — LiveViews call contexts such as `Tore.Planning` and `Tore.Shop`, which orchestrate DB reads, pi jobs and PubSub broadcasts. Each function that touches a household's data takes a `%Tore.Scope{}` first, and `Tore.Repo` raises on a household table queried without one.
+Tore has no passwords of its own: it uses [Pocket ID](https://pocket-id.org). There:
 
-**Strict MCP** — Tore writes no prompts. Every AI task is pi working through Tore's `/mcp` tools: the person's chat, which the screens' sheets also ask, or a background job from `harness/tasks/*.md` (`Tore.Agent`). A new AI feature is a tool, a task file or a line in `harness/AGENTS.md`.
+1. Make a group `tore` for everyone who may use Tore, and a group `tore-ai` for those who may use
+   the server's AI. Give `tore-ai` the custom claim `tore_ai` = `true` (`AI_CLAIM` renames it).
+2. Make an OIDC client for Tore, allowed only for the group `tore`, with the callback
+   `https://<your host>/auth/oidc/callback`. `OIDC_REDIRECT_URI` is for when it has to be another.
 
-**The gate** — `Tore.Pi.check/1` refuses a household nobody sponsors, and one that has spent its monthly limit; each pi session records its cost per household. The monthly limit is what stops a runaway loop draining API credits.
+To let a friend in, add them to `tore`. They get a household of their own when they sign in, or join
+the one that has added their username in Settings. A household has AI when a member in `tore-ai`
+pays for it, up to a limit each month.
 
-**Canonical ingredient keys** — ingredients store a `key` column (e.g. `gul_lok`) derived from the display name. Used for deduplication, pantry matching, and grocery aggregation across locales.
+## How it's built
 
----
+Phoenix LiveView and SQLite. The kitchen is plain JavaScript and SVG, without a framework.
 
-## Getting started
+- **AI goes through one door.** Tore writes no prompts. pi works in Tore through the same `/mcp`
+  tools your own Claude uses, in the chat or on a job from [`harness/tasks/`](harness/tasks). A new
+  AI feature is a tool or a task file.
+- **Everything AI changes is a run.** pi proposes, plain code checks it, and it's saved together
+  with how to undo it (`lib/tore/harness`).
+- **The plan and the list are event-sourced**: what they are follows from what has happened to them
+  (`lib/tore/planning`, `lib/tore/shop`).
+- **A household's data needs its scope.** Every function takes a `Tore.Scope`, and the repo raises on
+  a query without one.
+- **Food is drawn, not generated.** Each food is an SVG with a name, the words in an ingredient's
+  name choose between them (`Tore.Pantry.PictureWords`), and what's missing is drawn once for
+  everyone.
 
-```sh
-mix setup          # install deps, create and migrate DB, seed
-mix phx.server     # http://localhost:4000
-```
+| To read | |
+|---|---|
+| [SPEC.md](SPEC.md) | what Tore is and does, in full. The source of truth |
+| [docs/specs/kitchen.md](docs/specs/kitchen.md) | the kitchen: the table, the stove, how a recipe becomes moves |
+| [docs/specs/ui.md](docs/specs/ui.md) | how every page looks and behaves |
+| [harness/AGENTS.md](harness/AGENTS.md) | what pi is told |
+| [CHANGELOG.md](CHANGELOG.md) | what has happened |
 
-Recipe pictures are shrunk to the size each screen shows them, as WebP, by libvips'
-`vipsthumbnail` (`brew install vips`, `apt install libvips-tools`). Without it every picture is
-still shown, at full size.
-
-Every AI request goes through [pi](https://github.com/badlogic/pi-mono) (`Tore.Pi`), started by
-`harness/pi-session`, which needs `jq`, `pi` and a model key (`ANTHROPIC_API_KEY` or
-`OPENROUTER_API_KEY`) in its environment. Sonnet 5.6 needs pi 1.12 or later (`pi update pi`); with
-an older one, set `TORE_PI_MODEL`. Without `TORE_PI_COMMAND` Tore still runs, in dev and
-production, with every AI feature off.
-
-```sh
-TORE_PI_COMMAND=harness/pi-session           # or an ssh command to the harness machine
-TORE_PI_MCP_URL=http://localhost:4000/mcp    # /mcp as pi reaches it (default: the endpoint's)
-TORE_PI_MODEL=anthropic/claude-sonnet-5-6    # the chat and background jobs
-TORE_PI_LIGHT_MODEL=anthropic/claude-haiku-5-5  # the home pick and learning names
-```
-
-`OPENROUTER_API_KEY` lets Jev (`typesafe/jev-1.14`) sort new names, guess how long food keeps and
-which of the week's offers a household wants. No image model is used: dishes are drawn by pi, as SVG.
-
-Dates and times such as "today" and "Saturday morning" use the server's local clock (`Tore.Clock`), so set `TZ` to the household's time zone.
-
-### Signing in with Pocket ID
-
-Tore has no passwords of its own. In Pocket ID:
-
-1. Create a `tore` group for everyone who may use Tore, and a `tore-ai` group for those who may use
-   the server's LLM. Give `tore-ai` the custom claim `tore_ai` with the value `true`.
-2. Create an OIDC client for Tore, allowed only for the `tore` group, with the callback
-   `http://localhost:4000/auth/oidc/callback` (and `https://<your host>/auth/oidc/callback` in production).
-
-Then set:
-
-- `OIDC_ISSUER` — your Pocket ID URL, for example `https://id.example.com`.
-- `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` — from the client.
-- `OIDC_REDIRECT_URI` — production only, if it isn't `https://$PHX_HOST/auth/oidc/callback`.
-- `AI_CLAIM` — optional, the claim that grants LLM access (default `tore_ai`).
-
-To let a friend in, create their Pocket ID user and add them to `tore`. At their first sign-in they join
-every household that already added their username, or else get a household of their own and pick its
-language. A household has AI when a member in `tore-ai` lets it use their credits; someone in `tore-ai`
-who starts a household sponsors it automatically. To share a household, add the other person's Pocket ID
-username in Settings.
-
-Production refuses to boot without the first three. In dev they're optional: without them, `/login`
-offers a dev sign-in instead.
-
-### Local development with image storage (Garage)
-
-Recipe images are stored in a local [Garage](https://garagehq.deuxfleurs.fr/)
-(S3-compatible) instance, matching production. Requires Docker with the Compose
-plugin.
+## Tests
 
 ```sh
-bin/dev        # first run seeds .env and stops — fill it in, then re-run
+mix test        # needs nothing running: models, storage and the web are stood in for
+mix precommit   # warnings, unused dependencies, formatting, tests
 ```
-
-`bin/dev` brings up Garage (`docker compose up -d --wait`), provisions the
-`tore-recipes` bucket on first run, and starts Phoenix with pi on
-(`TORE_PI_COMMAND=harness/pi-session` unless set). `ANTHROPIC_API_KEY` and
-`OPENROUTER_API_KEY` that `.env` leaves out are read from `pass`, when installed
-(entries `anthropic/api_key_tore` and `openrouter_api_key`, or `TORE_PASS_ANTHROPIC` /
-`TORE_PASS_OPENROUTER`). Run from a jj workspace (`tore.workspaces/<name>`), it uses the main
-checkout's `.env` and Garage, so every workspace shares them. Fill `.env` with:
-
-- `OPENROUTER_API_KEY` — your OpenRouter key, for Jev.
-- `GARAGE_ACCESS_KEY_ID` / `GARAGE_SECRET_ACCESS_KEY` — credentials you choose
-  (`GK`-prefixed id + 64-char hex secret; see the comments in `.env.example`).
-  `bin/garage-bootstrap.sh` imports them into Garage.
-
-Garage state persists in Docker named volumes, so restarts reuse it. To wipe and
-re-provision from scratch: `docker compose down -v`, then `bin/dev` again.
-
-Tests use an in-memory storage mock, so `mix test` needs nothing running.
-
----
 
 ## Deploying
 
-Tore runs as a FreeBSD jail on the home server, deployed with serai from the infrastructure repo
-(`apps/tore` in mirbad): `serai up tore --revision master`. Its `env.template` names every variable
-the release reads, and the jail's `/etc/tore/env` must give each one a value.
-The jail needs `vips` (`pkg install vips`) for `vipsthumbnail`, which makes the small pictures. It needs `poppler-utils` (`pkg install poppler-utils`) for `pdftoppm`, which turns a PDF receipt into pictures Tore can read; without it a PDF is refused and photos work as before.
-Pictures stored before get their small widths by themselves, in the background, shortly after boot.
-
-## Running tests
-
-```sh
-mix test
-```
-
-No external dependencies required (LLM and HTTP are mocked in test).
+CI tests every push to master, and moves the branch `deploy` to a commit that passed. The server, a
+FreeBSD jail, picks it up from there with serai: the app's side of that is `apps/tore` in the
+infrastructure repo, whose `env.template` names every variable above. By hand it's
+`serai up tore --revision master`.

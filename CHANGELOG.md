@@ -7,6 +7,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Pictures that make sense, a line to Tore that fits a phone, and a new icon (2026-12-26)
+
+- An ingredient's picture comes from the words in its name (`Tore.Pantry.PictureWords`): "vitlöksbaguetter" is a baguette, "kycklingbuljong" stock and "olja från soltorkade tomater" oil. Every household gets it at once, for what it has already too, and no model is asked. Jev picks only for names whose words say nothing.
+- 75 more pictures, among them mince, red onion, spring onion, feta, parmesan, dill, fennel, cinnamon, curry, stock, tomato purée, ketchup, yeast and presents. The grey package, which half the spices and sauces wore, is only for what isn't groceries; food nothing is known of has a grocery bag.
+- The stove cooks a food as its kind (`Icons.kind/1`): red onion as onion, mince as beef. Recipes without moves of their own are read better for it, since more of what they name is recognised.
+- "Säg till Tore" is a real text box on every page. On a phone it unfolds over the keyboard to the width of the screen, grows with what you write, and has the photo and the arrow on a row of their own. What's written or photographed on another page comes along into the chat, which used to open empty. The chat has the same box, and shows the photos waiting to be sent, each with a ×.
+- A recipe has no ⋯ and no round buttons: a slip of paper, "‹ Recept", leads back, a bookmark ribbon makes it a favourite, "Redigera" and "Ta bort" are a row on the page, and "Stegen som kort" is by the method. Every page a step in has the same slip, saying where it leads.
+- A break at the stove is only a break: what's cooking fills the screen, with when the break is over and what comes next. The coffee cup, the washing-up and the laid table are gone.
+- New icon: Tore behind the tablecloth. It's drawn (`priv/static/images/logo.svg`), with sizes of its own for the browser tab, iPhone and Android.
+- The README is written anew, with pictures.
+
 ### Less of it, and faster (2026-12-26)
 
 - Tore makes no pictures with an image model any more: the OpenRouter image client, the prompts, the settings and the nightly job are gone. Dishes are drawn by `finish_recipe`; a page's own photo and one you took stay.

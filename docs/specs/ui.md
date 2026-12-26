@@ -144,8 +144,11 @@ the foot (§3.3).
 ```
 
 - **Bordet** goes back to the table, and at the table it leans back out.
-- **Säg till Tore.** Tore stands behind the line (`kitchen.md`). At the table you type right there and Tore answers in the bubble on the wall.
-  On another page it opens the chat, which Close returns from.
+- **Säg till Tore.** Tore stands behind the line (`kitchen.md`), and you write where you are, on every page. Tapped, the
+  line unfolds upwards into a box the width of the phone, on top of the keyboard: the words across all of it, and under
+  them Foto to the left and the arrow to the right. It grows to six lines and then scrolls. At the table Tore answers in
+  the bubble on the wall; from another page the words, and a photo, go with you into the chat, which Close returns from.
+  The chat's own box is the same component, unfolded (`ToreWeb.Composer`, `composer.js`, `say.css`; learned from LibreChat, 2026-12-26).
 - **Lådan** slides up a wooden drawer with the rest of the app, each place a thing: the calendar
   is Plan, the bag Inköp, the jar Hemma, the book Recept, the price tag Erbjudanden, the piggy bank
   Veckobudget, the speech bubbles Chattar and the timer Inställningar. It closes on the page behind it, on
@@ -154,7 +157,7 @@ the foot (§3.3).
 - **Quick swaps** sit in an empty chat, above its input: up to three chips that open a screen
   or send a short request, from the stored pick. After an answer, the chips are pi's suggestions
   for what to say next (`suggest_replies`); tapping one sends it.
-- A page's own actions are behind ⋯ in the corner of its wall.
+- A page's own actions stand on the page, with words. Nothing is behind a ⋯ (2026-12-26).
 
 ### 3.2 Route map
 
@@ -172,10 +175,10 @@ the foot (§3.3).
 /budget        → Veckobudget, from the drawer and Plan's budget line (§6.9)
 /budget/receipts/:id → A receipt, over Veckobudget
 /deals         → Erbjudanden, with the stores at its foot, from the drawer and Shop (§6.10)
-/prep          → Prep guide, via Plan's ⋯ "Prep this week"
+/prep          → Prep guide, via Plan's "Förbered veckan"
 /recipes?type= → Recipes on one collection, for a link to it
 /recipes/:id/cook → The table with this dish laid, ready for the stove
-/recipes/:id/cards → The same steps as plain cards, from the recipe's ⋯
+/recipes/:id/cards → The same steps as plain cards, from "Stegen som kort" by the method
 /pantry        → Hemma as a list, from the shelves' Lista
 ```
 
@@ -473,9 +476,10 @@ Material’s interaction guidance emphasizes visible states, consistent state ap
 
 ```md
 Top:
-- <.place>: the wall with the title, a line about the page, the page's ⋯ in the corner. A page that's
-  a step in (a setting, Förbered veckan) keeps its place's wall and has ‹ in the left corner
-- A recipe opens on the tablecloth instead, with round white buttons for back and ⋯
+- <.place>: the wall with the title and a line about the page. A page that's a step in (a setting,
+  Förbered veckan) keeps its place's wall and has a slip of paper at its top left that says where back leads: ‹ Plan (`<.back>`)
+- A recipe opens on the tablecloth instead, with the same slip, ‹ Recept, and a bookmark ribbon at the top
+  right: white and tucked in, or yellow and hanging out when it's a favourite
 
 Main:
 - Single column, max width 480–672px
@@ -573,7 +577,7 @@ styles its own.
 | `.word-btn` | an action inside a line of words (Undo, Put on the list) |
 | `.step-btn`, `.icon-btn`, `.sheet-btn` | round: − and +, an icon by itself, a sheet's × and ‹ |
 | `.segs` (`<.tabs>`) | one thing seen several ways: the open one lies on the track |
-| `.menu`, `.menu-row` | what a ⋯ or a chat's name opens |
+| `.paper-slip` | a word on a slip of paper, a little askew: the way back (`<.back>`), and the chat's name |
 
 Button labels must be verbs:
 
@@ -1217,10 +1221,10 @@ page asks to be done.
   section puts it until the household moves it (2026-12-01).
 - A row: its picture, the name, the amount or when it was bought, and at most one thing said
   about it at the end. The picture is one Claude drew for Tore in the dishes' style (2026-12-25;
-  `docs/specs/kitchen.md`, "The picture bank"), 44 px, with no tile behind it. Jev picks one per
-  ingredient (`Tore.Pantry.Icons`); until then, or when none fits and it's still to be drawn, the
-  row has its category's (milk for dairy, beef for meat, a spray bottle for household things, a
-  plain box when Tore doesn't know). Under Slut it's faded and
+  `docs/specs/kitchen.md`, "The picture bank"), 44 px, with no tile behind it. The words in its name
+  say which one (`Tore.Pantry.PictureWords`); when they say nothing Jev picks one, and until then, or
+  when none fits and it's still to be drawn, the row has its category's (milk for dairy, beef for
+  meat, a spray bottle for household things, a grocery bag when Tore doesn't know). Under Slut it's faded and
   grey. There are no photos: pack photos and the household's own were dropped (2026-11-20)
   for one consistent look.
 
@@ -1860,7 +1864,7 @@ Borrowed from Notion's structure, and since 2026-11-18 its look too (Papper, §4
 
 - **A recipe is a page:** cover photo, title, then quiet property rows (Collection, Time,
   Servings as a stepper that scales the amounts, At home, Source, Last made), then three
-  actions (Cook/Bake now, Put on the week, Ask Tore), then sections. The star is in ⋯. Ask Tore
+  actions (Cook/Bake now, Put on the week, Ask Tore), then sections. Edit and Delete are the last row, "Receptet". Ask Tore
   opens the tray on that recipe's own conversation ("About <dish>"), which is there again next
   time. What's missing is asked about when cooking starts. The name is on the cover photo.
 - **Put on the week** lists the next seven days. Tapping a day puts the dish there (green,
@@ -1887,8 +1891,7 @@ Borrowed from Notion's structure, and since 2026-11-18 its look too (Papper, §4
   the parts; changing a part writes it again. A part's page has **Ingår i**. New recipe offers
   **Sätt ihop av andra recept**: a name, servings and the recipes to tick, sauces and sides
   first. Everything else (planning, the list, At home, the budget, Done) sees one dinner.
-- **Favourites:** a recipe's ⋯ stars it. Starred recipes lead Recipes and are listed in the
-  menu.
+- **Favourites:** the ribbon in the corner of a recipe's page. Starred recipes lead Recipes and the table's recipe book.
 - Rows answer hover with a soft background; chrome stays quiet.
 - **Pictures** are drawings: the dish as SVG on its plate, put together from the picture bank
   (`docs/specs/kitchen.md`), or the photo from the recipe's own page. No image model is used.
