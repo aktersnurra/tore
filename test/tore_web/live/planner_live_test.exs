@@ -724,6 +724,14 @@ defmodule ToreWeb.PlannerLiveTest do
       end)
     end
 
+    # Next week's first working day that isn't a holiday, as its slots are keyed: a holiday offers lunch.
+    defp plain_weekday do
+      Enum.find_value(~w(mon tue wed thu fri) |> Enum.with_index(), fn {key, n} ->
+        date = Date.add(next_week(), n)
+        if not Tore.Holidays.holiday?(date), do: {key, date}
+      end)
+    end
+
     test "offered on the weekend, and on a day off, which says so", %{conn: conn, user: user} do
       {:ok, lv, _} = live(authed(conn, user), "/plan")
       render_click(lv, "next_week", %{})
@@ -762,23 +770,26 @@ defmodule ToreWeb.PlannerLiveTest do
       user: user,
       recipe: recipe
     } do
+      {day, date} = plain_weekday()
       {:ok, lv, _} = live(authed(conn, user), "/plan")
       render_click(lv, "next_week", %{})
-      refute has_element?(lv, "#slot-wed_dinner [data-role=lunch]")
+      refute has_element?(lv, "#slot-#{day}_dinner [data-role=lunch]")
 
-      render_click(lv, "open_slot", %{"slot_key" => "wed_dinner"})
+      render_click(lv, "open_slot", %{"slot_key" => "#{day}_dinner"})
       lv |> element("[data-role=add-lunch]") |> render_click()
-      assert render(lv) =~ "Onsdagens lunch"
+
+      assert render(lv) =~
+               "#{date |> ToreWeb.Dates.weekday_possessive() |> String.capitalize()} lunch"
 
       render_click(lv, "pick_recipe", %{"id" => to_string(recipe.id)})
       render_click(lv, "close_slot", %{})
-      assert has_element?(lv, "#slot-wed_dinner [data-role=lunch]", recipe.title)
+      assert has_element?(lv, "#slot-#{day}_dinner [data-role=lunch]", recipe.title)
 
-      render_click(lv, "open_slot", %{"slot_key" => "wed_lunch"})
+      render_click(lv, "open_slot", %{"slot_key" => "#{day}_lunch"})
       lv |> element("[data-role=remove-lunch]") |> render_click()
 
       {:ok, plan} = Planning.load_plan(home_scope(), Tore.Streams.plan(home_scope(), next_week()))
-      refute Map.has_key?(plan.slots, "wed_lunch")
+      refute Map.has_key?(plan.slots, "#{day}_lunch")
     end
   end
 
