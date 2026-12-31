@@ -182,10 +182,13 @@ export const shop = (k) => {
     const undo = () => g.in && toss(g);
     if (!g.in) tell(`${T.cap(g.name)} står på hyllan igen.`, { undo: null });
     else tell(left().length ? `${T.cap(g.name)} ligger i påsen.` : "Allt är med. Vi ses hemma.", { undo });
-    const r = await page.push("tick", { id: g.id });
-    g.in = !!r.in;
-    g.busy = false;
-    set();
+    try {
+      g.in = !!(await page.push("tick", { id: g.id })).in;
+    } finally {
+      // Without an answer it lies where the list says, and can be tapped again.
+      g.busy = false;
+      set();
+    }
   };
 
   /* ---- a label turned over: how much, what it's for, and off the list ---- */

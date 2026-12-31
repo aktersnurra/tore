@@ -7,6 +7,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Buttons that go on working (2026-12-31)
+
+- After the phone had slept or changed networks, the connection could look open and carry nothing, and taps were lost for up to a minute. It's now tried when you come back and when you tap, and replaced within seconds if it doesn't answer (`assets/js/alive.js`).
+- What's tapped in the kitchen while the connection is down is sent when it's back. A thing put in the bag just then used to look bought, wasn't, and couldn't be tapped again until the page was reloaded.
+
 ### Pictures that make sense, a line to Tore that fits a phone, and a new icon (2026-12-26)
 
 - An ingredient's picture comes from the words in its name (`Tore.Pantry.PictureWords`): "vitlöksbaguetter" is a baguette, "kycklingbuljong" stock and "olja från soltorkade tomater" oil. Every household gets it at once, for what it has already too, and no model is asked. Jev picks only for names whose words say nothing.

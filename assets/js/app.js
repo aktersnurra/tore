@@ -23,6 +23,7 @@ import "phoenix_html"
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/tore"
+import {keepAlive} from "./alive"
 import LongPress from "./long_press"
 import Composer from "./composer"
 import Kitchen from "./kitchen_hook"
@@ -138,6 +139,7 @@ window.addEventListener("phx:reset_form", ({detail: {id}}) => {
 document.addEventListener("gesturestart", e => e.preventDefault())
 
 liveSocket.connect()
+keepAlive(liveSocket.getSocket())
 
 // The evening comes over the pages (rooms.css) as it does over the table.
 const dusk = () => document.documentElement.style.setProperty("--evening", evening())

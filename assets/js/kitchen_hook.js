@@ -38,10 +38,35 @@ const address = hook => {
 }
 
 export default {
+  // Asks the server, and always comes to an end: what's asked while the line is down waits until it's back, and what was
+  // on its way when it went fails, since it may have got there.
+  ask(event, payload) {
+    return new Promise((done, failed) => {
+      const question = {event, payload, done, failed}
+      this.down ? this.held.push(question) : this.send(question)
+    })
+  },
+  send(question) {
+    const {event, payload, done, failed} = question
+    this.sent.add(question)
+    this.pushEvent(event, payload)
+      .then(reply => done(reply || {}), failed)
+      .finally(() => this.sent.delete(question))
+  },
+  disconnected() {
+    this.down = true
+    this.sent.forEach(({failed}) => failed(new Error("the line went down")))
+  },
+  reconnected() {
+    this.down = false
+    this.held.splice(0).forEach(question => this.send(question))
+  },
   mounted() {
+    this.held = []
+    this.sent = new Set()
     const page = {
       read: name => JSON.parse(this.el.dataset[name] || "null"),
-      push: (event, payload) => new Promise(done => this.pushEvent(event, payload, reply => done(reply || {}))),
+      push: (event, payload) => this.ask(event, payload),
       go: href => this.js().navigate(href),
       // A receipt's photo: the page holds the file field, and only a tap may open it.
       photo: chosen => {
