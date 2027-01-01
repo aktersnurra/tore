@@ -2,11 +2,16 @@
 // follows the finger over its [data-swipe-label]; let go past a third of the row and it slides
 // out and pushes data-swipe-event with data-id, otherwise it springs back. A drag that starts
 // up or down is the page scrolling, and is left alone.
+import {asker} from "./ask"
+
 const DECIDE = 10
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
 
 const Swipe = {
+  disconnected() { this.asker.down() },
+  reconnected() { this.asker.up() },
   mounted() {
+    this.asker = asker(this)
     let x0 = 0, y0 = 0, dx = 0, mode = null
     const body = () => this.el.querySelector("[data-swipe-body]")
     const label = () => this.el.querySelector("[data-swipe-label]")
@@ -45,7 +50,7 @@ const Swipe = {
       mode = null
       if (-dx > this.el.offsetWidth / 3) {
         move(-this.el.offsetWidth, true)
-        this.pushEvent(this.el.dataset.swipeEvent, {id: this.el.dataset.id})
+        this.asker.ask(this.el.dataset.swipeEvent, {id: this.el.dataset.id}).catch(() => move(0, true))
       } else {
         move(0, true)
       }

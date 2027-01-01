@@ -11,6 +11,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 - After the phone had slept or changed networks, the connection could look open and carry nothing, and taps were lost for up to a minute. It's now tried when you come back and when you tap, and replaced within seconds if it doesn't answer (`assets/js/alive.js`).
 - What's tapped in the kitchen while the connection is down is sent when it's back. A thing put in the bag just then used to look bought, wasn't, and couldn't be tapped again until the page was reloaded.
+- The same goes for the list: a row swiped away or ticked while the connection is down goes when it's back. A question the page had asked when it went, such as what a label says, is asked again; a change that may not have got there is put back as it was, and said (`assets/js/ask.js`).
+- What's in the bag can be taken out again after a lost connection. It used to stay there, since only the connection remembered it.
+- What you told Tore goes back on the line if it didn't reach him, instead of "Tore ordnar det" for good. Ångra says so when it can't be undone any more.
+- The browser's back, from the shop or the shelves to the table, no longer fetches the whole kitchen again.
+- Plan's month opens on today's month. On 1 January 2027 it opened on December.
 
 ### Pictures that make sense, a line to Tore that fits a phone, and a new icon (2026-12-26)
 

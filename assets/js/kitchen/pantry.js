@@ -704,6 +704,7 @@ export const pantry = (k) => {
       if (on && picked && !thing(picked)) unpick();
     },
     fry: () => on && fry(),
+    tell: (text) => tell(text, { undo: null }),
     full: () => kick(cook, "no"),
     get on() {
       return on;

@@ -111,7 +111,10 @@ export const beside = (k) => {
   const fetch = async () => {
     if (fetched) return;
     fetched = true;
-    const { dishes, cuts } = await page.push("rack", {});
+    const { dishes, cuts } = await page.push("rack", {}).catch((e) => {
+      fetched = false; // asked for again the next time the table is set
+      throw e;
+    });
     T.learnFoods(cuts);
     const all = (dishes || []).filter((d) => ["meal", "assembly"].includes(d.type));
     dinners = [...all.filter((d) => !lies(d.id)), ...all.filter((d) => lies(d.id))];

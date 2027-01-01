@@ -85,10 +85,12 @@ defmodule ToreWeb.PlannerLive do
     {:noreply, load_week(socket, week_start)}
   end
 
-  # The month opens on the month the week shown is in (its Thursday's, as week numbers count).
+  # The month opens on today's, when the week shown is this one, and otherwise on the one that week
+  # is in (its Thursday's, as week numbers count).
   def handle_event("set_plan_view", %{"view" => "month"}, socket) do
-    month = socket.assigns.week_start |> Date.add(3) |> Date.beginning_of_month()
-    {:noreply, socket |> assign(view: :month) |> load_month(month)}
+    %{week_start: week_start, today: today} = socket.assigns
+    day = if Tore.Streams.monday(today) == week_start, do: today, else: Date.add(week_start, 3)
+    {:noreply, socket |> assign(view: :month) |> load_month(Date.beginning_of_month(day))}
   end
 
   def handle_event("set_plan_view", %{"view" => "week"}, socket),

@@ -107,7 +107,8 @@ export default {
         this.last = {code: found.rawValue, at: now}
 
         if (!again) {
-          this.pushEvent("scanned", {code: found.rawValue})
+          // One that didn't get through is read again while it's in view.
+          this.pushEvent("scanned", {code: found.rawValue}).catch(() => (this.last.code = null))
           this.el.classList.remove("caught")
           void this.el.offsetWidth
           this.el.classList.add("caught")

@@ -1,4 +1,8 @@
+import {asker} from "./ask"
 import {shutDrawer} from "./walk"
+
+// What the kitchen asks without changing anything.
+const READS = ["choices", "dismiss_pi_reply", "kept", "label", "pan", "rack", "suggest", "take", "till"]
 
 // The kitchen (`ToreWeb.KitchenLive`): fetches the scene's script the first time it's needed, and hands it the page.
 let script = null
@@ -18,8 +22,13 @@ export const load = () =>
    browser's back takes you to the table. What you lean in over, a plate, the stove or a thing on a shelf, back puts away
    first: that has a step of its own in the history, on top of `base`, the room the page stands on without it. The kitchen
    moves at once and says where it is; the address follows, with no round to the server. */
+// The kitchen's word on the browser's back. This listens from before LiveView does, so LiveView hears of it after.
+let back = null
+window.addEventListener("popstate", () => back?.())
 const roomNow = () => new URLSearchParams(location.search).get("at")
 const hrefOf = room => (room ? `/today?at=${room}` : "/today")
+// LiveView goes by the last address it knew of: one it hasn't heard of is a page to fetch when you come back to it.
+const walked = hook => hook.liveSocket.registerNewLocation(location)
 const address = hook => {
   if (location.pathname !== "/today") return
   const room = hook.room || null, on = hook.table?.over || room !== null && room !== hook.base
@@ -34,39 +43,23 @@ const address = hook => {
     history.replaceState(history.state, "", hrefOf(room))
     if (!hook.stepped) hook.base = room
   } else return
+  walked(hook)
   window.dispatchEvent(new Event("tore:here"))
 }
 
 export default {
-  // Asks the server, and always comes to an end: what's asked while the line is down waits until it's back, and what was
-  // on its way when it went fails, since it may have got there.
-  ask(event, payload) {
-    return new Promise((done, failed) => {
-      const question = {event, payload, done, failed}
-      this.down ? this.held.push(question) : this.send(question)
-    })
-  },
-  send(question) {
-    const {event, payload, done, failed} = question
-    this.sent.add(question)
-    this.pushEvent(event, payload)
-      .then(reply => done(reply || {}), failed)
-      .finally(() => this.sent.delete(question))
-  },
-  disconnected() {
-    this.down = true
-    this.sent.forEach(({failed}) => failed(new Error("the line went down")))
-  },
+  disconnected() { this.asker.down() },
   reconnected() {
-    this.down = false
-    this.held.splice(0).forEach(question => this.send(question))
+    // What was done but never got there is put back as the page has it, and said.
+    if (!this.asker.up()) return
+    this.table?.update()
+    this.table?.lost()
   },
   mounted() {
-    this.held = []
-    this.sent = new Set()
+    this.asker = asker(this, READS)
     const page = {
       read: name => JSON.parse(this.el.dataset[name] || "null"),
-      push: (event, payload) => this.ask(event, payload),
+      push: this.asker.ask,
       go: href => this.js().navigate(href),
       // A receipt's photo: the page holds the file field, and only a tap may open it.
       photo: chosen => {
@@ -99,7 +92,8 @@ export default {
     }
     this.base = roomNow()
     this.back = () => {
-      if (location.pathname !== "/today") return
+      if (location.pathname !== "/today" || !this.table) return
+      walked(this)
       if (this.stepping) {
         // The kitchen's own step back: it's already where it should be.
         this.stepping = false
@@ -126,7 +120,7 @@ export default {
       e.stopPropagation()
       shutDrawer(this.js())
     }
-    window.addEventListener("popstate", this.back)
+    back = this.back
     document.addEventListener("click", this.steer, true)
     this.tell = e => this.table?.tell(e.detail.text)
     this.home = () => this.table?.home()
@@ -139,7 +133,7 @@ export default {
   updated() { this.table?.update() },
   destroyed() {
     this.gone = true
-    window.removeEventListener("popstate", this.back)
+    if (back === this.back) back = null
     document.removeEventListener("click", this.steer, true)
     window.removeEventListener("tore:tell", this.tell)
     window.removeEventListener("tore:home", this.home)

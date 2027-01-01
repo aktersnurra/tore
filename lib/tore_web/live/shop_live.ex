@@ -616,8 +616,12 @@ defmodule ToreWeb.ShopLive do
         // line below takes that back). Each row waits on its own, so several can be ticked in a row.
         // The waiting look is set at once and also through this.js(), which applies it a frame
         // later but keeps it through a patch from another tick.
+        import {asker} from "@/js/ask"
         export default {
+          disconnected() { this.asker.down() },
+          reconnected() { this.asker.up() },
           mounted() {
+            this.asker = asker(this)
             this.waiting = new Map()
             this.onClick = (e) => {
               const target = e.target.closest("[data-tick]")
@@ -649,7 +653,9 @@ defmodule ToreWeb.ShopLive do
               this.pending(row, false)
               if (!still) row.classList.add("is-ticking")
             }
-            setTimeout(() => this.pushEvent("toggle_item", {item_id: id}), still ? 0 : 300)
+            // One that got lost stands on the list again.
+            const back = () => document.getElementById(`item-${id}`)?.classList.remove("is-ticking")
+            setTimeout(() => this.asker.ask("toggle_item", {item_id: id}).catch(back), still ? 0 : 300)
           },
           destroyed() {
             this.el.removeEventListener("click", this.onClick, true)

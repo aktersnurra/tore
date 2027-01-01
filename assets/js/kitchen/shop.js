@@ -183,7 +183,10 @@ export const shop = (k) => {
     if (!g.in) tell(`${T.cap(g.name)} står på hyllan igen.`, { undo: null });
     else tell(left().length ? `${T.cap(g.name)} ligger i påsen.` : "Allt är med. Vi ses hemma.", { undo });
     try {
-      g.in = !!(await page.push("tick", { id: g.id })).in;
+      // `back` is what takes it out of the bag again, also after the page has lost its line and come back.
+      const r = await page.push("tick", { id: g.id, back: g.back });
+      g.in = !!r.in;
+      g.back = r.back;
     } finally {
       // Without an answer it lies where the list says, and can be tapped again.
       g.busy = false;

@@ -30,12 +30,13 @@ export const headline = (greeting) => {
     // What Tore says stays until it's read, or until there's more.
     quiet = busy || shut ? -1 : setTimeout(greet, 6000);
   };
-  undo.onclick = () => {
+  undo.onclick = async () => {
     const how = back;
     back = null;
     undo.disabled = true;
     tell("Som det var.");
-    how && how();
+    const r = how && await how();
+    if (r?.ok === false) tell("Det går inte att ångra längre.");
   };
   return {
     node,

@@ -22,6 +22,7 @@ defmodule ToreWeb.KitchenLive do
   on_mount {ToreWeb.Live.Auth, :hears_runs}
 
   alias Tore.{Kitchen, Pantry, Planning, Recipes, Shop}
+  alias Tore.Mcp.TickUndo
   alias Tore.Recipes.Ingredient
   alias ToreWeb.{BeforeCooking, PiReply, ReceiptPhoto}
 
@@ -47,7 +48,6 @@ defmodule ToreWeb.KitchenLive do
         extra: [],
         lay: nil,
         undo: nil,
-        bought: %{},
         cooked: nil,
         out: false,
         at: if(params["at"] in ~w(shop home), do: params["at"])
@@ -269,22 +269,24 @@ defmodule ToreWeb.KitchenLive do
   # ── The bag and the shelf ─────────────────────────────────────────────────
 
   # In the basket: ticked on the list, which puts it away at home. Tapping again takes it back.
-  def handle_event("tick", %{"id" => id}, socket) do
-    %{current_scope: scope, current_user: user, bought: bought} = socket.assigns
+  # The browser holds what takes it back (`back`, signed), since this process is gone once its
+  # connection is.
+  def handle_event("tick", %{"id" => id} = params, socket) do
+    %{current_scope: scope, current_user: user} = socket.assigns
 
-    case Map.pop(bought, id) do
-      {nil, bought} ->
+    with back when is_binary(back) <- params["back"],
+         {:ok, %{on_list: ^id} = bought} <- TickUndo.verify(scope, back) do
+      :ok = Shop.take_back(scope, bought, user.id)
+      {:reply, %{in: false}, read(socket)}
+    else
+      _ ->
         case Shop.tick(scope, Kitchen.list_id(scope), id, user.id) do
-          {:ok, buy} ->
-            {:reply, %{in: true}, socket |> assign(bought: Map.put(bought, id, buy)) |> read()}
+          {:ok, bought} ->
+            {:reply, %{in: true, back: TickUndo.sign(scope, bought)}, read(socket)}
 
           {:error, :not_on_list} ->
             {:reply, %{in: true}, read(socket)}
         end
-
-      {buy, bought} ->
-        :ok = Shop.take_back(scope, buy, user.id)
-        {:reply, %{in: false}, socket |> assign(bought: bought) |> read()}
     end
   end
 

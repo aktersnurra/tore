@@ -1,6 +1,7 @@
 defmodule Tore.Mcp.TickUndo do
   @moduledoc """
-  What a tick changed (`Tore.Shop.bought/0`), carried by the list card between two calls: signed
+  What a tick changed (`Tore.Shop.bought/0`), carried between two calls by the list card, or by the shop in the
+  kitchen: signed
   by Tore, for one household, good for a day.
   """
 

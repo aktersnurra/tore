@@ -219,9 +219,13 @@ defmodule ToreWeb.KitchenLiveTest do
 
       send_event(view, "tick", %{id: id})
       assert data(view, "scene")["bag"] == []
+      assert_reply(view, %{in: true, back: back})
       assert %{missing: []} = Pantry.at_home(home_scope(), ["grädde"])
 
-      send_event(view, "tick", %{id: id})
+      # The phone slept, and the page came back with nothing but what the browser holds.
+      {:ok, view, _html} = live(conn, ~p"/today")
+      send_event(view, "tick", %{id: id, back: back})
+      assert_reply(view, %{in: false})
       assert [%{"name" => "grädde"}] = data(view, "scene")["bag"]
       assert %{missing: ["grädde"]} = Pantry.at_home(home_scope(), ["grädde"])
     end

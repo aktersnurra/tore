@@ -257,7 +257,8 @@ export const mount = (root, page) => {
   };
   const undo = async () => {
     say("Som det var.", null, null, { ms: 2600 });
-    await page.push("undo", {});
+    const r = await page.push("undo", {});
+    if (r.ok === false) say("Det går inte att ångra längre.", null, null, { ms: 4000 });
   };
   // What is worth knowing when nothing has just happened.
   const greet = () => {
@@ -1414,9 +1415,10 @@ export const mount = (root, page) => {
     const [{ dishes: ids = [] }] = await Promise.all([
       page.push("pan", { items: inPan.map((i) => i.id) }),
       T.wait(500),
-    ]);
-    pan.classList.remove("fry");
-    fry();
+    ]).finally(() => {
+      pan.classList.remove("fry");
+      fry();
+    });
     learn();
     const ask = () => {
       home();
@@ -1629,7 +1631,12 @@ export const mount = (root, page) => {
     told = text;
     say("Tore ordnar det", null, null, { busy: true, answer: true });
     noted = null;
-    page.push("tell", { text }).then(heard);
+    // It didn't get there: what was written goes back on the line.
+    page.push("tell", { text }).then(heard, () => {
+      told = false;
+      quieten();
+      page.unsaid(text);
+    });
   };
   // In the shop it's said on the line over the stall, since the bubble is at the table.
   const speak = (text, act, fn, more = {}) =>
@@ -1822,6 +1829,10 @@ export const mount = (root, page) => {
       return !!stove || (open !== null && (near.isConnected || larder.close || !(larder.on || stall.on)));
     },
     home: () => stove || home(),
+    // The line went down with something on its way.
+    lost: () =>
+      (stall.on ? stall : larder.on ? larder : { tell: (text) => say(text, null, null, { ms: 6000 }) })
+        .tell("Kontakten bröts. Se efter att det sista kom med."),
     update() {
       scene = page.read("scene");
       const was = open && day(open)?.dish;

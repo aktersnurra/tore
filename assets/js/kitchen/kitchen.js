@@ -2455,18 +2455,21 @@ import { FOOD, T } from "./core";
         count[g] = 0;
         delete jobs[g];
       }
-      for (let j = 0; j < i; j++) {
-        const s = steps[j];
-        fillPot(s);
-        await finish(j, true);
-        if (alight.has(j) && !jobs[s.to]) jobs[s.to] = { ...alight.get(j) };
-        if (!s.bg && !alight.has(j) && GEAR[s.to] && (s.min || s.fries)) settle(s.to, s.do === "bake");
+      try {
+        for (let j = 0; j < i; j++) {
+          const s = steps[j];
+          fillPot(s);
+          await finish(j, true);
+          if (alight.has(j) && !jobs[s.to]) jobs[s.to] = { ...alight.get(j) };
+          if (!s.bg && !alight.has(j) && GEAR[s.to] && (s.min || s.fries)) settle(s.to, s.do === "bake");
+        }
+      } finally {
+        busy = false;
       }
       Object.assign(heat, st.heat);
       for (const g in st.jobs) jobs[g] ??= { ...st.jobs[g] };
       alight = new Map();
       fill();
-      busy = false;
       if (!gone) show(i);
     };
     prev.onclick = () => {
