@@ -136,6 +136,15 @@ mix test        # needs nothing running: models, storage and the web are stood i
 mix precommit   # warnings, unused dependencies, formatting, tests
 ```
 
+What only a browser shows, such as taps while the connection is down, has tests of its own in `test/browser`. They
+run the app on a database made for them:
+
+```sh
+mix assets.build
+cd test/browser && npm ci && npx playwright install chromium
+npm test
+```
+
 ## Deploying
 
 CI tests every push to master, and moves the branch `deploy` to a commit that passed. The server, a

@@ -23,10 +23,35 @@ jobs:
       - run: mix deps.unlock --check-unused
       - run: mix test
 
+  # The app in a browser, with its connection cut (test/browser).
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MIX_ENV: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: mix deps.get
+      - run: mix assets.setup
+      - run: mix assets.build
+      - run: npm ci
+        working-directory: test/browser
+      - run: npx playwright install --with-deps chromium
+        working-directory: test/browser
+      - run: npm test
+        working-directory: test/browser
+
   # serai update on the NUC deploys what this job marks: a commit on master
   # whose tests passed. Pushed without force, so deploy only moves forward.
   deploy:
-    needs: test
+    needs: [test, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:

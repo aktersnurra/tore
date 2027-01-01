@@ -15,6 +15,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - What's in the bag can be taken out again after a lost connection. It used to stay there, since only the connection remembered it.
 - What you told Tore goes back on the line if it didn't reach him, instead of "Tore ordnar det" for good. Ångra says so when it can't be undone any more.
 - The browser's back, from the shop or the shelves to the table, no longer fetches the whole kitchen again.
+- Tests in a browser, with the connection cut (`test/browser`), run in CI and have to pass before a deploy.
 - Plan's month opens on today's month. On 1 January 2027 it opened on December.
 
 ### Pictures that make sense, a line to Tore that fits a phone, and a new icon (2026-12-26)

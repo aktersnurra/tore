@@ -21,10 +21,15 @@ config :tore, ToreWeb.Endpoint,
   code_reloader: true,
   debug_errors: true,
   secret_key_base: "prDr/r0DTeXC10UBQFTbDA0FaIYa6D/5hwAENJIPSzn6sEcjl4uqRwN9pux/2wUf",
-  watchers: [
-    esbuild: {Esbuild, :install_and_run, [:tore, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:tore, ~w(--watch)]}
-  ]
+  # The browser tests (test/browser) run on assets built beforehand, which stay as they are.
+  watchers:
+    if(System.get_env("TORE_BROWSER_TEST"),
+      do: [],
+      else: [
+        esbuild: {Esbuild, :install_and_run, [:tore, ~w(--sourcemap=inline --watch)]},
+        tailwind: {Tailwind, :install_and_run, [:tore, ~w(--watch)]}
+      ]
+    )
 
 # ## SSL Support
 #
